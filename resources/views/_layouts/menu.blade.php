@@ -35,6 +35,12 @@
                     <span>Dienste</span>
                 </a>
             </li>
+            <li class="{{active('myservices')}}">
+                <a href="{{ route('myservices') }}">
+                    <i class="material-icons">assignment_ind</i>
+                    <span>Meine Dienste</span>
+                </a>
+            </li>
             @can('administration')
             <li class="{{active('service.history')}}">
                 <a href="{{ action('ServiceController@history') }}">
