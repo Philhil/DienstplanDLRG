@@ -169,6 +169,7 @@
                                 <label for="bulk_reason">Grund *</label>
                                 <input type="text" id="bulk_reason" name="reason" class="form-control" maxlength="191" required>
                             </div>
+                            <small class="text-muted">Bitte keine persönlichen oder sensiblen Angaben eintragen.</small>
                         </div>
                     </div>
                     <div class="modal-footer">

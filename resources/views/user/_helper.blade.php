@@ -27,6 +27,7 @@
                             <label for="reason">Grund (Pflicht bei Statusänderung)</label>
                             <input type="text" id="reason" name="reason" class="form-control" maxlength="191" value="{{old('reason')}}">
                         </div>
+                        <small class="text-muted">Bitte keine persönlichen oder sensiblen Angaben eintragen.</small>
                         {!! $errors->first('reason', '<p class="help-block">:message</p>') !!}
                     </div>
 

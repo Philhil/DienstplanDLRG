@@ -12,7 +12,7 @@
                 <div class="header">
                     <h2>
                         Historie - {{$client->name}}
-                        <small>Einträge werden nach {{config('activity.retention_months')}} Monaten gelöscht.</small>
+                        <small>Einträge bleiben dauerhaft erhalten.</small>
                     </h2>
                 </div>
                 <div class="body">

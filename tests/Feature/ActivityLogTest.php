@@ -434,25 +434,4 @@ class ActivityLogTest extends TestCase
         $this->expectException(\LogicException::class);
         $entry->update(['reason' => 'x']);
     }
-
-    public function test_prune()
-    {
-        $client = $this->makeClient('A');
-        $admin = $this->makeMember($client, true);
-        foreach ([25, 23] as $months) {
-            $this->travelTo(Carbon::now()->subMonthsNoOverflow($months), fn () => $this->makeEntry($client, $admin, $admin, 'vor ' . $months));
-        }
-
-        $this->artisan('activity:prune')->assertExitCode(0);
-        $this->assertSame(['vor 23'], ActivityLog::pluck('reason')->all());
-
-        config(['activity.retention_months' => 0]); //a wrong value deletes nothing
-        $this->artisan('activity:prune')->assertExitCode(1);
-        $this->assertSame(1, ActivityLog::count());
-        config(['activity.retention_months' => 12]);
-        $this->artisan('activity:prune')->assertExitCode(0);
-        $this->assertSame(0, ActivityLog::count());
-
-        $this->artisan('schedule:list')->expectsOutputToContain('activity:prune');
-    }
 }
