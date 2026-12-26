@@ -128,6 +128,9 @@
             @endphp
             @endif
 
+            @if(session('errormessage'))
+            showNotification('alert-danger', @json(session('errormessage')), "top", "center", "", "");
+            @endif
             @if(Session::get('successmessage') != null)
             showNotification('alert-success', '{{Session::get('successmessage')}}', "top", "center", "", "");
             @php
