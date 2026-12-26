@@ -128,7 +128,12 @@ class QualificationController extends Controller
             abort(402, "Nope.");
         }
 
-        $quali->delete();
+        DB::transaction(function () use ($quali) {
+            foreach ($quali->users()->distinct()->get() as $user) {
+                $this->log(ActivityLog::QUALIFICATION_REMOVED, $user, $quali);
+            }
+            $quali->delete();
+        });
         return redirect(action('QualificationController@index'));
     }
 

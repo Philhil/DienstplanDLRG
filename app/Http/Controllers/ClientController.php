@@ -77,12 +77,14 @@ class ClientController extends Controller
         $client->seasonStart = Carbon::createFromFormat('d.m', $request->get("seasonStart"));
         $client->weeklyServiceviewEmail = isset($request['weeklyServiceviewEmail']);
         $client->isMailinglistCommunication = isset($request['isMailinglistCommunication']);
-        $client->save();
+        DB::transaction(function () use ($client) {
+            $client->save();
 
-        $client_user = new Client_user(['user_id' => Auth::user()->id, 'client_id' => $client->id, 'isAdmin' => true]);
-        $client_user->approved = true;
-        $client_user->save();
-        ActivityLog::record(ActivityLog::MEMBER_RIGHTS, $client->id, Auth::user(), ['isAdmin' => ['old' => false, 'new' => true]]);
+            $client_user = new Client_user(['user_id' => Auth::user()->id, 'client_id' => $client->id, 'isAdmin' => true]);
+            $client_user->approved = true;
+            $client_user->save();
+            ActivityLog::record(ActivityLog::MEMBER_RIGHTS, $client->id, Auth::user(), ['isAdmin' => ['old' => false, 'new' => true]]);
+        });
 
         Session::flash('message', $client->name . ' erfolgreich angelegt!');
         return redirect(action('ClientController@show', [$client->id]));

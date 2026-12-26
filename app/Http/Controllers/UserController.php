@@ -236,8 +236,11 @@ class UserController extends Controller
      */
     private function clientForLog(User $user)
     {
-        $clientIds = Client_user::where('user_id', $user->id)->orderBy('id')->pluck('client_id');
-        foreach ([Auth::user()->currentclient_id, $user->currentclient_id] as $clientId) {
+        $memberships = Client_user::where('user_id', $user->id)->orderBy('id')->get();
+        //an application alone shows no contact data; only applications: the client the user registered for
+        $approved = $memberships->where('approved', true);
+        $clientIds = ($approved->isEmpty() ? $memberships : $approved)->pluck('client_id');
+        foreach ($approved->isEmpty() ? [$user->currentclient_id] : [Auth::user()->currentclient_id, $user->currentclient_id] as $clientId) {
             if ($clientIds->contains($clientId)) {
                 return $clientId;
             }

@@ -167,6 +167,15 @@ class ActivityLogTest extends TestCase
         $this->assertEntry('qualification.removed', $client, $superadmin, $member, ['qualification' => ['old' => 'Wachführer', 'new' => null]]);
         $this->actingAs($superadmin)->post($delete)->assertOk();
         $this->assertSame(0, ActivityLog::count());
+
+        //deleting the qualification takes it from everybody who has it
+        $second = $this->makeMember($client);
+        $qualification->users()->attach([$member->id, $second->id]);
+        $this->actingAs($admin)->delete('/qualification/' . $qualification->id)->assertRedirect();
+        $this->assertSame(2, ActivityLog::where(['action' => 'qualification.removed', 'client_id' => $client->id, 'actor_id' => $admin->id])->count());
+        $this->assertEqualsCanonicalizing([$member->id, $second->id], ActivityLog::pluck('subject_id')->all());
+        $this->assertEquals(['qualification' => ['old' => 'Wachführer', 'new' => null]], ActivityLog::first()->changes);
+        $this->assertNull(Qualification::find($qualification->id));
     }
 
     public function test_account_changes_by_others()
@@ -240,7 +249,10 @@ class ActivityLogTest extends TestCase
         $ownAdmin = $this->makeMember($own, true);
         $secondAdmin = $this->makeMember($second, true);
         $user = $this->makeMember($first, false, ['name' => 'Fremd', 'email' => 'alt@example.com', 'mobilenumber' => '0151-alt']);
-        Client_user::create(['client_id' => $second->id, 'user_id' => $user->id]);
+        $join = function (Client $client) use ($user) {
+            Client_user::create(['client_id' => $client->id, 'user_id' => $user->id])->forceFill(['approved' => true])->save();
+        };
+        $join($second);
         $change = function ($i) use ($superadmin, $user) {
             $this->actingAs($superadmin)->put('/user/' . $user->id, ['email' => 'neu' . $i . '@example.com', 'mobilenumber' => '0151-neu' . $i])->assertRedirect();
             return ActivityLog::latest('id')->first()->client_id;
@@ -266,10 +278,35 @@ class ActivityLogTest extends TestCase
         $this->actingAs($secondAdmin)->get('/activity')->assertOk()->assertSee('neu1@example.com')->assertDontSee('neu2@example.com');
 
         //a member of the client in which the superadmin is working
-        Client_user::create(['client_id' => $first->id, 'user_id' => $user->id]);
-        Client_user::create(['client_id' => $own->id, 'user_id' => $user->id]);
+        $join($first);
+        $join($own);
         $user->update(['currentclient_id' => $first->id]);
         $this->assertSame($own->id, $change(5));
+    }
+
+    public function test_account_change_is_not_shown_to_a_client_the_user_only_applied_to()
+    {
+        $own = $this->makeClient('A');
+        $home = $this->makeClient('B');
+        $superadmin = $this->makeMember($own, false, ['role' => 'admin']);
+        $ownAdmin = $this->makeMember($own, true);
+        $change = function (User $user, $i) use ($superadmin) {
+            $this->actingAs($superadmin)->put('/user/' . $user->id, ['mobilenumber' => '0151-neu' . $i])->assertRedirect();
+            return ActivityLog::latest('id')->first()->client_id;
+        };
+
+        $user = $this->makeMember($home);
+        Client_user::create(['client_id' => $own->id, 'user_id' => $user->id]);
+        $this->assertSame($home->id, $change($user, 1));
+        $user->update(['currentclient_id' => $own->id]);
+        $this->assertSame($home->id, $change($user, 2));
+
+        //no member anywhere: the client he registered for
+        $applicant = $this->makeApplicant($home);
+        Client_user::create(['client_id' => $own->id, 'user_id' => $applicant->id]);
+        $this->assertSame($home->id, $change($applicant, 3));
+
+        $this->actingAs($ownAdmin)->get('/activity')->assertOk()->assertSee('Noch keine Änderungen')->assertDontSee('0151-');
     }
 
     public function test_every_client_of_a_deleted_user_sees_the_deletion()
