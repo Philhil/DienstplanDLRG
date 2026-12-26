@@ -671,6 +671,18 @@ class RouteCredentialsTest extends TestCase
         $this->actingAs($user)->get('/statistic')->assertStatus(402);//only as admin or statisticeditor
         $this->actingAs($user)->post('/statistic', ['_token' => $token])->assertStatus(402); //only as admin or statisticeditor
 
+        //GET|HEAD                               | helper
+        $this->actingAs($user)->get('/helper')->assertStatus(402);//only as admin
+
+        //POST                                   | helper/export
+        $this->actingAs($user)->post('/helper/export', ['_token' => $token])->assertStatus(402);//only as admin
+
+        //POST                                   | helper/status
+        $this->actingAs($user)->post('/helper/status', ['_token' => $token])->assertStatus(402);//only as admin
+
+        //PUT                                    | helper/{userid}
+        $this->actingAs($user)->put('/helper/'.$user->id, ['_token' => $token])->assertStatus(402);//only as admin
+
         //GET|HEAD                               | superadmin/user
         $this->actingAs($user)->get('/superadmin/user')->assertStatus(402);//only as superadmin
 

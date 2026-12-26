@@ -60,6 +60,11 @@ class AdminRouteTest extends TestCase
         $this->actingAs($admin)->get('/user/'.$user->id.'/edit')
             ->assertStatus(200)->assertViewIs('user.edit');
 
+        // ── Helper list ──────────────────────────────────────────────────────
+
+        $this->actingAs($admin)->get('/helper')
+            ->assertStatus(200)->assertViewIs('helper.index');
+
         // ── Service Information ───────────────────────────────────────────────
             
             $this->actingAs($admin)->get('/service/'.$service->id.'/inform')
