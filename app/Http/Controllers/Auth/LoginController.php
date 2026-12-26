@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\User;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -47,7 +48,7 @@ class LoginController extends Controller
     {
         $this->validate($request, [
             //the database ignores invisible characters, with them every login would get a new counter
-            'email' => ['required', 'string', 'regex:/^[\x21-\x7E]+$/D'],
+            'email' => ['required', 'string', User::EMAIL_CHARACTERS],
             'password' => 'required|string',
         ], ['email.regex' => 'E-Mail-Adresse oder Passwort ist falsch.']);
     }

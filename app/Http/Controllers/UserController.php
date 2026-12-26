@@ -174,7 +174,7 @@ class UserController extends Controller
         }
 
         $request->validate(
-            ['email' => ['sometimes', 'required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)]],
+            ['email' => ['sometimes', 'required', 'string', 'email', User::EMAIL_CHARACTERS, 'max:255', Rule::unique('users')->ignore($user->id)]],
             ['email.*' => 'Diese E-Mail-Adresse kann nicht verwendet werden.']
         );
 

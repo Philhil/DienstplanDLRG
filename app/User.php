@@ -26,6 +26,9 @@ class User extends Authenticatable
         });
     }
 
+    /** The database ignores invisible characters and accents, so only plain characters are allowed in an address. */
+    const EMAIL_CHARACTERS = 'regex:/^[\x21-\x7E]+$/D';
+
     /**
      * The attributes that are mass assignable.
      *
