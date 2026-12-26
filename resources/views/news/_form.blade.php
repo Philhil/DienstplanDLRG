@@ -18,6 +18,23 @@
         </div>
     </div>
 
+    <div class="row clearfix">
+        <div class="col-sm-10">
+            <div class="form-group {{ $errors->has('qualification_id') ? 'has-error' : ''}}">
+                @if($news->exists)
+                    {{-- the mail is only sent when the news is created, so the recipients stay as they were --}}
+                    <b>Empfänger:</b> {{$news->qualification->name ?? 'Alle'}}
+                    <p class="help-block">Beim Bearbeiten wird keine Mail versendet, die Empfänger bleiben unverändert.</p>
+                @else
+                    {{ html()->label('Empfänger:', 'qualification_id') }}
+                    {{ html()->select('qualification_id', $qualifications)->placeholder('Alle')->class('form-control') }}
+                    {!! $errors->first('qualification_id', '<p class="help-block">:message</p>') !!}
+                    <p class="help-block">Bei einer Qualifikation geht die Mail nur an Helfer mit dieser Qualifikation, in der Liste ist die Nachricht für alle sichtbar.</p>
+                @endif
+            </div>
+        </div>
+    </div>
+
     <!-- TinyMCE -->
     <div class="row clearfix">
         <div class="form-group {{ $errors->has('content') ? 'has-error' : ''}}">

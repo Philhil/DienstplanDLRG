@@ -28,4 +28,10 @@ class News extends Model
     {
         return $this->belongsTo(Client::class);
     }
+
+    /** Only users with this qualification get the mail, without one everybody does. */
+    public function qualification()
+    {
+        return $this->belongsTo(Qualification::class);
+    }
 }
