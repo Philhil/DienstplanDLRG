@@ -1,0 +1,29 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
+use Tests\Feature\Concerns\UsesClients;
+use Tests\TestCase;
+
+/** The MCP server is off by default. */
+class McpDisabledTest extends TestCase
+{
+    use RefreshDatabase, UsesClients;
+
+    public function test_no_routes_and_no_menu_without_the_switch()
+    {
+        $routes = collect(Route::getRoutes()->getRoutes())->map->uri()
+            ->filter(fn ($uri) => preg_match('/^(mcp|oauth|assistant|\.well-known)/', $uri));
+        $this->assertSame([], $routes->values()->all());
+
+        $admin = $this->makeMember($this->makeClient('A'), true);
+        foreach (['/mcp', '/oauth/authorize', '/assistant', '/.well-known/oauth-authorization-server'] as $url) {
+            $this->actingAs($admin)->get($url)->assertNotFound();
+        }
+        $this->postJson('/mcp')->assertNotFound();
+        $this->postJson('/oauth/register')->assertNotFound();
+        $this->get('/service')->assertOk()->assertDontSee('KI-Assistent');
+    }
+}

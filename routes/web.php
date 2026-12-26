@@ -113,6 +113,11 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::match(['get', 'post'], 'position/list_notAuthorized', 'PositionController@index_notAuthorized')->name('position.list_notAuthorized');
     Route::match(['get', 'post'], 'position/{id}/position_user', 'PositionController@position_user');
 
+    if (config('mcp.enabled')) {
+        Route::get('assistant', 'AssistantController@index')->name('assistant.index');
+        Route::delete('assistant/{client}', 'AssistantController@destroy')->name('assistant.destroy');
+    }
+
     Route::match(['get', 'post'], 'statistic', 'StatisticController@index')->name('statistic');
 
     Route::resource('survey', 'SurveyController')->withoutMiddleware(['SurveyHandler']);

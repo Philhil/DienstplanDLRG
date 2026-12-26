@@ -1,0 +1,209 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Client;
+use App\Client_user;
+use App\Qualification;
+use App\Service;
+use App\User;
+use Carbon\Carbon;
+use Carbon\CarbonInterval;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Laravel\Passport\Passport;
+use Tests\Feature\Concerns\EnablesMcp;
+use Tests\Feature\Concerns\UsesClients;
+use Tests\TestCase;
+
+/** The way of an assistant from the registration to the first call, as claude.ai does it. */
+class McpConnectionTest extends TestCase
+{
+    use RefreshDatabase, UsesClients, EnablesMcp;
+
+    private const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
+
+    private $verifier;
+
+    private function admin()
+    {
+        return $this->makeMember($this->makeClient('Gliederung A'), true, ['password' => bcrypt('richtig-123')]);
+    }
+
+    private function register($redirect = self::REDIRECT)
+    {
+        return $this->postJson('/oauth/register', ['client_name' => 'Claude', 'redirect_uris' => [$redirect]]);
+    }
+
+    private function authorizeUrl($clientId)
+    {
+        $this->verifier = Str::random(64);
+
+        return '/oauth/authorize?' . http_build_query([
+            'client_id' => $clientId,
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $this->verifier, true)), '+/', '-_'), '='), 'code_challenge_method' => 'S256',
+            'redirect_uri' => self::REDIRECT, 'response_type' => 'code', 'scope' => 'mcp:use', 'state' => 'abc',
+        ]);
+    }
+
+    private function token($clientId, array $parameters)
+    {
+        return $this->post('/oauth/token', $parameters + ['client_id' => $clientId]);
+    }
+
+    /** @return array access_token and refresh_token of a user who is logged in */
+    private function connect(User $user, $clientId)
+    {
+        $page = $this->actingAs($user, 'web')->get($this->authorizeUrl($clientId))->assertOk();
+        $location = $this->post('/oauth/authorize', ['auth_token' => $page->viewData('authToken')])->assertRedirect()->headers->get('Location');
+        parse_str(parse_url($location, PHP_URL_QUERY), $query);
+
+        return $this->token($clientId, [
+            'grant_type' => 'authorization_code', 'code' => $query['code'], 'redirect_uri' => self::REDIRECT, 'code_verifier' => $this->verifier,
+        ])->assertOk()->json();
+    }
+
+    private function callTool($token, $tool, array $arguments = [])
+    {
+        //every request of the assistant comes without session
+        Auth::forgetGuards();
+        Auth::shouldUse('web');
+        $this->flushSession();
+
+        return $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]],
+            $token ? ['Authorization' => 'Bearer ' . $token] : []);
+    }
+
+    public function test_whole_way_from_registration_to_service()
+    {
+        $admin = $this->admin();
+        $qualification = new Qualification(['name' => 'Schwimmer', 'short' => 'S', 'isservicedefault' => false]);
+        $qualification->client_id = $admin->currentclient_id;
+        $qualification->save();
+
+        //the assistant finds the login by itself
+        $header = $this->callTool(null, 'list_services')->assertUnauthorized()->headers->get('WWW-Authenticate');
+        $this->assertStringContainsString('resource_metadata="' . url('/.well-known/oauth-protected-resource/mcp') . '"', $header);
+        $this->post('/mcp')->assertUnauthorized();
+        $this->get('/.well-known/oauth-protected-resource/mcp')->assertOk()->assertJson(['resource' => url('/mcp')]);
+        $this->get('/.well-known/oauth-authorization-server')->assertOk()->assertJson([
+            'authorization_endpoint' => url('/oauth/authorize'), 'token_endpoint' => url('/oauth/token'), 'registration_endpoint' => url('/oauth/register'),
+        ]);
+
+        $clientId = $this->register()->assertCreated()->json('client_id');
+
+        //login of the app, then back to the consent page
+        $url = $this->authorizeUrl($clientId);
+        $this->get($url)->assertRedirect('/login');
+        $this->post('/login', ['email' => $admin->email, 'password' => 'falsch'])->assertRedirect('/login');
+        $this->post('/login', ['email' => $admin->email, 'password' => 'richtig-123'])->assertRedirect($url);
+        $page = $this->get($url)->assertOk()->assertViewIs('mcp.authorize')
+            ->assertSee('möchte auf den Dienstplan zugreifen')->assertSee('Gliederung A')->assertSee('claude.ai')
+            ->assertHeader('X-Frame-Options', 'DENY');
+
+        $location = $this->post('/oauth/authorize', ['auth_token' => $page->viewData('authToken')])->assertRedirect()->headers->get('Location');
+        $this->assertStringStartsWith(self::REDIRECT . '?', $location);
+        parse_str(parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertSame('abc', $query['state']);
+
+        $parameters = ['grant_type' => 'authorization_code', 'code' => $query['code'], 'redirect_uri' => self::REDIRECT];
+        $this->token($clientId, $parameters + ['code_verifier' => Str::random(64)])->assertStatus(400);
+        $token = $this->token($clientId, $parameters + ['code_verifier' => $this->verifier])->assertOk()->json();
+        $this->assertEqualsWithDelta(3600, $token['expires_in'], 5);
+
+        $this->callTool($token['access_token'], 'create_service', [
+            'date' => Carbon::tomorrow()->format('Y-m-d 10:00'), 'positions' => [['qualification_id' => $qualification->id, 'count' => 3]],
+        ])->assertOk()->assertJsonPath('result.isError', false)->assertJsonPath('result.structuredContent.client', 'Gliederung A');
+        $this->assertSame(3, Service::sole()->openpositions()->count());
+
+        //withdrawn rights count at once
+        Client_user::where('user_id', $admin->id)->update(['isAdmin' => false]);
+        $this->callTool($token['access_token'], 'list_services')->assertJsonPath('result.isError', true);
+        $this->callTool('wrong', 'list_services')->assertUnauthorized();
+    }
+
+    public function test_tokens_expire_and_can_be_refreshed()
+    {
+        Passport::tokensExpireIn(CarbonInterval::seconds(3)); //the check of the token uses the real time, travel() does not help
+        $clientId = $this->register()->json('client_id');
+        $token = $this->connect($this->admin(), $clientId);
+
+        sleep(4);
+        $this->callTool($token['access_token'], 'list_services')->assertUnauthorized();
+
+        $refresh = ['grant_type' => 'refresh_token', 'refresh_token' => $token['refresh_token']];
+        $new = $this->token($clientId, $refresh)->assertOk()->json();
+        $this->callTool($new['access_token'], 'list_services')->assertOk()->assertJsonPath('result.isError', false);
+        $this->token($clientId, $refresh)->assertStatus(400); //only once
+
+        $this->assertEqualsWithDelta(30 * 24, now()->diffInHours(Passport::refreshToken()->where('revoked', false)->sole()->expires_at), 1);
+    }
+
+    public function test_only_allowed_redirect_domains()
+    {
+        foreach (['https://claude.com/api/mcp/auth_callback', 'http://localhost:1234/callback', 'http://127.0.0.1:1234/callback'] as $redirect) {
+            $this->register($redirect)->assertCreated();
+        }
+        foreach (['https://evil.example/callback', 'https://claude.ai.evil.example/', 'https://claude.ai@evil.example/', 'http://claude.ai/', 'cursor://callback/x', 'javascript:alert(1)'] as $redirect) {
+            $this->register($redirect)->assertStatus(400);
+        }
+    }
+
+    public function test_only_admins_can_connect()
+    {
+        $clientId = $this->register()->json('client_id');
+        $url = $this->authorizeUrl($clientId);
+        $member = $this->makeMember($this->makeClient('B'));
+
+        $this->actingAs($member, 'web')->get($url)->assertForbidden()->assertViewIs('mcp.denied');
+        $this->actingAs($member, 'web')->post('/oauth/authorize', ['auth_token' => 'x'])->assertForbidden();
+
+        //rights withdrawn while the consent page is open
+        $admin = $this->admin();
+        $page = $this->actingAs($admin, 'web')->get($url)->assertOk();
+        Client_user::where('user_id', $admin->id)->update(['isAdmin' => false]);
+        $this->post('/oauth/authorize', ['auth_token' => $page->viewData('authToken')])->assertForbidden();
+        $this->assertSame(0, Passport::authCode()->count());
+    }
+
+    public function test_deny()
+    {
+        $page = $this->actingAs($this->admin(), 'web')->get($this->authorizeUrl($this->register()->json('client_id')));
+        $location = $this->delete('/oauth/authorize', ['auth_token' => $page->viewData('authToken')])->assertRedirect()->headers->get('Location');
+        $this->assertStringContainsString('error=access_denied', $location);
+        $this->assertSame(0, Passport::authCode()->count());
+    }
+
+    public function test_admin_sees_and_revokes_only_own_connections()
+    {
+        $admin = $this->admin();
+        $other = $this->makeMember(Client::find($admin->currentclient_id), true);
+        $clientId = $this->register()->json('client_id');
+        $token = $this->connect($admin, $clientId);
+        $otherToken = $this->connect($other, $clientId);
+
+        $this->travel(2)->hours(); //the access token has expired, the connection still exists
+        $page = $this->actingAs($admin, 'web')->get('/assistant')->assertOk()->assertSee(url('/mcp'))->assertSee('Trennen');
+        $this->assertSame([$admin->id], $page->viewData('connections')->pluck('user_id')->all());
+        $this->get('/service')->assertSee('KI-Assistent');
+
+        $this->delete('/assistant/' . $clientId)->assertRedirect('/assistant');
+        $this->assertCount(0, $this->get('/assistant')->viewData('connections'));
+        $this->token($clientId, ['grant_type' => 'refresh_token', 'refresh_token' => $token['refresh_token']])->assertStatus(400);
+        $this->token($clientId, ['grant_type' => 'refresh_token', 'refresh_token' => $otherToken['refresh_token']])->assertOk();
+
+        $this->travelBack();
+        $this->callTool($token['access_token'], 'list_services')->assertUnauthorized();
+
+        $member = $this->makeMember($this->makeClient('B'));
+        $this->actingAs($member, 'web')->get('/assistant')->assertStatus(402);
+        $this->actingAs($member, 'web')->delete('/assistant/' . $clientId)->assertStatus(402);
+    }
+
+    public function test_endpoint_is_throttled()
+    {
+        $token = $this->connect($this->admin(), $this->register()->json('client_id'));
+        $this->callTool($token['access_token'], 'list_services')->assertHeader('X-RateLimit-Limit', 60)->assertHeader('X-RateLimit-Remaining', 59);
+    }
+}

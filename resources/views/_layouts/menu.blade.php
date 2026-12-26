@@ -164,6 +164,14 @@
                             <span>Änderungsprotokoll</span>
                         </a>
                     </li>
+                    @if(config('mcp.enabled'))
+                        <li class="{{active('assistant.*')}}">
+                            <a href="{{ route('assistant.index') }}">
+                                <i class="material-icons">smart_toy</i>
+                                <span>KI-Assistent</span>
+                            </a>
+                        </li>
+                    @endif
                 @endcan
                 @canany(['administration', 'statisticeditor'])
                     @if(\Illuminate\Support\Facades\Auth::user()->currentclient()->module_statistic)

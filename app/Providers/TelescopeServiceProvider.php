@@ -39,7 +39,7 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
             return;
         }
 
-        Telescope::hideRequestParameters(['_token', 'password']);
+        Telescope::hideRequestParameters(['_token', 'password', 'code', 'code_verifier', 'refresh_token']);
 
         Telescope::hideRequestHeaders([
             'cookie',

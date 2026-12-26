@@ -9,11 +9,14 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements OAuthenticatable
 {
     use Notifiable;
     use HasFactory;
+    use HasApiTokens; //its clients() is replaced by the one below
 
     protected static function boot(): void
     {
@@ -80,6 +83,12 @@ class User extends Authenticatable
             return true;
         }
         return false;
+    }
+
+    /** AI assistants work with the rights of an approved admin of the current client, nobody else can use them. */
+    public function canUseMcp()
+    {
+        return $this->approved && $this->isAdminOfClient($this->currentclient_id);
     }
 
     public function isApprovedMemberOfClient($clientId)
