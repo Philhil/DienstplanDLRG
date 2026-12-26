@@ -2,7 +2,7 @@
 
 namespace App\Mail;
 
-use Barryvdh\DomPDF\Facade as PDF;
+use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use App\Client;
 use App\Service;
 use Carbon\Carbon;
