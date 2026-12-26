@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -171,6 +172,11 @@ class UserController extends Controller
         if (!Auth::user()->canChangeUser($user)) {
             abort(402, "Nope.");
         }
+
+        $request->validate(
+            ['email' => ['sometimes', 'required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)]],
+            ['email.*' => 'Diese E-Mail-Adresse kann nicht verwendet werden.']
+        );
 
         $isSelf = Auth::user()->id == $user->id;
         $protected = ['id', '_token', 'ical_token', 'currentclient_id']; //the client is changed by setcurrentclient, which checks the approval

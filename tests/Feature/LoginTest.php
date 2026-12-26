@@ -94,4 +94,30 @@ class LoginTest extends TestCase
         $this->post('/password/reset', ['token' => Password::createToken($user), 'email' => $user->email] + $new)->assertSessionHasNoErrors();
         $this->assertAuthenticatedAs($user);
     }
+
+    public function test_invisible_characters_do_not_bypass_the_lock()
+    {
+        $user = $this->user();
+        for ($i = 1; $i <= 7; $i++) {
+            $this->assertSame(self::WRONG, $this->login(str_replace('@', str_repeat("\u{200B}", $i) . '@', $user->email), 'richtig-123'));
+        }
+        $this->assertGuest();
+    }
+
+    public function test_reset_does_not_log_in_an_unapproved_account()
+    {
+        $user = $this->user(['approved' => false]);
+        $this->post('/password/reset', ['token' => Password::createToken($user), 'email' => $user->email, 'password' => 'neues-pw-123', 'password_confirmation' => 'neues-pw-123'])->assertSessionHasNoErrors();
+        $this->assertGuest();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('neues-pw-123', $user->fresh()->password));
+    }
+
+    public function test_address_of_another_user_cannot_be_taken()
+    {
+        $user = $this->user();
+        $other = User::factory()->create();
+        $this->actingAs($user)->put('/user/' . $user->id, ['email' => $other->email])->assertSessionHasErrors(['email' => 'Diese E-Mail-Adresse kann nicht verwendet werden.']);
+        $this->actingAs($user)->put('/user/' . $user->id, ['email' => $user->email, 'first_name' => 'Neu'])->assertSessionHasNoErrors();
+        $this->assertSame('Neu', $user->fresh()->first_name);
+    }
 }

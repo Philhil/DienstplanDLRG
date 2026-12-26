@@ -46,9 +46,10 @@ class LoginController extends Controller
     protected function validateLogin(Request $request)
     {
         $this->validate($request, [
-            'email' => 'required|string',
+            //the database ignores invisible characters, with them every login would get a new counter
+            'email' => ['required', 'string', 'regex:/^[\x21-\x7E]+$/D'],
             'password' => 'required|string',
-        ]);
+        ], ['email.regex' => 'E-Mail-Adresse oder Passwort ist falsch.']);
     }
 
     public function login(Request $request)
