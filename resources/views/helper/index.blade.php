@@ -47,7 +47,7 @@
                     <div class="row clearfix">
                         @foreach([
                             ['Grün', 'aktiv', $status_counts['green'], 'bg-green', 'check_circle'],
-                            ['Gelb', 'Reserve', $status_counts['yellow'], 'bg-amber', 'schedule'],
+                            ['Gelb', 'inaktiv', $status_counts['yellow'], 'bg-amber', 'schedule'],
                             ['Rot', 'inaktiv', $status_counts['red'], 'bg-red', 'block'],
                             ['intern', 'Grün + Gelb', $origin_type_counts['internal'], 'bg-indigo', 'home'],
                             ['extern', 'Grün + Gelb', $origin_type_counts['external'], 'bg-blue-grey', 'directions'],

@@ -90,7 +90,7 @@ class HelperController extends Controller
     }
 
     /**
-     * CSV-Export der aktiven Helfer (Grün), optional inklusive Reserve (Gelb).
+     * CSV-Export der aktiven Helfer (Grün), optional inklusive Gelb.
      *
      * @return \Symfony\Component\HttpFoundation\StreamedResponse
      */
