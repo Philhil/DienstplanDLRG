@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Carbon\CarbonInterval;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
 use Tests\Feature\Concerns\EnablesMcp;
@@ -145,7 +146,7 @@ class McpConnectionTest extends TestCase
         foreach (['https://claude.com/api/mcp/auth_callback', 'http://localhost:1234/callback', 'http://127.0.0.1:1234/callback'] as $redirect) {
             $this->register($redirect)->assertCreated();
         }
-        foreach (['https://evil.example/callback', 'https://claude.ai.evil.example/', 'https://claude.ai@evil.example/', 'http://claude.ai/', 'cursor://callback/x', 'javascript:alert(1)'] as $redirect) {
+        foreach (['https://evil.example/callback', 'https://claude.ai.evil.example/', 'https://claude.ai@evil.example/', 'http://claude.ai/', 'https://claude.ai/', 'https://claude.ai/share/x', 'https://claude.ai/api/mcpx', 'cursor://callback/x', 'javascript:alert(1)'] as $redirect) {
             $this->register($redirect)->assertStatus(400);
         }
     }
@@ -205,5 +206,85 @@ class McpConnectionTest extends TestCase
     {
         $token = $this->connect($this->admin(), $this->register()->json('client_id'));
         $this->callTool($token['access_token'], 'list_services')->assertHeader('X-RateLimit-Limit', 60)->assertHeader('X-RateLimit-Remaining', 59);
+    }
+
+    public function test_consent_is_asked_every_time()
+    {
+        $admin = $this->admin();
+        $clientId = $this->register()->json('client_id');
+        $this->connect($admin, $clientId);
+
+        foreach (['', '&prompt=none', '&prompt=consent', '&prompt[]=none'] as $prompt) {
+            $this->actingAs($admin, 'web')->get($this->authorizeUrl($clientId) . $prompt)->assertOk()->assertViewIs('mcp.authorize');
+        }
+        $this->assertSame(1, Passport::authCode()->count()); //only the one of connect()
+
+        $this->get($this->authorizeUrl($clientId) . '&prompt=login')->assertRedirect('/login');
+        $this->assertGuest('web');
+    }
+
+    public function test_registration_is_throttled()
+    {
+        for ($i = 0; $i < 20; $i++) {
+            $this->register()->assertCreated();
+        }
+        $this->register()->assertStatus(429);
+        $this->travel(61)->minutes();
+        $this->register()->assertCreated();
+    }
+
+    public function test_old_clients_without_connection_are_deleted()
+    {
+        $connected = $this->register()->json('client_id');
+        $this->connect($this->admin(), $connected);
+        Passport::authCode()->newQuery()->delete();
+        $waiting = $this->register()->json('client_id');
+        Passport::authCode()->forceFill(['id' => 'code', 'user_id' => 1, 'client_id' => $waiting, 'revoked' => false, 'expires_at' => now()->addMinutes(10)])->save();
+        $this->register(); //never used
+        $this->travel(8)->days();
+        $new = $this->register()->json('client_id');
+
+        $this->artisan('mcp:purge-clients')->assertSuccessful();
+        $this->assertEqualsCanonicalizing([$connected, $waiting, $new], Passport::client()->pluck('id')->all());
+    }
+
+    public function test_switch_also_works_with_an_old_route_cache()
+    {
+        $admin = $this->admin();
+        $token = $this->connect($admin, $this->register()->json('client_id'));
+        $this->assertTrue($admin->canUseMcp());
+        config(['mcp.enabled' => false]); //the routes still exist
+
+        $this->assertFalse($admin->canUseMcp());
+        $this->callTool($token['access_token'], 'list_services')->assertNotFound();
+        $this->get('/mcp')->assertNotFound();
+        $this->register()->assertNotFound();
+        $this->token('x', [])->assertNotFound();
+        $this->get('/.well-known/oauth-authorization-server')->assertNotFound();
+        $this->get('/.well-known/oauth-protected-resource/mcp')->assertNotFound();
+        $this->actingAs($admin, 'web');
+        $this->get($this->authorizeUrl('x'))->assertNotFound();
+        $this->post('/oauth/authorize')->assertNotFound();
+        $this->delete('/oauth/authorize')->assertNotFound();
+        $this->get('/assistant')->assertNotFound();
+        $this->delete('/assistant/x')->assertNotFound();
+        $this->get('/service')->assertOk()->assertDontSee('KI-Assistent');
+    }
+
+    public function test_password_reset_ends_only_own_connections()
+    {
+        $admin = $this->admin();
+        $other = $this->makeMember(Client::find($admin->currentclient_id), true);
+        $clientId = $this->register()->json('client_id');
+        $token = $this->connect($admin, $clientId);
+        $otherToken = $this->connect($other, $clientId);
+        Auth::guard('web')->logout();
+
+        $this->post('/password/reset', ['token' => Password::createToken($admin), 'email' => $admin->email,
+            'password' => 'neues-pw-123', 'password_confirmation' => 'neues-pw-123'])->assertSessionHasNoErrors();
+
+        $this->callTool($token['access_token'], 'list_services')->assertUnauthorized();
+        $this->token($clientId, ['grant_type' => 'refresh_token', 'refresh_token' => $token['refresh_token']])->assertStatus(400);
+        $this->callTool($otherToken['access_token'], 'list_services')->assertOk();
     }
 }

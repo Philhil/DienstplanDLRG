@@ -164,7 +164,7 @@
                             <span>Änderungsprotokoll</span>
                         </a>
                     </li>
-                    @if(config('mcp.enabled'))
+                    @if(config('mcp.enabled') && \Illuminate\Support\Facades\Route::has('assistant.index'))
                         <li class="{{active('assistant.*')}}">
                             <a href="{{ route('assistant.index') }}">
                                 <i class="material-icons">smart_toy</i>

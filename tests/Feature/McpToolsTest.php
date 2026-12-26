@@ -217,6 +217,44 @@ class McpToolsTest extends TestCase
         $this->assertSame(1, Service::count());
     }
 
+    public function test_limit_of_positions_of_a_service()
+    {
+        $a = $this->makeClient('A');
+        $admin = $this->makeMember($a, true);
+        $id = $this->makeQualification($a, 'Q')->id;
+        $service = $this->makeService($a, '+1 day');
+        $add = fn ($count) => ['service_id' => $service->id, 'positions' => [['qualification_id' => $id, 'count' => $count]]];
+
+        $this->ask($admin, AddPositions::class, $add(200));
+        $this->ask($admin, AddPositions::class, $add(200));
+        $this->assertFails($admin, AddPositions::class, $add(101), 'The service already has 400 positions, at most 500');
+        $this->assertSame(400, $service->positions()->count());
+        $this->assertSame(500, $this->ask($admin, AddPositions::class, $add(100))['positions_total']);
+    }
+
+    public function test_limits_of_dates()
+    {
+        $a = $this->makeClient('A');
+        $admin = $this->makeMember($a, true);
+        $qualification = $this->makeQualification($a, 'Q');
+        $long = $this->makeService($a, '2020-01-01 10:00', ['dateEnd' => Carbon::parse('2020-03-01 10:00')]);
+        $this->makePosition($long, $qualification);
+        $positions = ['positions' => [['qualification_id' => $qualification->id]]];
+        $format = fn ($date) => $date->format('Y-m-d H:i');
+
+        foreach ([true, false] as $dryRun) {
+            $late = ['date' => $format(now()->addYears(3)->addDay()), 'dry_run' => $dryRun];
+            $this->assertFails($admin, CreateService::class, $late + $positions, 'more than 3 years ahead');
+            $this->assertFails($admin, CopyService::class, $late + ['service_id' => $long->id], 'more than 3 years ahead');
+            $this->assertFails($admin, CreateService::class, ['date' => $this->tomorrow('10:00'), 'end' => $format(Carbon::parse('tomorrow 10:01')->addDays(31)), 'dry_run' => $dryRun] + $positions, 'longer than 31 days');
+            $this->assertFails($admin, CopyService::class, ['date' => $this->tomorrow(), 'service_id' => $long->id, 'dry_run' => $dryRun], 'longer than 31 days');
+        }
+        $this->assertSame(1, Service::count());
+
+        $this->ask($admin, CreateService::class, ['date' => $format(now()->addYears(3)->subDay()), 'end' => $format(now()->addYears(3)->addDays(29))] + $positions);
+        $this->assertSame(2, Service::count());
+    }
+
     public function test_an_error_while_writing_leaves_nothing_behind()
     {
         $a = $this->makeClient('A');

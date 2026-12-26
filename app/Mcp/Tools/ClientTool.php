@@ -16,6 +16,9 @@ abstract class ClientTool extends Tool
     /** Upper limit of positions that can be created with one call. */
     const MAX_POSITIONS = 200;
 
+    /** Upper limit of positions in one service, however often add_positions is called. */
+    const MAX_POSITIONS_OF_SERVICE = 500;
+
     const DATE_FORMAT = 'Y-m-d H:i';
 
     /** @return array the answer for the assistant */

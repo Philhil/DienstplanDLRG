@@ -8,6 +8,10 @@ use Carbon\Carbon;
 /** Preview or creation of a service, for create_service and copy_service. */
 trait CreatesServices
 {
+    protected $maxYearsAhead = 3;
+
+    protected $maxDays = 31;
+
     protected function dateRules(): array
     {
         return [
@@ -25,6 +29,13 @@ trait CreatesServices
     /** @param  array  $attributes, $positions  as for App\Actions\CreateService */
     protected function previewOrCreate(array $attributes, array $positions, $dryRun): array
     {
+        if ($attributes['date']->greaterThan(now()->addYears($this->maxYearsAhead))) {
+            $this->fail('The date is more than ' . $this->maxYearsAhead . ' years ahead. Nothing was created.');
+        }
+        if ($attributes['dateEnd']?->greaterThan($attributes['date']->copy()->addDays($this->maxDays))) {
+            $this->fail('The service would last longer than ' . $this->maxDays . ' days. Nothing was created. Give another end.');
+        }
+
         if ($dryRun) {
             return [
                 'result' => 'Preview only, nothing was created. Show it to the user and ask for the agreement.',

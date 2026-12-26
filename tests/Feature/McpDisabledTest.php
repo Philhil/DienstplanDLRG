@@ -26,4 +26,10 @@ class McpDisabledTest extends TestCase
         $this->postJson('/oauth/register')->assertNotFound();
         $this->get('/service')->assertOk()->assertDontSee('KI-Assistent');
     }
+
+    public function test_menu_works_if_the_route_cache_is_older_than_the_switch()
+    {
+        config(['mcp.enabled' => true]); //the routes do not exist
+        $this->actingAs($this->makeMember($this->makeClient('A'), true))->get('/service')->assertOk()->assertDontSee('KI-Assistent');
+    }
 }

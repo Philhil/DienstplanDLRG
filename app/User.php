@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
+use Laravel\Passport\Passport;
 
 class User extends Authenticatable implements OAuthenticatable
 {
@@ -88,7 +89,18 @@ class User extends Authenticatable implements OAuthenticatable
     /** AI assistants work with the rights of an approved admin of the current client, nobody else can use them. */
     public function canUseMcp()
     {
-        return $this->approved && $this->isAdminOfClient($this->currentclient_id);
+        return config('mcp.enabled') && $this->approved && $this->isAdminOfClient($this->currentclient_id);
+    }
+
+    /** End the access of all connected AI assistants or only of one application. */
+    public function revokeMcpConnections($clientId = null)
+    {
+        $own = ['user_id' => $this->id] + ($clientId ? ['client_id' => $clientId] : []);
+
+        Passport::authCode()->newQuery()->where($own)->update(['revoked' => true]);
+        Passport::refreshToken()->newQuery()
+            ->whereIn('access_token_id', Passport::token()->newQuery()->where($own)->select('id'))->update(['revoked' => true]);
+        Passport::token()->newQuery()->where($own)->update(['revoked' => true]);
     }
 
     public function isApprovedMemberOfClient($clientId)

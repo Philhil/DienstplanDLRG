@@ -47,7 +47,11 @@ class EventServiceProvider extends ServiceProvider
         
         'App\Events\OnCreateServiceInformation'=>[
             'App\Listeners\OnCreateServiceInformation',
-        ]
+        ],
+
+        'Illuminate\Auth\Events\PasswordReset' => [
+            'App\Listeners\RevokeMcpConnections',
+        ],
     ];
 
     /**

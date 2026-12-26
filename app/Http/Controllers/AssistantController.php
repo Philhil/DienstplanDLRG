@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Auth;
-use Laravel\Passport\Passport;
 
 /** Help for admins to connect an AI assistant (MCP server) and the list of their connections. */
 class AssistantController extends Controller
@@ -44,11 +43,7 @@ class AssistantController extends Controller
             abort(402, "Nope.");
         }
 
-        $own = ['user_id' => Auth::id(), 'client_id' => $id];
-        Passport::authCode()->newQuery()->where($own)->update(['revoked' => true]);
-        Passport::refreshToken()->newQuery()
-            ->whereIn('access_token_id', Passport::token()->newQuery()->where($own)->select('id'))->update(['revoked' => true]);
-        Passport::token()->newQuery()->where($own)->update(['revoked' => true]);
+        Auth::user()->revokeMcpConnections($id);
 
         return redirect()->route('assistant.index')->with('successmessage', 'Verbindung wurde getrennt.');
     }

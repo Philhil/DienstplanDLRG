@@ -20,7 +20,9 @@ Dort lässt sich jede Verbindung sofort trennen.
 
 - Es gelten die Rechte des Admins in der gerade ausgewählten Gliederung. Sie werden bei jedem Aufruf geprüft.
 - Löschen und Einteilen ist nicht möglich, es gehen keine Mails an Helfer.
-- Pro Aufruf sind höchstens 200 Positionen möglich. Bei einem Fehler wird nichts angelegt.
+- Pro Aufruf sind höchstens 200 Positionen möglich, pro Dienst 500. Dienste dürfen höchstens 3 Jahre in der Zukunft
+  liegen und 31 Tage dauern. Bei einem Fehler wird nichts angelegt.
+- Wer sein Passwort zurücksetzt, trennt damit alle seine Verbindungen.
 - Namen und Kontaktdaten der Helfer werden nicht ausgegeben. Bemerkungen, Kommentare und Orte schon: Was dort an
   persönlichen Daten eingetragen ist, geht an den Anbieter des Assistenten.
 
@@ -46,8 +48,11 @@ Dort lässt sich jede Verbindung sofort trennen.
 5. **Webserver:** `/.well-known/oauth-…` muss bei Laravel ankommen (Regeln wie `location ~ /\.` sperren es oft), und der
    Header `Authorization` muss an PHP weitergereicht werden.
 6. **Prüfen:** `https://…/.well-known/oauth-authorization-server` muss JSON liefern, in dem alle Adressen mit `https://`
-   beginnen. Steht dort `http://`, erkennt Laravel hinter dem Proxy das HTTPS nicht.
-7. **Cronjob** (`schedule:run`, siehe README) löscht täglich abgelaufene Token.
+   beginnen. Hinter einem Reverse Proxy muss dafür `TRUSTED_PROXIES` in der `.env` gesetzt sein, sonst steht dort `http://`
+   und die Verbindung schlägt fehl. Ohne diese Einstellung zählt außerdem die Begrenzung der Anfragen alle Besucher zusammen.
+7. **Cronjob** (`schedule:run`, siehe README) löscht täglich abgelaufene Token und Anwendungen, die sich vor mehr als
+   7 Tagen angemeldet haben und keine Verbindung mehr haben. Schlägt das Verbinden danach fehl, den Konnektor in Claude
+   entfernen und neu hinzufügen.
 
 Datenschutz: Der Anbieter des Assistenten erhält die Daten, die der Admin abfragt oder hochlädt. Das gehört gegebenenfalls
 in die Datenschutzerklärung.
@@ -55,8 +60,8 @@ in die Datenschutzerklärung.
 ### Einstellungen
 
 `config/mcp.php`: Zugriffstoken gelten 60 Minuten. Eine Verbindung endet, wenn sie 30 Tage nicht benutzt wird.
-`MCP_REDIRECT_DOMAINS` legt fest, welche Anwendungen sich verbinden können, Standard:
-`https://claude.ai,https://claude.com,http://localhost`.
+`MCP_REDIRECT_DOMAINS` legt fest, zu welchen Adressen (Anfang der URL) die Anmeldung zurückführen darf, Standard:
+`https://claude.ai/api/mcp,https://claude.com/api/mcp,http://localhost`.
 
 ### Ausschalten
 

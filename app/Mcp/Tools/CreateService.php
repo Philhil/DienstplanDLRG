@@ -19,8 +19,8 @@ class CreateService extends ClientTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'date' => $schema->string()->required()->description('Start, format YYYY-MM-DD HH:MM, not before today.'),
-            'end' => $schema->string()->description('End, format YYYY-MM-DD HH:MM, after the start.'),
+            'date' => $schema->string()->required()->description('Start, format YYYY-MM-DD HH:MM, not before today, at most 3 years ahead.'),
+            'end' => $schema->string()->description('End, format YYYY-MM-DD HH:MM, after the start, at most 31 days later.'),
             'location' => $schema->string()->max(255)->description('Place of the service, plain text.'),
             'comment' => $schema->string()->max(2000)->description('Title or remark of the service, plain text in one line.'),
             'hastoauthorize' => $schema->boolean()->default(true)->description('true: an admin has to confirm members who apply for a position. false: they get it at once.'),

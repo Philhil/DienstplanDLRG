@@ -21,8 +21,8 @@ class CopyService extends ClientTool
     {
         return [
             'service_id' => $schema->integer()->required()->description('Id of the service to copy, from list_services.'),
-            'date' => $schema->string()->required()->description('Start of the new service, format YYYY-MM-DD HH:MM, not before today.'),
-            'end' => $schema->string()->description('End of the new service, format YYYY-MM-DD HH:MM. Default: same duration as the copied service.'),
+            'date' => $schema->string()->required()->description('Start of the new service, format YYYY-MM-DD HH:MM, not before today, at most 3 years ahead.'),
+            'end' => $schema->string()->description('End of the new service, format YYYY-MM-DD HH:MM. At most 31 days after the start. Default: same duration as the copied service.'),
             'dry_run' => $schema->boolean()->default(false)->description('true: only check the data and return a preview, nothing is created.'),
         ];
     }
