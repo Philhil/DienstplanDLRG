@@ -305,6 +305,11 @@ class HelperStatusTest extends TestCase
         $this->actingAs($this->admin)->get('/user')->assertStatus(200)->assertSee('statusModal');
     }
 
+    public function test_MenuLinksToUserListOfClient()
+    {
+        $this->actingAs($this->admin)->get('/user')->assertStatus(200)->assertSee('href="' . url('/user') . '"', false);
+    }
+
     public function test_DemoDataCoversAllStatuses()
     {
         $this->admin->delete();

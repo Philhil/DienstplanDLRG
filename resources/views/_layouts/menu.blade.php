@@ -81,7 +81,7 @@
                 <li class="header {{active('service.edit')}}">Administration</li>
                 @can('administration')
                     <li class=@if(\Illuminate\Support\Facades\Route::current()->getPrefix() != '/superadmin') "{{active('user.*')}}" @endif>
-                        <a href="{{ action('UserController@index') }}">
+                        <a href="{{ route('user.index') }}">
                             <i class="material-icons">person</i>
                             <span>Benutzer</span>
                         </a>
