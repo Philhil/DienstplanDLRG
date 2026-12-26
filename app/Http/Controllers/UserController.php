@@ -190,7 +190,8 @@ class UserController extends Controller
         );
 
         $isSelf = Auth::user()->id == $user->id;
-        $protected = ['id', '_token', 'ical_token', 'currentclient_id']; //the client is changed by setcurrentclient, which checks the approval
+        //the client is changed by setcurrentclient, which checks the approval; the password only by the reset mail
+        $protected = ['id', '_token', 'ical_token', 'currentclient_id', 'password', 'remember_token'];
         if ($isSelf || !Auth::user()->isSuperAdmin()) {
             array_push($protected, 'approved', 'role');
         }
@@ -205,7 +206,7 @@ class UserController extends Controller
             //only changes by others are logged
             $changes = $isSelf ? [] : ActivityLog::diff($old, $this->loggedFields($user));
             if (!empty($changes)) {
-                ActivityLog::record(ActivityLog::USER_UPDATED, Auth::user()->currentclient_id, $user, $changes);
+                ActivityLog::record(ActivityLog::USER_UPDATED, $this->clientForLog($user), $user, $changes);
             }
 
             //a superadmin who releases an account also releases it for the client it registered for
@@ -222,11 +223,26 @@ class UserController extends Controller
         return redirect($isSelf ? action('HomeController@index') : action('UserController@index'));
     }
 
-    /** Account data for the history. Of the password only the fact of the change is stored, see ActivityLog. */
+    /** Account data for the history. */
     private function loggedFields(User $user)
     {
         return ['approved' => (bool) $user->approved]
-            + $user->only(['name', 'first_name', 'email', 'mobilenumber', 'role', 'password']);
+            + $user->only(['name', 'first_name', 'email', 'mobilenumber', 'role']);
+    }
+
+    /**
+     * The client whose admins see a change of the account: always one of the user, because the entry contains
+     * contact data. Without any client nobody sees it.
+     */
+    private function clientForLog(User $user)
+    {
+        $clientIds = Client_user::where('user_id', $user->id)->orderBy('id')->pluck('client_id');
+        foreach ([Auth::user()->currentclient_id, $user->currentclient_id] as $clientId) {
+            if ($clientIds->contains($clientId)) {
+                return $clientId;
+            }
+        }
+        return $clientIds->first();
     }
 
     /**
@@ -251,8 +267,12 @@ class UserController extends Controller
         }
 
         DB::transaction(function () use ($user) {
+            $clientIds = Client_user::where('user_id', $user->id)->distinct()->pluck('client_id');
             $user->delete();
-            ActivityLog::record(ActivityLog::USER_DELETED, Auth::user()->currentclient_id, $user);
+            //every client of the user sees the deletion
+            foreach ($clientIds->isEmpty() ? [null] : $clientIds as $clientId) {
+                ActivityLog::record(ActivityLog::USER_DELETED, $clientId, $user);
+            }
         });
 
         Session::flash('successmessage', 'User erfolgreich gelöscht');

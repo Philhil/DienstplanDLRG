@@ -104,7 +104,7 @@ class ActivityLogTest extends TestCase
         $entry = ActivityLog::where('action', 'member.approved')->first();
         $this->assertSame([$client->id, $superadmin->id, $user->id], [$entry->client_id, $entry->actor_id, $entry->subject_id]);
         $entry->delete();
-        $this->assertEntry('user.updated', $other, $superadmin, $user, ['approved' => ['old' => false, 'new' => true]]);
+        $this->assertEntry('user.updated', $client, $superadmin, $user, ['approved' => ['old' => false, 'new' => true]]);
     }
 
     public function test_application_withdrawal_and_removal()
@@ -197,23 +197,132 @@ class ActivityLogTest extends TestCase
         $this->assertEntry('user.updated', $client, $superadmin, $member->fresh(), ['role' => ['old' => 'benutzer', 'new' => 'admin']]);
     }
 
+    public function test_password_cannot_be_set_in_the_user_form()
+    {
+        $client = $this->makeClient('A');
+        $admin = $this->makeMember($client, true);
+        $superadmin = $this->makeMember($client, false, ['role' => 'admin']);
+        $member = $this->makeMember($client);
+        $old = $member->only(['password', 'remember_token']);
+
+        foreach ([$admin, $superadmin, $member] as $actor) {
+            $this->actingAs($actor)->put('/user/' . $member->id, ['password' => 'geheim-1234', 'remember_token' => 'token-1234'])->assertRedirect();
+            $this->assertSame($old, $member->fresh()->only(['password', 'remember_token']));
+        }
+        $this->assertSame(0, ActivityLog::count());
+    }
+
     public function test_no_secrets()
     {
         $client = $this->makeClient('A');
         $admin = $this->makeMember($client, true);
         $member = $this->makeMember($client);
-        $secrets = [$member->password, $member->ical_token, $member->remember_token, 'geheim-1234', 'token-1234'];
-
-        $this->actingAs($admin)->put('/user/' . $member->id, ['password' => 'geheim-1234', 'ical_token' => 'token-1234', 'remember_token' => 'token-1234'])->assertRedirect();
-        $this->assertSame(['password' => ['old' => null, 'new' => 'geändert']], ActivityLog::first()->changes);
+        $secrets = [$member->password, $member->ical_token, $member->remember_token, 'geheim-1234'];
 
         //also if a caller passes them
-        ActivityLog::record(ActivityLog::USER_UPDATED, $client->id, $member, array_fill_keys(ActivityLog::SECRET_FIELDS, ['old' => $secrets[1], 'new' => 'token-1234']));
+        foreach ($secrets as $secret) {
+            ActivityLog::record(ActivityLog::USER_UPDATED, $client->id, $member, array_fill_keys(['password', 'remember_token', 'ical_token'], ['old' => $secret, 'new' => 'geheim-1234']));
+        }
+        $this->assertSame(['old' => null, 'new' => 'geändert'], ActivityLog::first()->changes['password']);
         $stored = ActivityLog::all()->toJson();
         foreach ($secrets as $secret) {
             $this->assertStringNotContainsString(trim(json_encode($secret), '"'), $stored);
         }
         $this->actingAs($admin)->get('/activity')->assertOk()->assertSee('Passwort: geändert');
+    }
+
+    public function test_account_change_by_superadmin_is_logged_in_a_client_of_the_user()
+    {
+        $own = $this->makeClient('A');
+        $first = $this->makeClient('B');
+        $second = $this->makeClient('C');
+        $superadmin = $this->makeMember($own, false, ['role' => 'admin']);
+        $ownAdmin = $this->makeMember($own, true);
+        $secondAdmin = $this->makeMember($second, true);
+        $user = $this->makeMember($first, false, ['name' => 'Fremd', 'email' => 'alt@example.com', 'mobilenumber' => '0151-alt']);
+        Client_user::create(['client_id' => $second->id, 'user_id' => $user->id]);
+        $change = function ($i) use ($superadmin, $user) {
+            $this->actingAs($superadmin)->put('/user/' . $user->id, ['email' => 'neu' . $i . '@example.com', 'mobilenumber' => '0151-neu' . $i])->assertRedirect();
+            return ActivityLog::latest('id')->first()->client_id;
+        };
+
+        //the current client of the user, then any of his clients, then none
+        $user->update(['currentclient_id' => $second->id]);
+        $this->assertSame($second->id, $change(1));
+        $user->update(['currentclient_id' => null]);
+        $this->assertSame($first->id, $change(2));
+        $user->update(['currentclient_id' => $own->id]); //left over, he is no member there
+        $this->assertSame($first->id, $change(3));
+        Client_user::where('user_id', $user->id)->delete();
+        $this->assertNull($change(4));
+        $this->assertSame(4, ActivityLog::count());
+
+        foreach ([$ownAdmin, $superadmin] as $actor) {
+            foreach (['/activity', '/activity?person=' . $user->id] as $url) {
+                $this->actingAs($actor)->get($url)->assertOk()->assertSee('Noch keine Änderungen')
+                    ->assertDontSee('Fremd')->assertDontSee('alt@example.com')->assertDontSee('@example.com →')->assertDontSee('0151-');
+            }
+        }
+        $this->actingAs($secondAdmin)->get('/activity')->assertOk()->assertSee('neu1@example.com')->assertDontSee('neu2@example.com');
+
+        //a member of the client in which the superadmin is working
+        Client_user::create(['client_id' => $first->id, 'user_id' => $user->id]);
+        Client_user::create(['client_id' => $own->id, 'user_id' => $user->id]);
+        $user->update(['currentclient_id' => $first->id]);
+        $this->assertSame($own->id, $change(5));
+    }
+
+    public function test_every_client_of_a_deleted_user_sees_the_deletion()
+    {
+        $own = $this->makeClient('A');
+        $clients = [$this->makeClient('B'), $this->makeClient('C')];
+        $superadmin = $this->makeMember($own, false, ['role' => 'admin']);
+        $ownAdmin = $this->makeMember($own, true);
+        $data = ['name' => 'Fremd', 'first_name' => 'Fritz', 'email' => 'fremd@example.com', 'mobilenumber' => '0151-1'];
+        $user = $this->makeMember($clients[0], false, $data);
+        Client_user::create(['client_id' => $clients[1]->id, 'user_id' => $user->id]);
+
+        $this->actingAs($superadmin)->delete('/user/' . $user->id)->assertRedirect();
+        $this->assertEqualsCanonicalizing([$clients[0]->id, $clients[1]->id], ActivityLog::where('action', 'user.deleted')->pluck('client_id')->all());
+        $this->assertSame(2, ActivityLog::count());
+        foreach (ActivityLog::all() as $entry) {
+            $this->assertSame(['Fritz Fremd', null], [$entry->subject_label, $entry->changes]);
+        }
+        foreach ($clients as $client) {
+            $this->actingAs($this->makeMember($client, true))->get('/activity')->assertOk()->assertSee('Benutzer gelöscht')
+                ->assertSee('Fritz Fremd')->assertDontSee('fremd@example.com')->assertDontSee('0151-1');
+        }
+        $this->actingAs($ownAdmin)->get('/activity')->assertOk()->assertSee('Noch keine Änderungen')
+            ->assertDontSee('Fremd')->assertDontSee('fremd@example.com')->assertDontSee('0151-1');
+
+        //without any client
+        ActivityLog::query()->delete();
+        $user = User::factory()->create();
+        $this->actingAs($superadmin)->delete('/user/' . $user->id)->assertRedirect();
+        $this->assertSame([null], ActivityLog::pluck('client_id')->all());
+        $this->actingAs($ownAdmin)->get('/activity')->assertSee('Noch keine Änderungen');
+    }
+
+    public function test_admins_of_a_new_client()
+    {
+        Event::fake();
+        \Validator::extend('captcha', fn () => true);
+        $superadmin = $this->makeMember($this->makeClient('A'), false, ['role' => 'admin']);
+        $changes = ['isAdmin' => ['old' => false, 'new' => true]];
+
+        $this->actingAs($superadmin)->post('/client', ['name' => 'Neu', 'seasonStart' => '01.01', 'mailSenderName' => 'Dienstplan',
+            'mailReplyAddress' => 'neu@example.com', 'defaultServiceStart' => '10:00', 'defaultServiceEnd' => '18:00'])->assertSessionHasNoErrors();
+        $this->assertEntry('member.rights', Client::where('name', 'Neu')->firstOrFail(), $superadmin, $superadmin, $changes);
+
+        \Auth::logout();
+        $this->post('/order/basic', ['client_name' => 'Bestellt', 'name' => 'Muster', 'first_name' => 'Mia', 'email' => 'mia@example.com',
+            'password' => 'geheim-1234', 'password_confirmation' => 'geheim-1234', 'client_billing' => 'kasse@test.dlrg.de',
+            'client_billing_address' => 'Weg 1', 'captcha' => 'x', 'zip' => 'spamprevention', 'street' => ''])->assertOk()->assertViewIs('order.success');
+        $client = Client::where('name', 'Bestellt')->firstOrFail();
+        $entries = ActivityLog::where(['client_id' => $client->id, 'action' => 'member.rights'])->orderBy('id')->get();
+        $this->assertSame([$superadmin->id, User::where('email', 'mia@example.com')->value('id')], $entries->pluck('subject_id')->all());
+        $this->assertSame([null, null], $entries->pluck('actor_id')->all()); //nobody is logged in
+        $this->assertEquals($changes, $entries->last()->changes);
     }
 
     public function test_entries_survive_the_deletion_of_user_and_client()

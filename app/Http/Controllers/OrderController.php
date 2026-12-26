@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Events\ClientRegistered;
@@ -119,6 +120,7 @@ class OrderController extends Controller
             ]);
             $client_user->approved = true;
             $client_user->save();
+            ActivityLog::record(ActivityLog::MEMBER_RIGHTS, $client->id, $admin, ['isAdmin' => ['old' => false, 'new' => true]]);
         }
 
         Client_user::create([
@@ -127,6 +129,7 @@ class OrderController extends Controller
             'isAdmin' => 1,
             'approved' => 0
         ]);
+        ActivityLog::record(ActivityLog::MEMBER_RIGHTS, $client->id, $user, ['isAdmin' => ['old' => false, 'new' => true]]);
 
         $order = $request->except('_token', 'captcha', 'zip', 'street', 'password', 'password_confirmation');
         $order["package"] = $package;
