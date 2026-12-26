@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CreateService;
 use App\Client_user;
 use App\Events\OnCreateServiceInformation;
 use App\Events\PositionAuthorized;
@@ -175,17 +176,7 @@ class ServiceController extends Controller
      * @return \Illuminate\Http\Response
      */
     private function store_create(Request $request, ?array $tags) {
-        $service = new Service();
-        $service->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
-        $dateEnd =  empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
-        $service->dateEnd = ($dateEnd == null || $dateEnd->lessThanOrEqualTo($service->date)) ? null : $dateEnd;
-        $service->comment = $request->get('comment');
-        $service->hastoauthorize = $request->get('hastoauthorize');
-        $service->location = $request->get('location');
-        $service->client_id = Auth::user()->currentclient_id;
-        $service->save();
-        $service->syncTags($tags);
-
+        $positions = [];
         if ($request->has('qualification') && $request->get('qualification')) {
             $qualifications = $request->get('qualification');
             $users = $request->get('user');
@@ -193,32 +184,26 @@ class ServiceController extends Controller
             $position_required = $request->get('position_required');
             $service_focal = $request->get('service_focal', []);
             for ($i = 0; $i < count($qualifications); $i++ ) {
-
-                if (Qualification::where(['id' => $qualifications[$i], 'client_id' => Auth::user()->currentclient_id])->count() > 0) {
-                    $position = new Position();
-                    $position->service_id = $service->id;
-                    $position->qualification_id = $qualifications[$i];
-                    $position->requiredposition = $position_required[$i];
-                    if ($users[$i] == "null") {
-                        $position->user_id = null;
-                    } else {
-                        $position->user_id = $users[$i];
-                    }
-                    $position->comment = $position_comment[$i];
-                    $position->service_focal = !empty($service_focal[$i]) ? 1 : 0;
-
-                    $saved = $position->save();
-
-                    //inform user about new pos assign
-                    if($saved && !is_null($position->user_id)) {
-                        event(new PositionAuthorized($position, Auth::user()));
-                    }
-                }
+                $positions[] = [
+                    'qualification_id' => $qualifications[$i],
+                    'requiredposition' => $position_required[$i],
+                    'user_id' => $users[$i] == "null" ? null : $users[$i],
+                    'comment' => $position_comment[$i],
+                    'service_focal' => !empty($service_focal[$i]) ? 1 : 0,
+                ];
             }
-
-            return true;
         }
-        return false;
+
+        app(CreateService::class)->create([
+            'date' => Carbon::createFromFormat('d m Y H:i', $request->get('date')),
+            'dateEnd' => empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd')),
+            'comment' => $request->get('comment'),
+            'hastoauthorize' => $request->get('hastoauthorize'),
+            'location' => $request->get('location'),
+        ], $positions, $tags);
+
+        //a service without positions is an error, store() rolls it back
+        return !empty($positions);
     }
 
     /**
