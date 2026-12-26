@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Events\UserApproved;
-use App\HelperLog;
 use App\Position;
 use App\Qualification;
 use App\Qualification_user;
@@ -158,12 +158,12 @@ class UserController extends Controller
 
         //null, wenn ein Superadmin einen Benutzer außerhalb der aktuellen Gliederung bearbeitet
         $client_user = $user->clientUserOf(Auth::user()->currentclient_id);
-        $helper_logs = HelperLog::where(['user_id' => $user->id, 'client_id' => Auth::user()->currentclient_id])
-            ->with('changedBy')->latest()->latest('id')->get();
+        $activity_logs = ActivityLog::ofClient(Auth::user()->currentclient_id)->aboutUser($user->id)
+            ->with('actor')->newestFirst()->get();
         $origin_names = Client_user::originNames(Auth::user()->currentclient_id);
 
         return view('user.edit', compact('user', 'qualifications_assigned', 'qualifications_notassigned',
-            'client_user', 'helper_logs', 'origin_names'));
+            'client_user', 'activity_logs', 'origin_names'));
     }
 
     /**
@@ -196,15 +196,37 @@ class UserController extends Controller
         }
 
         $wasApproved = $user->approved;
+        $old = $this->loggedFields($user);
         $user->fill($request->except($protected));
-        $user->save();
 
-        //a superadmin who releases an account also releases it for the client it registered for
-        if (!$isSelf && Auth::user()->isSuperAdmin() && !$wasApproved && $user->approved) {
-            Client_user::where(['user_id' => $user->id, 'client_id' => $user->currentclient_id])->update(['approved' => true]);
-        }
+        DB::transaction(function () use ($user, $isSelf, $wasApproved, $old) {
+            $user->save();
+
+            //only changes by others are logged
+            $changes = $isSelf ? [] : ActivityLog::diff($old, $this->loggedFields($user));
+            if (!empty($changes)) {
+                ActivityLog::record(ActivityLog::USER_UPDATED, Auth::user()->currentclient_id, $user, $changes);
+            }
+
+            //a superadmin who releases an account also releases it for the client it registered for
+            if (!$isSelf && Auth::user()->isSuperAdmin() && !$wasApproved && $user->approved) {
+                $released = Client_user::where(['user_id' => $user->id, 'client_id' => $user->currentclient_id, 'approved' => false])
+                    ->update(['approved' => true]);
+                if ($released > 0) {
+                    ActivityLog::record(ActivityLog::MEMBER_APPROVED, $user->currentclient_id, $user,
+                        ['member_approved' => ['old' => false, 'new' => true]]);
+                }
+            }
+        });
 
         return redirect($isSelf ? action('HomeController@index') : action('UserController@index'));
+    }
+
+    /** Account data for the history. Of the password only the fact of the change is stored, see ActivityLog. */
+    private function loggedFields(User $user)
+    {
+        return ['approved' => (bool) $user->approved]
+            + $user->only(['name', 'first_name', 'email', 'mobilenumber', 'role', 'password']);
     }
 
     /**
@@ -228,7 +250,10 @@ class UserController extends Controller
             abort(402, "Nope.");
         }
 
-        $user->delete();
+        DB::transaction(function () use ($user) {
+            $user->delete();
+            ActivityLog::record(ActivityLog::USER_DELETED, Auth::user()->currentclient_id, $user);
+        });
 
         Session::flash('successmessage', 'User erfolgreich gelöscht');
         return redirect(route('superadmin.user'));
@@ -246,11 +271,22 @@ class UserController extends Controller
             abort(402, "Nope.");
         }
 
-        $user->approved = true;
-        $user->save();
+        $changes = ActivityLog::diff(
+            ['member_approved' => (bool) $client_user->approved, 'approved' => (bool) $user->approved],
+            ['member_approved' => true, 'approved' => true]
+        );
 
-        $client_user->approved = true;
-        $client_user->save();
+        DB::transaction(function () use ($user, $client_user, $changes) {
+            $user->approved = true;
+            $user->save();
+
+            $client_user->approved = true;
+            $client_user->save();
+
+            if (!empty($changes)) {
+                ActivityLog::record(ActivityLog::MEMBER_APPROVED, $client_user->client_id, $user, $changes);
+            }
+        });
 
         $user = User::findorFail($id);
         event(new UserApproved($user, Client::find(Auth::user()->currentclient_id), Auth::user()));

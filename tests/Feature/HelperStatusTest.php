@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\ActivityLog;
 use App\Client;
 use App\Client_user;
-use App\HelperLog;
 use App\Qualification;
 use App\Qualification_user;
 use App\User;
@@ -172,10 +172,12 @@ class HelperStatusTest extends TestCase
         $this->assertEquals(['Gruen'], $this->csv(['include_yellow' => 1, 'qualification_id' => $this->rs->id])->pluck('nachname')->all());
         $this->assertEquals(['Gelb'], $this->csv(['include_yellow' => 1, 'origin_type' => 'unknown'])->pluck('nachname')->all());
 
-        $logs = HelperLog::where('type', 'export')->get();
+        $logs = ActivityLog::where('action', 'helper.export')->orderBy('id')->get();
         $this->assertCount(4, $logs);
-        $this->assertSame($this->admin->id, $logs->first()->changed_by);
-        $this->assertSame('CSV nur Grün, 1 Person(en)', $logs->first()->new_value);
+        $this->assertSame($this->admin->id, $logs->first()->actor_id);
+        $this->assertSame('CSV nur Grün, 1 Person(en)', $logs->first()->changes['export']['new']);
+        $this->actingAs($this->admin)->get('/helper')->assertSee('Letzter Export')->assertSee('VorAdmin Admin')
+            ->assertSee($logs->last()->changes['export']['new']);
     }
 
     public function test_ExportEscapesFormulas()
@@ -192,7 +194,7 @@ class HelperStatusTest extends TestCase
         $this->actingAs($this->admin)->post('/helper/export', ['include_yellow' => 'x'])->assertSessionHasErrors('include_yellow');
         $this->actingAs($this->admin)->post('/helper/export', ['qualification_id' => $foreign->id])
             ->assertSessionHasErrors('qualification_id');
-        $this->assertSame(0, HelperLog::count());
+        $this->assertSame(0, ActivityLog::count());
     }
 
     public function test_AdminCanChangeStatusAndOrigin()
@@ -207,14 +209,14 @@ class HelperStatusTest extends TestCase
         $this->assertSame(['green', 'external', 'OG B', 'Frau X'], [$membership->activityStatus,
             $membership->helperOriginType, $membership->helperOriginName, $membership->helperOriginContact]);
 
-        $log = HelperLog::where(['user_id' => $user->id, 'type' => 'status'])->first();
+        $log = ActivityLog::aboutUser($user->id)->where('action', 'helper.status')->first();
         $this->assertSame(['Gelb', 'Grün', 'Elternzeit vorbei', $this->admin->id, $this->client->id],
-            [$log->old_value, $log->new_value, $log->reason, $log->changed_by, $log->client_id]);
-        $this->assertSame(1, HelperLog::where('type', 'origin')->count());
+            [$log->changes['activityStatus']['old'], $log->changes['activityStatus']['new'], $log->reason, $log->actor_id, $log->client_id]);
+        $this->assertSame(1, ActivityLog::where('action', 'helper.origin')->count());
 
         //unverändert speichern: kein Grund nötig, kein neuer Eintrag
         $this->actingAs($this->admin)->put('/helper/' . $user->id, ['reason' => null] + $data)->assertSessionHasNoErrors();
-        $this->assertSame(2, HelperLog::count());
+        $this->assertSame(2, ActivityLog::count());
 
         $this->actingAs($this->admin)->get('/user/' . $user->id . '/edit')->assertStatus(200)
             ->assertSee('Elternzeit vorbei')->assertSee('OG B (extern), Ansprechpartner: Frau X');
@@ -230,8 +232,8 @@ class HelperStatusTest extends TestCase
         $this->actingAs($this->admin)->put('/helper/' . $user->id, $data + ['helperOriginName' => 'OG B', 'reason' => 'Umzug'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame([null, 'Umzug'], HelperLog::where('type', 'origin')->orderBy('id')->pluck('reason')->all());
-        $this->assertSame(0, HelperLog::where('type', 'status')->count());
+        $this->assertSame([null, 'Umzug'], ActivityLog::where('action', 'helper.origin')->orderBy('id')->pluck('reason')->all());
+        $this->assertSame(0, ActivityLog::where('action', 'helper.status')->count());
     }
 
     public function test_StatusChangeRequiresReasonAndOrigin()
@@ -248,7 +250,7 @@ class HelperStatusTest extends TestCase
             ->assertSessionHasErrors('reason');
 
         $this->assertSame('green', Client_user::where('user_id', $user->id)->first()->activityStatus);
-        $this->assertSame(0, HelperLog::count());
+        $this->assertSame(0, ActivityLog::count());
     }
 
     public function test_BulkStatusChange()
@@ -265,7 +267,7 @@ class HelperStatusTest extends TestCase
         $this->assertSame(['red', 'red', 'green'], [$status[$a->id], $status[$b->id], $status[$c->id]]);
         //nur in der aktuellen Gliederung, Log nur bei tatsächlicher Änderung
         $this->assertSame('green', $a->clientUserOf($this->otherClient->id)->activityStatus);
-        $this->assertSame([$a->id], HelperLog::pluck('user_id')->all());
+        $this->assertSame([$a->id], ActivityLog::pluck('subject_id')->all());
     }
 
     public function test_UsersOfOtherClientsCannotBeChanged()
@@ -280,7 +282,7 @@ class HelperStatusTest extends TestCase
             'activityStatus' => 'red', 'reason' => 'x'])->assertStatus(402);
 
         $this->assertSame(2, Client_user::where('activityStatus', 'green')->count());
-        $this->assertSame(0, HelperLog::count());
+        $this->assertSame(0, ActivityLog::count());
     }
 
     public function test_NonAdminHasNoAccess()
@@ -325,19 +327,21 @@ class HelperStatusTest extends TestCase
         $this->assertEquals(['internal' => 4, 'external' => 3, 'unknown' => 2], $response->viewData('origin_type_counts'));
 
         //Der letzte Eintrag der Historie passt zum aktuellen Status
-        foreach (HelperLog::orderBy('created_at')->get()->keyBy('user_id') as $log) {
-            $this->assertSame($log->new_value, Client_user::where('user_id', $log->user_id)->first()->statusLabel());
+        $logs = ActivityLog::orderBy('created_at')->get();
+        $this->assertCount(7, $logs); //der Reset löscht die alten Einträge
+        foreach ($logs->keyBy('subject_id') as $log) {
+            $this->assertSame($log->changes['activityStatus']['new'], Client_user::where('user_id', $log->subject_id)->first()->statusLabel());
         }
     }
 
     public function test_MigrationsCanBeRolledBack()
     {
         $path = 'database/migrations/';
-        $files = [$path . '2026_12_26_100000_add_helperstatus_to_client_user_table.php', $path . '2026_12_26_100100_create_helper_logs_table.php'];
+        $files = [$path . '2026_12_26_100000_add_helperstatus_to_client_user_table.php', $path . '2026_12_26_100100_create_activity_logs_table.php'];
 
         $this->artisan('migrate:rollback', ['--path' => $files, '--force' => true])->assertExitCode(0);
         $this->assertFalse(\Schema::hasColumn('client_user', 'activityStatus'));
-        $this->assertFalse(\Schema::hasTable('helper_logs'));
+        $this->assertFalse(\Schema::hasTable('activity_logs'));
         $this->artisan('migrate', ['--path' => $files, '--force' => true])->assertExitCode(0);
         $this->assertTrue(\Schema::hasColumn('client_user', 'activityStatus'));
     }

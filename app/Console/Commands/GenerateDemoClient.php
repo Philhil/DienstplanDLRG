@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\ActivityLog;
 use App\Calendar;
 use App\Client;
 use App\Client_user;
 use App\Credit;
-use App\HelperLog;
 use App\Holiday;
 use App\News;
 use App\Position;
@@ -64,6 +64,7 @@ class GenerateDemoClient extends Command
                 foreach(News::all() as $news) {$news->Delete();}
                 foreach(User::all() as $user) {$user->Delete();}
                 Client::first()->Delete();
+                ActivityLog::query()->delete(); //is not deleted with the client
             }
 
             //create Client
@@ -424,17 +425,11 @@ class GenerateDemoClient extends Command
             }
 
             foreach ($helper['history'] ?? [] as [$daysAgo, $old, $new, $reason]) {
-                $log = new HelperLog([
-                    'client_id' => $client->id,
-                    'user_id' => $user->id,
-                    'changed_by' => $admin->id,
-                    'type' => HelperLog::TYPE_STATUS,
-                    'old_value' => Client_user::STATUS_LABELS[$old],
-                    'new_value' => Client_user::STATUS_LABELS[$new],
-                    'reason' => $reason,
-                ]);
-                $log->created_at = Carbon::today()->subDays($daysAgo)->hour(18);
-                $log->save();
+                $entry = ActivityLog::record(ActivityLog::HELPER_STATUS, $client->id, $user,
+                    ['activityStatus' => ['old' => Client_user::STATUS_LABELS[$old], 'new' => Client_user::STATUS_LABELS[$new]]],
+                    $reason, $admin);
+                //entries in the past, only in the demo data; quietly because entries must not be changed
+                $entry->forceFill(['created_at' => Carbon::today()->subDays($daysAgo)->hour(18)])->saveQuietly();
             }
         }
     }

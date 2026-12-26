@@ -164,8 +164,8 @@
                     @if($last_export)
                         <p class="text-muted">
                             Letzter Export: {{$last_export->created_at->format('d.m.Y H:i')}},
-                            {{optional($last_export->changedBy)->first_name}} {{optional($last_export->changedBy)->name}},
-                            {{$last_export->new_value}}
+                            {{$last_export->actorName()}},
+                            {{$last_export->changes['export']['new']}}
                         </p>
                     @endif
                 </div>
