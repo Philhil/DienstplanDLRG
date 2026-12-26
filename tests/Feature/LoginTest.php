@@ -1,0 +1,97 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
+use Tests\Feature\Concerns\UsesClients;
+use Tests\TestCase;
+
+class LoginTest extends TestCase
+{
+    use RefreshDatabase, UsesClients;
+
+    private const WRONG = 'E-Mail-Adresse oder Passwort ist falsch.';
+
+    private function user(array $attributes = [])
+    {
+        return $this->makeMember($this->makeClient('A'), false, $attributes + ['password' => bcrypt('richtig-123'), 'approved' => true]);
+    }
+
+    private function login($email, $password)
+    {
+        $response = $this->post('/login', ['email' => $email, 'password' => $password]);
+        $errors = $response->baseResponse->getSession()->get('errors');
+        $message = Auth::check() || !$errors ? null : $errors->first('email');
+        $this->flushSession();
+
+        return $message;
+    }
+
+    public function test_locked_after_five_wrong_logins()
+    {
+        $user = $this->user();
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertSame(self::WRONG, $this->login($user->email, 'falsch'));
+        }
+        $this->assertSame('Zu viele Versuche. Bitte warte 15 Minuten.', $this->login($user->email, 'richtig-123'));
+        $this->assertSame('Zu viele Versuche. Bitte warte 15 Minuten.', $this->login(strtoupper($user->email), 'richtig-123'));
+        $this->assertGuest();
+
+        $this->travel(16)->minutes();
+        $this->login($user->email, 'richtig-123');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_right_login_resets_the_counter()
+    {
+        $user = $this->user();
+        for ($round = 0; $round < 2; $round++) {
+            for ($i = 0; $i < 4; $i++) {
+                $this->login($user->email, 'falsch');
+            }
+            $this->login($user->email, 'richtig-123');
+            $this->assertAuthenticatedAs($user);
+            Auth::logout();
+        }
+    }
+
+    public function test_login_does_not_reveal_accounts()
+    {
+        $user = $this->user(['approved' => false]);
+        $this->assertSame(self::WRONG, $this->login('unbekannt@example.com', 'falsch'));
+        $this->assertSame(self::WRONG, $this->login($user->email, 'falsch'));
+        $this->assertSame('Der Account wurde noch nicht freigeschaltet.', $this->login($user->email, 'richtig-123'));
+        $this->assertGuest();
+        for ($i = 0; $i < 4; $i++) {
+            $this->login('unbekannt@example.com', 'falsch');
+        }
+        $this->assertStringStartsWith('Zu viele Versuche', $this->login('unbekannt@example.com', 'falsch'));
+    }
+
+    public function test_password_reset_does_not_reveal_accounts()
+    {
+        Notification::fake();
+        $user = $this->user();
+        $texts = [];
+        foreach ([$user->email, $user->email, 'unbekannt@example.com'] as $email) {
+            $texts[] = $this->post('/password/email', ['email' => $email])->assertSessionHasNoErrors()->baseResponse->getSession()->get('status');
+        }
+        $this->assertStringStartsWith('Wenn es zu dieser', $texts[0]);
+        $this->assertCount(1, array_unique($texts));
+        Notification::assertCount(1); //the second mail within a minute is not sent
+
+        $new = ['token' => 'x', 'password' => 'neues-pw-123', 'password_confirmation' => 'neues-pw-123'];
+        $errors = [];
+        foreach ([$user->email, 'unbekannt@example.com'] as $email) {
+            $errors[] = $this->post('/password/reset', $new + ['email' => $email])->baseResponse->getSession()->get('errors')->first('email');
+        }
+        $this->assertSame($errors[0], $errors[1]);
+
+        $this->post('/password/reset', ['token' => Password::createToken($user), 'email' => $user->email] + $new)->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
+    }
+}
