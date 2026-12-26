@@ -178,8 +178,14 @@ class UserController extends Controller
             array_push($protected, 'approved', 'role');
         }
 
+        $wasApproved = $user->approved;
         $user->fill($request->except($protected));
         $user->save();
+
+        //a superadmin who releases an account also releases it for the client it registered for
+        if (!$isSelf && Auth::user()->isSuperAdmin() && !$wasApproved && $user->approved) {
+            Client_user::where(['user_id' => $user->id, 'client_id' => $user->currentclient_id])->update(['approved' => true]);
+        }
 
         return redirect($isSelf ? action('HomeController@index') : action('UserController@index'));
     }

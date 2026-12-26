@@ -71,4 +71,12 @@ class RemoveUserTest extends TestCase
         $this->assertFalse($this->isMember($client, $second));
         $this->assertNull($first->fresh()->currentclient_id);
     }
+
+    public function test_nobody_removes_himself_with_a_modified_id()
+    {
+        $client = $this->makeClient('A');
+        $admin = $this->makeMember($client, true);
+        $this->actingAs($admin)->delete('/client/' . $client->id . '/removeuser/' . $admin->id . 'x');
+        $this->assertTrue($this->isMember($client, $admin));
+    }
 }

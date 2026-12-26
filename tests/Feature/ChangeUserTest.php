@@ -154,4 +154,20 @@ class ChangeUserTest extends TestCase
         $this->actingAs($admin)->get('/user/' . $superadmin->id . '/edit')->assertOk()->assertDontSee('name="email"', false)->assertSee('nicht ändern');
         $this->actingAs($member)->get('/user/' . $member->id)->assertOk()->assertSee('name="email"', false);
     }
+
+    /** The first admin of a new client is created unapproved; the superadmin releases the account in the user form. */
+    public function test_release_by_superadmin_includes_the_client()
+    {
+        $client = $this->makeClient('A');
+        $other = $this->makeClient('B');
+        $superadmin = $this->makeMember($other, false, ['role' => 'admin']);
+        $user = $this->makeMember($client, true, ['approved' => false]);
+        Client_user::where('user_id', $user->id)->update(['approved' => false]);
+        Client_user::create(['client_id' => $other->id, 'user_id' => $user->id, 'isAdmin' => false]);
+
+        $this->actingAs($superadmin)->put('/user/' . $user->id, ['approved' => 1])->assertRedirect();
+        $this->assertTrue($user->fresh()->isApprovedMemberOfClient($client->id));
+        $this->assertFalse($user->fresh()->isApprovedMemberOfClient($other->id));
+        $this->actingAs($user->fresh())->get('/client/' . $client->id . '/edit')->assertOk();
+    }
 }

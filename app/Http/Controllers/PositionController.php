@@ -43,6 +43,7 @@ class PositionController extends Controller
     public function subscribe_user($position_id, $user_id)
     {
         $position = Position::findOrFail($position_id);
+        $this->ensureCurrentClient($position->getClientId());
 
         //is admin or is training and trainingeditor
         if(Auth::user()->can('administration') || (!empty($position->training) && Auth::user()->can('trainingeditor'))) {
@@ -82,7 +83,7 @@ class PositionController extends Controller
                 $training = $position->training()->first();
 
                 //(user have to have the qualification and not a already assigned position) or Subscribe request is from a trainingeditor || admin
-                if (($user->hasqualification($position->qualification()->first()->id) && !$position->training->hasUserPositions($user_id)) || Auth::user()->can('trainingeditor') || Auth::user()->can('administration')) {
+                if (($user->hasqualification($position->qualification()->first()->id) && !$position->training->hasUserPositions($user_id)) || Auth::user()->isTrainingEditorOfClient($training->client_id) || Auth::user()->isAdminOfClient($training->client_id)) {
                     Training_user::create(['training_id' => $training->id, 'user_id' => $user_id , 'position_id' => $position->id]);
                     return $position;
                 }
@@ -93,7 +94,7 @@ class PositionController extends Controller
             {
                 $service = $position->service()->first();
                 //(user have to have the qualification and not a already assigned position ) or Subscribe request is from a admin
-                if (($user->hasqualification($position->qualification()->first()->id) && !$position->service->hasUserPositions($user_id))|| Auth::user()->can('administration')) {
+                if (($user->hasqualification($position->qualification()->first()->id) && !$position->service->hasUserPositions($user_id)) || Auth::user()->isAdminOfClient($service->client_id)) {
                     if ($service->hastoauthorize == false) {
                         $position->user_id = $user_id;
                         $position->save();
@@ -126,6 +127,7 @@ class PositionController extends Controller
     public function unsubscribe_user($position_id, $user_id)
     {
         $position = Position::findOrFail($position_id);
+        $this->ensureCurrentClient($position->getClientId());
 
         //is admin or is training and trainingeditor
         if(Auth::user()->can('administration') || (!empty($position->training) && Auth::user()->can('trainingeditor'))) {
@@ -192,6 +194,7 @@ class PositionController extends Controller
         $candidature = PositionCandidature::findOrFail($id);
 
         $position = Position::findOrFail($candidature->position_id);
+        $this->ensureCurrentClient($position->getClientId());
 
         if ($position->user_id == null)
         {
@@ -231,6 +234,7 @@ class PositionController extends Controller
         }
 
         $candidature = PositionCandidature::findOrFail($id);
+        $this->ensureCurrentClient(Position::findOrFail($candidature->position_id)->getClientId());
         $candidature->forceDelete();
 
         return $candidature;

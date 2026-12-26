@@ -87,7 +87,7 @@ class User extends Authenticatable
 
     public function isTrainingEditor()
     {
-        if (Client_user::where(['client_id' => Auth::user()->currentclient_id, 'user_id' => Auth::user()->id, 'isTrainingEditor' => true])->count() > 0)
+        if (Client_user::where(['client_id' => Auth::user()->currentclient_id, 'user_id' => Auth::user()->id, 'isTrainingEditor' => true, 'approved' => true])->count() > 0)
         {
             return true;
         }
@@ -96,7 +96,7 @@ class User extends Authenticatable
 
     public function isTrainingEditorOfClient($clientID)
     {
-        if (Client_user::where(['client_id' => $clientID, 'user_id' => Auth::user()->id, 'isTrainingEditor' => true])->count() > 0)
+        if (Client_user::where(['client_id' => $clientID, 'user_id' => Auth::user()->id, 'isTrainingEditor' => true, 'approved' => true])->count() > 0)
         {
             return true;
         }
@@ -105,7 +105,7 @@ class User extends Authenticatable
 
     public function isStatisticEditor()
     {
-        if (Client_user::where(['client_id' => Auth::user()->currentclient_id, 'user_id' => Auth::user()->id, 'isStatisticEditor' => true])->count() > 0)
+        if (Client_user::where(['client_id' => Auth::user()->currentclient_id, 'user_id' => Auth::user()->id, 'isStatisticEditor' => true, 'approved' => true])->count() > 0)
         {
             return true;
         }
@@ -114,7 +114,7 @@ class User extends Authenticatable
 
     public function isStatisticEditorOfClient($clientID)
     {
-        if (Client_user::where(['client_id' => $clientID, 'user_id' => Auth::user()->id, 'isStatisticEditor' => true])->count() > 0)
+        if (Client_user::where(['client_id' => $clientID, 'user_id' => Auth::user()->id, 'isStatisticEditor' => true, 'approved' => true])->count() > 0)
         {
             return true;
         }

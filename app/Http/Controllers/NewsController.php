@@ -81,6 +81,7 @@ class NewsController extends Controller
         }
 
         $news = News::findOrFail($id);
+        $this->ensureCurrentClient($news->client_id);
         return view('news.edit', compact('news'));
     }
 
@@ -98,6 +99,7 @@ class NewsController extends Controller
         }
 
         $news = News::findOrFail($id);
+        $this->ensureCurrentClient($news->client_id);
         $news->title = $request->get('title');
         $news->content = $request->get('content');
         $news->save();
@@ -117,7 +119,9 @@ class NewsController extends Controller
             abort(402, "Nope.");
         }
 
-        News::findOrFail($id)->forceDelete();
+        $news = News::findOrFail($id);
+        $this->ensureCurrentClient($news->client_id);
+        $news->forceDelete();
 
         return redirect(action('NewsController@index'));
     }
