@@ -42,13 +42,18 @@ class TagTest extends TestCase
         $this->foreignAdmin = $this->makeMember($this->other, true);
     }
 
-    private function makeTag($name, ?Client $client = null, $sortorder = 0)
+    private function makeTag($name, ?Client $client = null, $sortorder = 0, $internal = false)
     {
-        $tag = new Tag(['name' => $name, 'color' => 'bg-teal', 'sortorder' => $sortorder]);
+        $tag = new Tag(['name' => $name, 'color' => 'bg-teal', 'sortorder' => $sortorder, 'internal' => $internal]);
         $tag->client_id = ($client ?? $this->client)->id;
         $tag->save();
 
         return $tag;
+    }
+
+    private function makeInternalTag($name, ?Client $client = null)
+    {
+        return $this->makeTag($name, $client, 0, true);
     }
 
     private function tagged($object, Tag ...$tags)
@@ -341,8 +346,8 @@ class TagTest extends TestCase
 
     public function test_tags_of_users_are_only_for_admins_of_the_client()
     {
-        $tag = $this->makeTag('Vorstand');
-        $foreign = $this->makeTag('Jugend', $this->other);
+        $tag = $this->makeInternalTag('Vorstand');
+        $foreign = $this->makeInternalTag('Jugend', $this->other);
         //member of both clients, tagged in both
         $membership = new Client_user(['client_id' => $this->other->id, 'user_id' => $this->member->id]);
         $membership->approved = true;
@@ -371,6 +376,101 @@ class TagTest extends TestCase
         }
         $this->put($url, $form)->assertStatus(402);
         $this->assertSame(['Vorstand'], $this->names($this->membership($this->member)));
+    }
+
+    public function test_internal_tags_are_invisible_for_non_admins()
+    {
+        $internal = $this->makeInternalTag('Geheim');
+        $public = $this->makeTag('Offen');
+        foreach ([[$internal, $public], [$public], []] as $i => $tags) {
+            $this->makeService('Dienst' . $i, ...$tags);
+            $this->makeTraining('Training' . $i, ...$tags);
+            $this->makeNews('News' . $i, ...$tags);
+            $this->makeQualification('Quali' . $i, ...$tags);
+        }
+        $superadmin = $this->makeMember($this->client, false, ['role' => 'admin']);
+        $editor = $this->makeTrainingEditor();
+        $lists = ['/service' => 'services', '/training' => 'trainings', '/news' => 'newss'];
+
+        foreach ([$this->member, $editor, $superadmin] as $user) {
+            $this->actingAs($user);
+            foreach ($lists as $url => $name) {
+                $this->get($url)->assertOk()->assertSee('Offen')->assertDontSee('Geheim');
+                $this->assertCount(3, $this->get("$url?tags[]=$internal->id")->assertDontSee('Geheim')->viewData($name));
+                $this->assertCount(2, $this->get("$url?tags[]=$internal->id&tags[]=$public->id")->viewData($name));
+            }
+        }
+        $training = Training::where('title', 'Training0')->first();
+        $this->actingAs($editor)->get('/training/create')->assertOk()->assertSee('Offen')->assertDontSee('Geheim');
+        $this->get("/training/$training->id/edit")->assertOk()->assertDontSee('Geheim')->assertDontSee('value="' . $internal->id . '" class="bg-', false);
+
+        $this->actingAs($this->admin);
+        foreach ($lists + ['/qualification' => 'qualifications'] as $url => $name) {
+            $this->get($url)->assertOk()->assertSee('<span class="label tag bg-teal">Geheim</span>', false);
+            $this->assertCount(1, $this->get("$url?tags[]=$internal->id")->viewData($name));
+        }
+        $this->get('/service/create')->assertOk()->assertSee('Geheim');
+    }
+
+    public function test_sorting_does_not_reveal_internal_tags()
+    {
+        $this->makeNews('Zuerst', $this->makeInternalTag('Geheim'));
+        News::query()->update(['created_at' => Carbon::yesterday()]);
+        $this->makeNews('Danach');
+
+        $this->actingAs($this->member)->get('/news?sort=tag')->assertSeeInOrder(['Danach', 'Zuerst']);
+        $this->actingAs($this->admin)->get('/news?sort=tag')->assertSeeInOrder(['Zuerst', 'Danach']);
+    }
+
+    public function test_training_editor_keeps_internal_tags_when_saving()
+    {
+        $internal = $this->makeInternalTag('Geheim');
+        $public = $this->makeTag('Offen');
+        $training = $this->makeTraining('Fortbildung', $internal, $public);
+        $url = "/training/$training->id";
+        $this->actingAs($this->makeTrainingEditor());
+
+        $this->put($url, $this->trainingForm(['tags' => ['']]))->assertRedirect();
+        $this->assertSame(['Geheim'], $this->names($training));
+        $this->put($url, $this->trainingForm(['tags' => ['', $public->id]]))->assertRedirect();
+        $this->assertSame(['Geheim', 'Offen'], $this->names($training));
+        $this->put($url, $this->trainingForm(['tags' => ['', $internal->id]]))->assertStatus(402);
+        $this->post('/training', $this->trainingForm(['tags' => ['', $internal->id]]))->assertStatus(402);
+        $this->assertSame(['Geheim', 'Offen'], $this->names($training));
+
+        $this->actingAs($this->admin)->put($url, $this->trainingForm(['tags' => ['', $public->id]]))->assertRedirect();
+        $this->assertSame(['Offen'], $this->names($training));
+    }
+
+    public function test_users_only_get_internal_tags_and_these_stay_internal()
+    {
+        $internal = $this->makeInternalTag('Vorstand');
+        $public = $this->makeTag('Offen');
+        $url = '/user/' . $this->member->id;
+        $this->actingAs($this->admin);
+
+        $this->get("$url/edit")->assertOk()->assertSee('Vorstand')->assertDontSee('Offen');
+        $this->get('/user')->assertOk()->assertSee('Vorstand')->assertDontSee('Offen');
+        $this->put($url, $this->userForm($this->member, ['name' => 'Neu', 'tags' => ['', $public->id]]))->assertStatus(402);
+        $this->assertNotSame('Neu', $this->member->fresh()->name);
+
+        $checked = '/<input[^>]*type="checkbox"[^>]*name="internal"[^>]*checked/';
+        $this->assertMatchesRegularExpression($checked, $this->get("/tag/$internal->id/edit")->getContent());
+        $this->assertDoesNotMatchRegularExpression($checked, $this->get("/tag/$public->id/edit")->getContent());
+
+        $data = ['name' => 'Vorstand', 'color' => 'bg-red', 'internal' => 0];
+        $this->put($url, $this->userForm($this->member, ['tags' => ['', $internal->id]]))->assertRedirect();
+        $this->put("/tag/$internal->id", $data)->assertSessionHasErrors('internal');
+        $this->assertTrue($internal->fresh()->internal);
+        $this->put("/tag/$internal->id", ['internal' => 1] + $data)->assertSessionHasNoErrors();
+        $this->assertSame('bg-red', $internal->fresh()->color);
+
+        $this->put($url, $this->userForm($this->member, ['tags' => ['']]))->assertRedirect();
+        $this->put("/tag/$internal->id", $data)->assertSessionHasNoErrors();
+        $this->assertFalse($internal->fresh()->internal);
+        $this->post('/tag', ['name' => 'Neu', 'color' => 'bg-red', 'internal' => 1])->assertSessionHasNoErrors();
+        $this->assertTrue(Tag::where('name', 'Neu')->first()->internal);
+        $this->get('/tag/create')->assertOk()->assertSee('Intern (nur Admins sehen diesen Tag)');
     }
 
     public function test_deleted_objects_leave_no_orphans()

@@ -3,6 +3,7 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class Tag extends Model
@@ -32,12 +33,35 @@ class Tag extends Model
     ];
 
     protected $fillable = [
-        'name', 'color', 'sortorder'
+        'name', 'color', 'sortorder', 'internal'
+    ];
+
+    protected $casts = [
+        'internal' => 'boolean'
     ];
 
     public function scopeOrdered($query)
     {
         return $query->orderBy('tags.sortorder')->orderBy('tags.name');
+    }
+
+    /** Internal tags are only for admins of the current client. */
+    public static function seesInternal()
+    {
+        return Auth::check() && Auth::user()->isAdmin();
+    }
+
+    public function scopeVisible($query)
+    {
+        return self::seesInternal() ? $query : $query->where('tags.internal', false);
+    }
+
+    /** Tags of the current client the user can choose. Users only get internal ones, their tags are not for everybody. */
+    public static function selectable($internalOnly = false)
+    {
+        $query = self::where('client_id', Auth::user()->currentclient_id)->visible()->ordered();
+
+        return $internalOnly ? $query->where('internal', true) : $query;
     }
 
     /** Ids out of a request as plain numbers, without the empty value of the form. */

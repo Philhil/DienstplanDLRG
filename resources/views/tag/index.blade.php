@@ -17,11 +17,12 @@
                 </ul>
             </div>
             <div class="body table-responsive">
-                <p>Mit Tags können Dienste, Fortbildungen, Nachrichten, Benutzer und Qualifikationen eingeteilt, gefiltert und sortiert werden. Tags von Benutzern sehen nur Admins.</p>
+                <p>Mit Tags können Dienste, Fortbildungen, Nachrichten, Benutzer und Qualifikationen eingeteilt, gefiltert und sortiert werden. Interne Tags sehen nur Admins. Benutzer können nur interne Tags bekommen.</p>
                 <table class="table table-striped">
                     <thead>
                     <tr>
                         <th>Tag</th>
+                        <th>Intern</th>
                         <th>Reihenfolge</th>
                         <th>Verwendet</th>
                         <th>Aktion</th>
@@ -32,6 +33,7 @@
                     @foreach($tags as $tag)
                         <tr>
                             <td>@include('tag._labels', ['tags' => [$tag]])</td>
+                            <td>{{$tag->internal ? 'Ja' : 'Nein'}}</td>
                             <td>{{$tag->sortorder}}</td>
                             <td>{{$tag->used}}</td>
                             <td>

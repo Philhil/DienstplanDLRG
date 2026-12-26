@@ -34,7 +34,7 @@ class ServiceController extends Controller
         {
             $services = Service::where('date','>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
                 ->orderBy('date')->with('openpositions')->withCount('openpositions_required')
-                ->with('tags')->withTags($filterTags)
+                ->withVisibleTags()->withTags($filterTags)
                 ->with('positions.qualification')
                 ->with('positions.user')
                 ->with('positions.candidatures')
@@ -45,7 +45,7 @@ class ServiceController extends Controller
             $services = Service::where('date','>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
                 ->orderBy('date')->with('openpositions')
                 ->withCount('openpositions_required')
-                ->with('tags')->withTags($filterTags)
+                ->withVisibleTags()->withTags($filterTags)
                 ->with('positions.qualification')
                 ->with('positions.user')
                 ->with('positions.candidatures')
@@ -443,7 +443,7 @@ class ServiceController extends Controller
           ->orderBy('date', 'desc')->with('openpositions')
           ->with('positions.qualification')
           ->with('positions.user')
-          ->with('tags')->withTags($filterTags)
+          ->withVisibleTags()->withTags($filterTags)
           ->paginate(30)->withQueryString();
 
       $user = User::where(['id' => Auth::user()->id])->with('qualifications')->first();

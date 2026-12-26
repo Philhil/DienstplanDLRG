@@ -49,6 +49,17 @@
                         </div>
                     </div>
                     <div class="row clearfix">
+                        <div class="col-sm-12">
+                            <div class="form-group {{ $errors->has('internal') ? 'has-error' : ''}}">
+                                {{ html()->hidden('internal', 0)->id('') }}
+                                {{ html()->checkbox('internal', (bool) old('internal', $tag->internal), 1)->class('filled-in')->id('internal') }}
+                                {{ html()->label('Intern (nur Admins sehen diesen Tag)', 'internal') }}
+                                <p class="help-block">Benutzer können nur interne Tags bekommen.</p>
+                                {!! $errors->first('internal', '<p class="help-block">:message</p>') !!}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row clearfix">
                         <div class="col-sm-2">
                             {{ html()->button('Speichern', 'submit')->class('form-control btn btn-success waves-effect') }}
                         </div>

@@ -34,7 +34,7 @@ class QualificationController extends Controller
         $filterTags = $this->filterTags($request);
         $sortByTag = $request->query('sort') == 'tag';
         $qualifications = \App\Qualification::where('client_id', '=', Auth::user()->currentclient_id)
-            ->with('tags')->withTags($filterTags)->when($sortByTag, function ($query) { $query->orderByTag(); })
+            ->withVisibleTags()->withTags($filterTags)->when($sortByTag, function ($query) { $query->orderByTag(); })
             ->orderBy('name')->get();
         return view('qualification.index', compact('qualifications', 'filterTags'));
     }

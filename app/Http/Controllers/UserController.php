@@ -34,7 +34,7 @@ class UserController extends Controller
 
         //only admins of the client see the tags of its users
         $showTags = Auth::user()->isAdmin() && Route::current()->getPrefix() != '/superadmin';
-        $filterTags = $showTags ? $this->filterTags($request) : [];
+        $filterTags = $showTags ? $this->filterTags($request, true) : [];
 
         if (Auth::user()->isSuperAdmin() && Route::current()->getPrefix() == '/superadmin')
         {
@@ -189,7 +189,7 @@ class UserController extends Controller
         );
 
         $membership = $this->taggableMembership($user);
-        $tags = $this->requestedTags($request);
+        $tags = $this->requestedTags($request, true);
         if ($tags !== null && !$membership) {
             abort(402, "Nope.");
         }

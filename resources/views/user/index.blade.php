@@ -14,7 +14,7 @@
             </div>
             <div class="body table-responsive">
                 @if($showTags)
-                    @include('tag._filter')
+                    @include('tag._filter', ['internalOnly' => true])
                 @endif
                 <table data-toggle="table" class="table table-striped table-hover" data-show-toggle="true"
                        data-show-columns="true"

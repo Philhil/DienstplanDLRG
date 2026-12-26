@@ -1,5 +1,5 @@
 {{-- filter of a list by $filterTags; with $defaultSort (label of the normal order) it can also be sorted by tag --}}
-@if(\Illuminate\Support\Facades\Auth::user()->currentclient()->Tags->isNotEmpty())
+@if(\App\Tag::selectable($internalOnly ?? false)->exists())
     <form method="GET" action="{{url()->current()}}" class="clearfix tag-filter">
         <div class="col-lg-4 col-md-5 col-sm-6 col-xs-12">
             @include('tag._select', ['selected' => $filterTags])

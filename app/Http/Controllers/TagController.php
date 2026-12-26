@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class TagController extends Controller
 {
@@ -86,7 +87,12 @@ class TagController extends Controller
             'sortorder.*' => 'Bitte eine Zahl von 0 bis 999 eingeben.',
         ]);
 
-        $tag->fill(['sortorder' => $data['sortorder'] ?? 0] + $data);
+        $internal = $request->boolean('internal');
+        if ($tag->internal && !$internal && DB::table('taggables')->where(['tag_id' => $tag->id, 'taggable_type' => 'client_user'])->exists()) {
+            throw ValidationException::withMessages(['internal' => 'Der Tag wird bei Benutzern verwendet und muss deshalb intern bleiben.']);
+        }
+
+        $tag->fill(['internal' => $internal, 'sortorder' => $data['sortorder'] ?? 0] + $data);
         $tag->save();
 
         Session::flash('successmessage', 'Tag gespeichert');

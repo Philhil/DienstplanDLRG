@@ -19,7 +19,7 @@ class NewsController extends Controller
         $filterTags = $this->filterTags($request);
         $sortByTag = $request->query('sort') == 'tag';
         $newss = News::where('client_id', '=', Auth::user()->currentclient_id)
-            ->with('tags')->withTags($filterTags)->when($sortByTag, function ($query) { $query->orderByTag(); })
+            ->withVisibleTags()->withTags($filterTags)->when($sortByTag, function ($query) { $query->orderByTag(); })
             ->orderBy('created_at', 'DESC')->with('user')->paginate(15)->withQueryString();
         return view('news.index', compact('newss', 'filterTags'));
     }

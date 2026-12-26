@@ -17,6 +17,14 @@ trait HasTags
         return $this->morphToMany(Tag::class, 'taggable')->ordered();
     }
 
+    /** Loads the tags the user may see, for the labels in lists. */
+    public function scopeWithVisibleTags($query)
+    {
+        return $query->with(['tags' => function ($query) {
+            $query->visible();
+        }]);
+    }
+
     /** Objects with at least one of the tags; without tags there is no filter. */
     public function scopeWithTags($query, array $ids)
     {
@@ -29,18 +37,18 @@ trait HasTags
         });
     }
 
-    /** Sorted by the first tag of each object, objects without tags at the end. */
+    /** Sorted by the first visible tag of each object, objects without tags at the end. */
     public function scopeOrderByTag($query)
     {
         return $query->orderBy(
             Tag::selectRaw("coalesce(min(concat(lpad(tags.sortorder, 4, '0'), tags.name)), '9999')")
-                ->join('taggables', 'taggables.tag_id', '=', 'tags.id')
+                ->visible()->join('taggables', 'taggables.tag_id', '=', 'tags.id')
                 ->where('taggables.taggable_type', $this->getMorphClass())
                 ->whereColumn('taggables.taggable_id', $this->qualifyColumn('id'))
         );
     }
 
-    /** Null (the form had no tags) changes nothing. */
+    /** Null (the form had no tags) changes nothing. Internal tags stay if the user cannot see them. */
     public function syncTags(?array $ids)
     {
         if ($ids === null) {
@@ -48,6 +56,9 @@ trait HasTags
         }
 
         Tag::ensureOfClient($ids, $this->client_id);
+        if (!Tag::seesInternal()) {
+            $ids = array_merge($ids, $this->tags()->where('tags.internal', true)->pluck('tags.id')->all());
+        }
         $this->tags()->sync($ids);
     }
 }

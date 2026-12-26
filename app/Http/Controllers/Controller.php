@@ -23,22 +23,24 @@ class Controller extends BaseController
     }
 
     /** Tags chosen in a form, to be checked before anything is saved. Null if the form had no tags. */
-    protected function requestedTags(Request $request)
+    protected function requestedTags(Request $request, $internalOnly = false)
     {
         if (!$request->has('tags')) {
             return null;
         }
 
         $ids = Tag::ids($request->input('tags'));
-        Tag::ensureOfClient($ids, Auth::user()->currentclient_id);
+        if (Tag::selectable($internalOnly)->whereIn('id', $ids)->count() != count($ids)) {
+            abort(402, "Nope.");
+        }
 
         return $ids;
     }
 
-    /** Tags in the URL of a list. Unknown ones are ignored, e.g. after changing the client. */
-    protected function filterTags(Request $request)
+    /** Tags in the URL of a list. Unknown and invisible ones are ignored, e.g. after changing the client. */
+    protected function filterTags(Request $request, $internalOnly = false)
     {
-        return Tag::where('client_id', Auth::user()->currentclient_id)
+        return Tag::selectable($internalOnly)
             ->whereIn('id', Tag::ids($request->query('tags')))->pluck('id')->all();
     }
 }

@@ -95,11 +95,6 @@ class Client extends Model
         return $this->hasMany( Qualification::class)->orderBy('name');
     }
 
-    public function Tags()
-    {
-        return $this->hasMany( Tag::class)->ordered();
-    }
-
     public function News()
     {
         return $this->hasMany( News::class);

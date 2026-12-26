@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('name', 50);
             $table->string('color', 30);
             $table->smallInteger('sortorder')->unsigned()->default(0);
+            $table->boolean('internal')->default(false);
             $table->timestamps();
 
             $table->unique(['client_id', 'name']);
