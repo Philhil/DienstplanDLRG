@@ -120,4 +120,24 @@ class LoginTest extends TestCase
         $this->actingAs($user)->put('/user/' . $user->id, ['email' => $user->email, 'first_name' => 'Neu'])->assertSessionHasNoErrors();
         $this->assertSame('Neu', $user->fresh()->first_name);
     }
+
+    public function test_no_address_that_could_not_log_in()
+    {
+        \Validator::extend('captcha', fn () => true);
+        $user = $this->user();
+        $client = $this->makeClient('A');
+        $message = 'Die E-Mail-Adresse darf keine Umlaute oder Sonderzeichen enthalten.';
+        foreach (['müller@example.com', "mia\u{200B}x@example.com"] as $email) {
+            $data = ['name' => 'Muster', 'first_name' => 'Mia', 'email' => $email, 'password' => 'geheim-1234', 'password_confirmation' => 'geheim-1234',
+                'captcha' => 'x', 'zip' => 'spamprevention', 'street' => ''];
+            $this->post('/register', $data + ['client' => [$client->id]])->assertSessionHasErrors(['email' => $message]);
+            $this->post('/order/starter', $data + ['client_name' => 'Gliederung neu', 'client_billing' => 'kasse@example.dlrg.de', 'client_billing_address' => 'Weg 1'])
+                ->assertSessionHasErrors(['email' => $message]);
+        }
+        $this->assertSame(1, User::count());
+
+        $this->actingAs($user)->put('/user/' . $user->id, ['email' => 'müller@example.com'])
+            ->assertSessionHasErrors(['email' => 'Diese E-Mail-Adresse kann nicht verwendet werden.']);
+        $this->assertSame($user->email, $user->fresh()->email);
+    }
 }
