@@ -286,9 +286,9 @@ class ClientController extends Controller
         return redirect()->back();
     }
 
-    public function removeuser(Request $request, $client_id, $user_id)
+    public function removeuser($client_id, $user_id)
     {
-        if(Auth::user()->isAdminOfClient($request->get('client_id'))) {
+        if(!Auth::user()->isAdminOfClient($client_id) && !Auth::user()->isSuperAdmin()) {
             abort(402, "Nope.");
         }
 
