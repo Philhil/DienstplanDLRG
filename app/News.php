@@ -10,6 +10,7 @@ class News extends Model
     protected $table = 'newss';
 
     use HasFactory;
+    use HasTags;
 
     protected $fillable = [
         'title', 'content',

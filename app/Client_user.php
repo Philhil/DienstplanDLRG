@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Client_user extends Model
 {
+    use HasTags;
+
     protected $table = 'client_user';
 
     protected $fillable = [

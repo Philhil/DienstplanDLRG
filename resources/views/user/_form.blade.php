@@ -64,6 +64,13 @@
 @endif
 
 
+{{-- only passed to admins of the current client --}}
+@if(!empty($membership))
+    <div class="col-sm-10">
+        @include('tag._field', ['object' => $membership])
+    </div>
+@endif
+
 <div class="col-sm-10">
     <div class="form-line">
         {{ html()->submit('Speichern')->class('form-control btn btn-success waves-effect') }}

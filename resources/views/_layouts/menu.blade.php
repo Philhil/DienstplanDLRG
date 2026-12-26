@@ -136,6 +136,12 @@
                             <span>Qualifikationen</span>
                         </a>
                     </li>
+                    <li class="{{active('tag.*')}}">
+                        <a href="{{ action('TagController@index') }}">
+                            <i class="material-icons">label</i>
+                            <span>Tags</span>
+                        </a>
+                    </li>
 
                     <li class="{{active('client.show')}}">
                         <a href="{{action('ClientController@show', \Illuminate\Support\Facades\Auth::user()->currentclient_id)}}">

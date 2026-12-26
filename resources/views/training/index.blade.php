@@ -5,6 +5,7 @@
 @endsection
 
 @section('content')
+    @include('tag._filter', ['defaultSort' => 'nach Datum'])
     @if(count($trainings) == 0)
         Aktuell keine Fortbildungen
     @endif
@@ -16,6 +17,7 @@
                     <h2 data-toggle="collapse" data-target="#card_{{$training->id}}">
                         <span class="glyphicon glyphicon-collapse-up float-left"></span>
                         {{$training->date->isoFormat('ddd  DD.MM.YY H:mm')}} Uhr <small>{{$training->title}}</small>
+                        @include('tag._labels', ['tags' => $training->tags])
                     </h2>
 
                     <ul class="header-dropdown m-r--5">

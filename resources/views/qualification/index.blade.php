@@ -21,11 +21,13 @@
                 </ul>
             </div>
             <div class="body table-responsive">
+                @include('tag._filter', ['defaultSort' => 'nach Name'])
                 <table class="table table-striped">
                     <thead>
                     <tr>
                         <th>Name</th>
                         <th>Abkürzung</th>
+                        <th>Tags</th>
                         <th>Aktion</th>
                     </tr>
                     </thead>
@@ -35,6 +37,7 @@
                         <tr>
                             <td>{{$qualification->name}}</td>
                             <td>{{$qualification->short}}</td>
+                            <td>@include('tag._labels', ['tags' => $qualification->tags])</td>
                             <td>
                                 <a href="/qualification/{{$qualification->id}}/edit">
                                     <button type="button" class="btn btn-warning waves-effect">

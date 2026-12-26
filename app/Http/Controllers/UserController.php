@@ -26,11 +26,15 @@ class UserController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
         if(!Auth::user()->isAdmin() && !Auth::user()->isSuperAdmin()) {
             abort(402, "Nope.");
         }
+
+        //only admins of the client see the tags of its users
+        $showTags = Auth::user()->isAdmin() && Route::current()->getPrefix() != '/superadmin';
+        $filterTags = $showTags ? $this->filterTags($request) : [];
 
         if (Auth::user()->isSuperAdmin() && Route::current()->getPrefix() == '/superadmin')
         {
@@ -38,13 +42,18 @@ class UserController extends Controller
         }
         else
         {
-            $users = Client::findorfail(Auth::user()->currentclient_id)->user_all()->with('clients', 'client_user', 'qualifications')->get();
+            $users = Client::findorfail(Auth::user()->currentclient_id)->user_all()->with('clients', $showTags ? 'client_user.tags' : 'client_user', 'qualifications')
+                ->when($filterTags, function ($query) use ($filterTags) {
+                    $query->whereHas('client_user', function ($query) use ($filterTags) {
+                        $query->where('client_user.client_id', Auth::user()->currentclient_id)->withTags($filterTags);
+                    });
+                })->get();
         }
 
         $qualifications = Auth::user()->currentclient()->Qualifications()->get();
         $authuser = Auth::user();
 
-        return view('user.index', compact('users', 'authuser', 'qualifications'));
+        return view('user.index', compact('users', 'authuser', 'qualifications', 'showTags', 'filterTags'));
 
     }
 
@@ -150,9 +159,10 @@ class UserController extends Controller
         }
 
         $user = User::findorFail($id);
+        $membership = $this->taggableMembership($user);
         $qualifications_assigned = $user->qualifications()->get();
         $qualifications_notassigned = $user->qualificationsNotAssignedToUser()->get();
-        return view('user.edit', compact('user', 'qualifications_assigned', 'qualifications_notassigned'));
+        return view('user.edit', compact('user', 'membership', 'qualifications_assigned', 'qualifications_notassigned'));
     }
 
     /**
@@ -178,6 +188,12 @@ class UserController extends Controller
             ['email.*' => 'Diese E-Mail-Adresse kann nicht verwendet werden.']
         );
 
+        $membership = $this->taggableMembership($user);
+        $tags = $this->requestedTags($request);
+        if ($tags !== null && !$membership) {
+            abort(402, "Nope.");
+        }
+
         $isSelf = Auth::user()->id == $user->id;
         $protected = ['id', '_token', 'ical_token', 'currentclient_id', 'password', 'remember_token']; //the client is changed by setcurrentclient, which checks the approval
         if ($isSelf || !Auth::user()->isSuperAdmin()) {
@@ -187,6 +203,9 @@ class UserController extends Controller
         $wasApproved = $user->approved;
         $user->fill($request->except($protected));
         $user->save();
+        if ($membership) {
+            $membership->syncTags($tags);
+        }
 
         //a superadmin who releases an account also releases it for the client it registered for
         if (!$isSelf && Auth::user()->isSuperAdmin() && !$wasApproved && $user->approved) {
@@ -194,6 +213,12 @@ class UserController extends Controller
         }
 
         return redirect($isSelf ? action('HomeController@index') : action('UserController@index'));
+    }
+
+    /** Tags of a user belong to the membership in the current client, only its admins see and set them. */
+    private function taggableMembership(User $user)
+    {
+        return Auth::user()->isAdmin() ? $user->client_user()->where('client_id', Auth::user()->currentclient_id)->first() : null;
     }
 
     /**

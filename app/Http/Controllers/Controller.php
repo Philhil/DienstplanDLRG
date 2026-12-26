@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Tag;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class Controller extends BaseController
@@ -18,5 +20,25 @@ class Controller extends BaseController
         if ($client_id != Auth::user()->currentclient_id) {
             abort(402, "Nope.");
         }
+    }
+
+    /** Tags chosen in a form, to be checked before anything is saved. Null if the form had no tags. */
+    protected function requestedTags(Request $request)
+    {
+        if (!$request->has('tags')) {
+            return null;
+        }
+
+        $ids = Tag::ids($request->input('tags'));
+        Tag::ensureOfClient($ids, Auth::user()->currentclient_id);
+
+        return $ids;
+    }
+
+    /** Tags in the URL of a list. Unknown ones are ignored, e.g. after changing the client. */
+    protected function filterTags(Request $request)
+    {
+        return Tag::where('client_id', Auth::user()->currentclient_id)
+            ->whereIn('id', Tag::ids($request->query('tags')))->pluck('id')->all();
     }
 }

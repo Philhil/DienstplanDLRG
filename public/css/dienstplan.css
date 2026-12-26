@@ -40,3 +40,13 @@
     border-radius: 10px;
     background-color: #ffffff;
 }
+
+.label.tag {
+    display: inline-block;
+    border: 1px solid #ffffff;
+    white-space: normal;
+}
+
+.tag-filter > div {
+    margin-bottom: 15px;
+}

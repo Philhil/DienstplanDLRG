@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Client;
 use App\Client_user;
 use App\Events\UserRegistered;
+use App\Tag;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -283,6 +284,7 @@ class ClientController extends Controller
     public function applyrevert($id)
     {
         Client_user::where(['user_id' => Auth::user()->id, 'client_id' => $id, 'approved' => 0])->forceDelete();
+        Tag::removeOrphans();
         return redirect()->back();
     }
 
@@ -306,6 +308,7 @@ class ClientController extends Controller
             }
 
             Client_user::where(['user_id' => $user->id, 'client_id' => $client_id])->forceDelete();
+            Tag::removeOrphans();
         }
 
         return redirect()->back();

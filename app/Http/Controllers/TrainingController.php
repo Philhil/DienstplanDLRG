@@ -33,19 +33,23 @@ class TrainingController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
+        $filterTags = $this->filterTags($request);
+        $sortByTag = $request->query('sort') == 'tag';
         $isAdmin = Auth::user()->isAdmin();
         $isTrainingEditor = Auth::user()->isTrainingEditor();
 
         if($isAdmin || $isTrainingEditor) {
             $trainings = Training::where('date', '>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
+                ->with('tags')->withTags($filterTags)->when($sortByTag, function ($query) { $query->orderByTag(); })
                 ->orderBy('date')->with('openpositions')->with('positions.qualification')->with('positions.user')
                 ->with('positions.candidatures')->with('positions.candidatures.user')
                 ->with('training_users')->with('training_users.user')->get();
         } else
         {
             $trainings = Training::where('date','>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
+                ->with('tags')->withTags($filterTags)->when($sortByTag, function ($query) { $query->orderByTag(); })
                 ->orderBy('date')->with('openpositions')->with('positions.qualification')->with('positions.user')
                 ->with('positions.candidatures')->with(['positions.candidatures.user'=> function ($query) {
                     $query->where('id', '=', Auth::user()->id);
@@ -55,7 +59,7 @@ class TrainingController extends Controller
         $user = User::where(['id' => Auth::user()->id])->with('qualifications')->first();
         $trainingsHoliday = $user->trainings_inHolidayList();
 
-        return view('training.index', compact('trainings', 'user', 'isAdmin', 'isTrainingEditor', 'trainingsHoliday'));
+        return view('training.index', compact('trainings', 'user', 'isAdmin', 'isTrainingEditor', 'trainingsHoliday', 'filterTags'));
     }
 
     /**
@@ -88,6 +92,7 @@ class TrainingController extends Controller
     {
 
         if(Auth::user()->isAdmin()  || Auth::user()->isTrainingEditor()) {
+            $tags = $this->requestedTags($request);
             $training = new Training();
             $training->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
             $training->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
@@ -97,6 +102,7 @@ class TrainingController extends Controller
             $training->location = $request->get('location');
             $training->client_id = Auth::user()->currentclient_id;
             $training->save();
+            $training->syncTags($tags);
 
             //add positions of training
             if ($request->has('qualification') && $request->get('qualification')) {
@@ -186,6 +192,7 @@ class TrainingController extends Controller
         $training = Training::findOrFail($id);
 
         $this->ensureCurrentClient($training->client_id);
+        $tags = $this->requestedTags($request);
 
         $training->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
         $training->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
@@ -194,6 +201,7 @@ class TrainingController extends Controller
         $training->sendbydatetime = empty($request->get('sendbydatetime')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('sendbydatetime'));
         $training->location = $request->get('location');
         $training->save();
+        $training->syncTags($tags);
 
         //set changes and delete position
         if ($request->has('qualification') && $request->get('qualification')) {
