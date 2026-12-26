@@ -76,7 +76,7 @@ class PositionController extends Controller
         $user = User::FindOrFail($user_id);
 
         //is user at same client like position?
-        if ($user->clients()->pluck('client_id')->contains($position->getClientId())) {
+        if ($user->approvedClients()->pluck('client_id')->contains($position->getClientId())) {
             //Training
             if (!empty($position->training_id)) {
                 $training = $position->training()->first();

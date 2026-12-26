@@ -63,6 +63,28 @@ class User extends Authenticatable
         return false;
     }
 
+    public function isMemberOfClient($clientId)
+    {
+        return Client_user::where(['client_id' => $clientId, 'user_id' => $this->id])->exists();
+    }
+
+    /**
+     * Who may change the account of another user: a superadmin everybody, an admin the users of the
+     * current client. The account of a superadmin can only be changed by its owner.
+     */
+    public function canChangeUser(User $user)
+    {
+        if ($this->id == $user->id) {
+            return true;
+        }
+        if ($user->isSuperAdmin()) {
+            return false;
+        }
+
+        return $this->isSuperAdmin()
+            || ($this->isAdminOfClient($this->currentclient_id) && $user->isMemberOfClient($this->currentclient_id));
+    }
+
     public function isTrainingEditor()
     {
         if (Client_user::where(['client_id' => Auth::user()->currentclient_id, 'user_id' => Auth::user()->id, 'isTrainingEditor' => true])->count() > 0)
@@ -164,9 +186,15 @@ class User extends Authenticatable
         );
     }
 
+    /** Clients that have approved the user. An application alone gives no access. */
+    public function approvedClients()
+    {
+        return $this->clients()->where('client_user.approved', '=', true);
+    }
+
     public function currentclient()
     {
-        return $this->clients()->where('clients.id', '=', Auth::user()->currentclient_id)->first();
+        return $this->approvedClients()->where('clients.id', '=', Auth::user()->currentclient_id)->first();
     }
 
     public function clients_candidature()

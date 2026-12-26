@@ -103,7 +103,7 @@ class SurveyController extends Controller
         $survey = Survey::with('users', 'survey_user')->findOrFail($id);
 
         //survey is in a client of the user AND (survey qualification == NULL OR user has the survey qualification)
-        if(Auth::user()->clients()->get()->contains($survey->client_id)
+        if(Auth::user()->approvedClients()->get()->contains($survey->client_id)
             && (Auth::user()->isAdmin() || $survey->qualification_id == NULL || Auth::user()->hasqualification($survey->qualification_id))) {
 
             //show survey only if dateStart <= now <= dateEnd
