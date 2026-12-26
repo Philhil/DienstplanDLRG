@@ -175,7 +175,13 @@
                 }
                 isSent = true;
                 button.disabled = true;
+                setTimeout(unlock, 10000); //no connection: the page stays open
             });
+
+            function unlock() {
+                isSent = false;
+                button.disabled = false;
+            }
 
             //the web app may show this page again after hours: get a fresh form
             function refresh() {
@@ -186,8 +192,7 @@
             document.addEventListener('visibilitychange', refresh);
             window.addEventListener('pageshow', function (event) {
                 if (event.persisted) {
-                    isSent = false;
-                    button.disabled = false;
+                    unlock();
                 }
                 refresh();
             });

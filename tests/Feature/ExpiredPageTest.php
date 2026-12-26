@@ -48,7 +48,13 @@ class ExpiredPageTest extends TestCase
         $user = $this->makeMember($this->makeClient('A'), true);
         $this->actingAs($user)->from('/news/create')->post('/news', ['title' => 'Mein Titel', 'content' => 'x'])->assertRedirect('/news/create');
         $this->assertDatabaseMissing('newss', ['title' => 'Mein Titel']);
-        $this->get('/news/create')->assertOk()->assertSee('Mein Titel')->assertSee(self::MESSAGE);
+        $this->get('/news/create')->assertOk()->assertSee('Mein Titel')->assertSee(self::MESSAGE . ' Prüfe dabei deine Eingaben.');
+    }
+
+    public function test_maintenance_page_can_be_rendered_in_advance()
+    {
+        (new \Illuminate\Foundation\Exceptions\RegisterErrorViewPaths)(); //as artisan down does
+        $this->assertStringContainsString('gerade gewartet', view('errors::503')->render());
     }
 
     public function test_expired_form_after_the_session_ended_leads_to_the_login()

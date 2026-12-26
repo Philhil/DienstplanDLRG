@@ -1,6 +1,7 @@
 {{-- Used by all error pages of Laravel. No layout, database or login here: it must work when those fail. --}}
 @php
-    $code = $exception->getStatusCode();
+    //artisan down --render has no exception
+    $code = isset($exception) ? $exception->getStatusCode() : 503;
     $texts = [
         401 => 'Bitte melde dich an.',
         402 => 'Dafür hast du keine Berechtigung.',

@@ -69,6 +69,9 @@ class Handler extends ExceptionHandler
             return redirect()->route('login')->withInput($request->only('email', 'remember'))->withErrors(['email' => $message]);
         }
 
+        //lists in a form, e.g. the positions of a service, are not restored
+        $message .= ' Prüfe dabei deine Eingaben.';
+
         return back()->withInput($request->except('_token', 'password', 'password_confirmation', 'captcha'))
             ->withErrors(['email' => $message])->with('errormessage', $message);
     }
