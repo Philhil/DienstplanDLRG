@@ -168,14 +168,10 @@ class RouteCredentialsTest extends TestCase
 
         // client apply
         $this->followingRedirects()->get('/clientapply')->assertStatus(200)->assertViewIs('auth.login');
-        $this->followingRedirects()->get('/client/1/apply')->assertStatus(200)->assertViewIs('auth.login');
+        $this->get('/client/1/apply')->assertStatus(405);
         $this->post('/client/1/apply', $session)->assertStatus(419);
-        $this->delete('/client/1/apply', $session)->assertStatus(419);
-        $this->put('/client/1/apply', $session)->assertStatus(419);
-        $this->followingRedirects()->get('/client/1/apply/revert')->assertStatus(200)->assertViewIs('auth.login');
+        $this->get('/client/1/apply/revert')->assertStatus(405);
         $this->post('/client/1/apply/revert', $session)->assertStatus(419);
-        $this->delete('/client/1/apply/revert', $session)->assertStatus(419);
-        $this->put('/client/1/apply/revert', $session)->assertStatus(419);
         $this->get('/client/1/removeuser/1')->assertStatus(405);
         $this->delete('/client/1/removeuser/1', $session)->assertStatus(419);
 
@@ -399,21 +395,13 @@ class RouteCredentialsTest extends TestCase
         $this->actingAs($user)->followingRedirects()->delete('/client/module', ['_token' => $token])->assertStatus(402); //only as superadmin
         $this->actingAs($user)->followingRedirects()->options('/client/module')->assertStatus(402); //only as superadmin
 
-        //GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS | client/{clientid}/apply
-        $this->actingAs($user)->get('/client/'.$user->currentclient_id.'/apply')->assertStatus(302);
+        //POST | client/{clientid}/apply
+        $this->actingAs($user)->get('/client/'.$user->currentclient_id.'/apply')->assertStatus(405);
         $this->actingAs($user)->post('/client/'.$user->currentclient_id.'/apply', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->put('/client/'.$user->currentclient_id.'/apply', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->patch('/client/'.$user->currentclient_id.'/apply', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->delete('/client/'.$user->currentclient_id.'/apply', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->options('/client/'.$user->currentclient_id.'/apply')->assertStatus(302);
 
-        //GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS | client/{clientid}/apply/revert
-        $this->actingAs($user)->get('/client/'.$user->currentclient_id.'/apply/revert')->assertStatus(302);
+        //POST | client/{clientid}/apply/revert
+        $this->actingAs($user)->get('/client/'.$user->currentclient_id.'/apply/revert')->assertStatus(405);
         $this->actingAs($user)->post('/client/'.$user->currentclient_id.'/apply/revert', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->put('/client/'.$user->currentclient_id.'/apply/revert', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->patch('/client/'.$user->currentclient_id.'/apply/revert', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->delete('/client/'.$user->currentclient_id.'/apply/revert', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->options('/client/'.$user->currentclient_id.'/apply/revert')->assertStatus(302);
 
         $this->actingAs($user)->get('/client/'.$user->currentclient_id.'/removeuser/'.$user->id)->assertStatus(405); //never by link
         $this->actingAs($user)->delete('/client/'.$user->currentclient_id.'/removeuser/'.$user->id, ['_token' => $token])->assertStatus(402); //only if admin of client and not in demo mode

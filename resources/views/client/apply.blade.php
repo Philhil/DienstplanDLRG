@@ -31,17 +31,19 @@
                             <td>{{$client->name}}</td>
                             <td>
                                 @if(count($client->client_authuser) <= 0)
-                                <a href="/client/{{$client->id}}/apply">
-                                    <button type="button" class="btn btn-success waves-effect">
+                                <form method="POST" action="/client/{{$client->id}}/apply" style="display:inline-block">
+                                    @csrf
+                                    <button type="submit" class="btn btn-success waves-effect">
                                         <i class="material-icons">add_box</i>
                                     </button>
-                                </a>
+                                </form>
                                 @elseif($client->client_authuser[0]->approved == 0)
-                                    <a href="/client/{{$client->id}}/apply/revert">
-                                        <button type="button" class="btn btn-danger waves-effect">
+                                    <form method="POST" action="/client/{{$client->id}}/apply/revert" style="display:inline-block">
+                                        @csrf
+                                        <button type="submit" class="btn btn-danger waves-effect">
                                             <i class="material-icons">backspace</i>
                                         </button>
-                                    </a>
+                                    </form>
                                 @endif
                             </td>
                         </tr>

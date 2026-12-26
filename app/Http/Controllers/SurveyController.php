@@ -230,8 +230,12 @@ class SurveyController extends Controller
      */
     public function vote(Request $request, $survey_id)
     {
-        //check password
         $survey = Survey::findOrFail($survey_id);
+        if (!Auth::user()->isApprovedMemberOfClient($survey->client_id)) {
+            abort(402, "Nope.");
+        }
+
+        //check password
         if ($survey->passwordConfirmationRequired)
         {
             $this->validate($request, [
@@ -265,6 +269,10 @@ class SurveyController extends Controller
 
     //remember_tomorrow
     public function postpone(Request $request, $survey_id) {
+        if (!Auth::user()->isApprovedMemberOfClient(Survey::findOrFail($survey_id)->client_id)) {
+            abort(402, "Nope.");
+        }
+
         $survey_user =  Survey_user::firstOrNew(array('survey_id' => $survey_id, 'user_id' => Auth::user()->id));
 
         if ($survey_user->rememberCount < 3) {

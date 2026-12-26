@@ -45,6 +45,28 @@ class ChangeUserTest extends TestCase
         $this->assertChanges($superadmin, $secondSuperadmin, false);
     }
 
+    public function test_applicant_cannot_be_changed_before_approval()
+    {
+        $own = $this->makeClient('A');
+        $admin = $this->makeMember($own, true);
+        $adminOfOther = $this->makeMember($this->makeClient('B'), true);
+        Client_user::create(['client_id' => $own->id, 'user_id' => $adminOfOther->id]);
+
+        $this->assertChanges($admin, $adminOfOther, false);
+    }
+
+    public function test_profile_only_in_own_client_and_calendar_link_only_for_oneself()
+    {
+        $own = $this->makeClient('A');
+        $admin = $this->makeMember($own, true);
+        $member = $this->makeMember($own);
+        $stranger = $this->makeMember($this->makeClient('B'));
+
+        $this->actingAs($admin)->get('/user/' . $stranger->id)->assertStatus(402);
+        $this->actingAs($admin)->get('/user/' . $member->id)->assertOk()->assertDontSee($member->ical_token);
+        $this->actingAs($member)->get('/user/' . $member->id)->assertOk()->assertSee($member->ical_token);
+    }
+
     public function test_only_superadmin_changes_roles()
     {
         $client = $this->makeClient('A');
@@ -113,6 +135,8 @@ class ChangeUserTest extends TestCase
         $assign($quali[0], $member)->assertOk();
         $assign($quali[0], $stranger)->assertStatus(402);
         $assign($quali[1], $member)->assertStatus(402);
+        $this->actingAs($admin)->post('/qualification_user/create?user_id=' . $member->id . '&qualification_id=' . $quali[0]->id, ['qualification_id' => $quali[1]->id, 'user_id' => $stranger->id]);
+        $this->assertSame(1, Qualification_user::where(['user_id' => $stranger->id])->count());
         $this->actingAs($admin)->post('/qualification_user/delete/' . $stranger->id . '/' . $quali[1]->id)->assertStatus(402);
         $this->assertSame(2, Qualification_user::count());
         $this->actingAs($admin)->post('/qualification_user/delete/' . $member->id . '/' . $quali[0]->id)->assertOk();

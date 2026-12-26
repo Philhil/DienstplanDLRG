@@ -78,6 +78,9 @@ class UserController extends Controller
     {
         if (Auth::user()->isSuperAdmin() || Auth::user()->isAdmin()) {
             $user = User::findOrFail($id);
+            if ($user->id != Auth::user()->id && !Auth::user()->isSuperAdmin() && !$user->isApprovedMemberOfClient(Auth::user()->currentclient_id)) {
+                abort(402, "Nope.");
+            }
         }
         else
         {

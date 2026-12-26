@@ -56,21 +56,21 @@ class User extends Authenticatable
 
     public function isAdminOfClient($clientID)
     {
-        if (Client_user::where(['client_id' => $clientID, 'user_id' => Auth::user()->id, 'isAdmin' => true])->count() > 0)
+        if (Client_user::where(['client_id' => $clientID, 'user_id' => Auth::user()->id, 'isAdmin' => true, 'approved' => true])->count() > 0)
         {
             return true;
         }
         return false;
     }
 
-    public function isMemberOfClient($clientId)
+    public function isApprovedMemberOfClient($clientId)
     {
-        return Client_user::where(['client_id' => $clientId, 'user_id' => $this->id])->exists();
+        return Client_user::where(['client_id' => $clientId, 'user_id' => $this->id, 'approved' => true])->exists();
     }
 
     /**
-     * Who may change the account of another user: a superadmin everybody, an admin the users of the
-     * current client. The account of a superadmin can only be changed by its owner.
+     * Who may change the account of another user: a superadmin everybody, an admin the approved users of
+     * the current client. The account of a superadmin can only be changed by its owner.
      */
     public function canChangeUser(User $user)
     {
@@ -82,7 +82,7 @@ class User extends Authenticatable
         }
 
         return $this->isSuperAdmin()
-            || ($this->isAdminOfClient($this->currentclient_id) && $user->isMemberOfClient($this->currentclient_id));
+            || ($this->isAdminOfClient($this->currentclient_id) && $user->isApprovedMemberOfClient($this->currentclient_id));
     }
 
     public function isTrainingEditor()

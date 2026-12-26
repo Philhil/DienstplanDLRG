@@ -132,9 +132,11 @@ class QualificationController extends Controller
 
     public function createQualification_User(Request $request)
     {
-        $this->ensureOwnClient($request->get('qualification_id'), $request->get('user_id'));
+        //check and store the same values: query string and body may differ
+        $ids = ['qualification_id' => $request->input('qualification_id'), 'user_id' => $request->input('user_id')];
+        $this->ensureOwnClient($ids['qualification_id'], $ids['user_id']);
 
-        $qualuser = Qualification_user::create($request->all());
+        $qualuser = Qualification_user::create($ids);
 
         event(new QualificationAssigned($qualuser, Auth::user()));
         return "true";
@@ -156,7 +158,7 @@ class QualificationController extends Controller
         }
 
         $client_id = Auth::user()->currentclient_id;
-        if (Qualification::findOrFail($qualification_id)->client_id != $client_id || !User::findOrFail($user_id)->isMemberOfClient($client_id)) {
+        if (Qualification::findOrFail($qualification_id)->client_id != $client_id || !User::findOrFail($user_id)->isApprovedMemberOfClient($client_id)) {
             abort(402, "Nope.");
         }
     }
