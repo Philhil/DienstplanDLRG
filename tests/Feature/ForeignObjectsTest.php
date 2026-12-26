@@ -267,4 +267,23 @@ class ForeignObjectsTest extends TestCase
         $this->actingAs($this->own->member)->get('/training/training_user/' . $trainingUser->id . '/delete')->assertStatus(402);
         $this->assertNotNull(Training_user::find($trainingUser->id));
     }
+
+    /** The link in the mail works for an admin of several clients, whatever client is selected. */
+    public function test_authorize_with_another_client_selected()
+    {
+        $this->prepare();
+        Client_user::create(['client_id' => $this->foreign->client->id, 'user_id' => $this->admin->id, 'isAdmin' => true])->forceFill(['approved' => true])->save();
+        $this->allowed('GET', '/position/' . $this->foreign->candidature->id . '/authorize');
+        $this->assertEquals($this->foreign->member->id, $this->foreign->position->fresh()->user_id);
+    }
+
+    public function test_candidature_is_reported_to_the_client_of_the_service()
+    {
+        $this->prepare();
+        $user = $this->own->member;
+        Client_user::create(['client_id' => $this->foreign->client->id, 'user_id' => $user->id, 'isAdmin' => false])->forceFill(['approved' => true])->save();
+        $this->make(\App\Qualification_user::class, ['user_id' => $user->id, 'qualification_id' => $this->foreign->qualification->id]);
+        $this->actingAs($user->fresh())->post('/position/' . $this->foreign->position->id . '/subscribe')->assertSuccessful();
+        Event::assertDispatched(\App\Events\NewPositioncandidature::class, fn ($e) => collect(get_object_vars($e))->contains(fn ($v) => $v instanceof \App\Client && $v->id == $this->foreign->client->id));
+    }
 }

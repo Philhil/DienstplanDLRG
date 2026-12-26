@@ -104,7 +104,7 @@ class PositionController extends Controller
                         //check if user is already Candidate
                         if (PositionCandidature::where(['user_id' => $user_id, 'position_id' => $position->id])->count() == 0) {
                             $positionCandidature = \App\PositionCandidature::Create(['user_id' => $user_id, 'position_id' => $position->id]);
-                            event(new NewPositioncandidature($positionCandidature, Auth::user()->currentclient()));
+                            event(new NewPositioncandidature($positionCandidature, $service->client));
                         } else {
                             return "false";
                         }
@@ -187,14 +187,12 @@ class PositionController extends Controller
      */
     public function authorizePos($id)
     {
-        if(!Auth::user()->can('administration')) {
+        $candidature = PositionCandidature::find($id);
+        $position = $candidature ? $candidature->position : null;
+        //the rights in the client of the position count: the link in the mail must work whatever client is selected
+        if(!$position || !Auth::user()->isAdminOfClient($position->getClientId())) {
             abort(402, "Nope.");
         }
-
-        $candidature = PositionCandidature::findOrFail($id);
-
-        $position = Position::findOrFail($candidature->position_id);
-        $this->ensureCurrentClient($position->getClientId());
 
         if ($position->user_id == null)
         {

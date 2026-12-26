@@ -476,7 +476,7 @@ class RouteCredentialsTest extends TestCase
             ->assertStatus(200);
 
         //GET|HEAD                               | holiday/{holiday}/edit
-        $this->actingAs($user)->followingRedirects()->get('/holiday/'.Training::first()->id.'/edit')
+        $this->actingAs($user)->followingRedirects()->get('/holiday/'.Holiday::first()->id.'/edit')
             ->assertStatus(200)->assertViewIs('holiday.edit')
             ->assertSee('Impressum')->assertSee('Datenschutz');
 
@@ -665,7 +665,7 @@ class RouteCredentialsTest extends TestCase
         $this->actingAs($user)->get('/service/1/edit')->assertStatus(402);//only as admin
 
         //GET|HEAD                               | service/{service}/inform
-        $this->actingAs($user)->get('/service/1/inform')->assertStatus(404);//only as admin or service focal
+        $this->actingAs($user)->get('/service/'.Service::first()->id.'/inform')->assertStatus(402);//only as admin or service focal
 
         //GET|POST|HEAD                          | statistic
         $this->actingAs($user)->get('/statistic')->assertStatus(402);//only as admin or statisticeditor
