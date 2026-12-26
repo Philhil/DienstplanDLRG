@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Client;
 use App\Client_user;
 use App\Events\UserApproved;
+use App\HelperLog;
 use App\Position;
 use App\Qualification;
 use App\Qualification_user;
@@ -42,8 +43,10 @@ class UserController extends Controller
 
         $qualifications = Auth::user()->currentclient()->Qualifications()->get();
         $authuser = Auth::user();
+        //Status + Herkunft gelten je Gliederung und sind daher in der Superadmin Ansicht nicht eindeutig
+        $showHelperStatus = !(Auth::user()->isSuperAdmin() && Route::current()->getPrefix() == '/superadmin');
 
-        return view('user.index', compact('users', 'authuser', 'qualifications'));
+        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus'));
 
     }
 
@@ -148,7 +151,15 @@ class UserController extends Controller
         $user = User::findorFail($id);
         $qualifications_assigned = $user->qualifications()->get();
         $qualifications_notassigned = $user->qualificationsNotAssignedToUser()->get();
-        return view('user.edit', compact('user', 'qualifications_assigned', 'qualifications_notassigned'));
+
+        //null, wenn ein Superadmin einen Benutzer außerhalb der aktuellen Gliederung bearbeitet
+        $client_user = $user->clientUserOf(Auth::user()->currentclient_id);
+        $helper_logs = HelperLog::where(['user_id' => $user->id, 'client_id' => Auth::user()->currentclient_id])
+            ->with('changedBy')->latest()->latest('id')->get();
+        $origin_names = Client_user::originNames(Auth::user()->currentclient_id);
+
+        return view('user.edit', compact('user', 'qualifications_assigned', 'qualifications_notassigned',
+            'client_user', 'helper_logs', 'origin_names'));
     }
 
     /**

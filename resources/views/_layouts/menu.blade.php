@@ -86,6 +86,12 @@
                             <span>Benutzer</span>
                         </a>
                     </li>
+                    <li class="{{active('helper.index')}}">
+                        <a href="{{ action('HelperController@index') }}">
+                            <i class="material-icons">people</i>
+                            <span>Helferliste</span>
+                        </a>
+                    </li>
                     <li class="{{active('position.list_notAuthorized')}}">
                         <a href="{{action('PositionController@index_notAuthorized')}}">
                             <i class="material-icons">check_circle</i>

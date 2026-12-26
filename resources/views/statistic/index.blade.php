@@ -20,7 +20,7 @@
                                     <i class="material-icons">face</i>
                                 </div>
                                 <div class="content">
-                                    <div class="text">Anzahl Benutzer</div>
+                                    <div class="text">Aktive Helfer</div>
                                     <div class="number count-to" data-from="0" data-to="{{$overviewStats['users']}}" data-speed="1000" data-fresh-interval="20">{{$overviewStats['users']}}</div>
                                 </div>
                             </div>
@@ -77,7 +77,7 @@
                     </div>
 
                     <div class="block-header">
-                        <h2>Anzahl Helfer nach Qualifikationen</h2>
+                        <h2>Anzahl aktiver Helfer nach Qualifikationen</h2>
                     </div>
 
                     <div class="row">

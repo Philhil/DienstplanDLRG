@@ -47,6 +47,11 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::match(['get', 'post'], 'user/approve/{id}', 'UserController@approve_user');
     Route::post('user/{id}/revoke-ical-token', 'UserController@revokeIcalToken')->name('user.revokeIcalToken');
 
+    Route::get('helper', 'HelperController@index')->name('helper.index');
+    Route::post('helper/export', 'HelperController@export')->name('helper.export');
+    Route::post('helper/status', 'HelperController@updateStatus')->name('helper.status');
+    Route::put('helper/{userid}', 'HelperController@update')->name('helper.update');
+
     Route::resource('client', 'ClientController');
     Route::get('/clientapply', 'ClientController@apply')->name('clientapply');
     Route::any('/client/{clientid}/apply', 'ClientController@applyrequest')->name('clientapplyrequest');

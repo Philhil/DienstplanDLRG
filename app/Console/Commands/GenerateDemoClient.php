@@ -6,6 +6,7 @@ use App\Calendar;
 use App\Client;
 use App\Client_user;
 use App\Credit;
+use App\HelperLog;
 use App\Holiday;
 use App\News;
 use App\Position;
@@ -18,6 +19,7 @@ use App\Training_user;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 
 class GenerateDemoClient extends Command
 {
@@ -120,6 +122,8 @@ class GenerateDemoClient extends Command
                 'isTrainingEditor' => 0
             ]);
             $client_user->approved = true;
+            $client_user->helperOriginType = Client_user::ORIGIN_INTERNAL;
+            $client_user->helperOriginName = "OG Demo";
             $client_user->save();
 
             $client_user = Client_user::create([
@@ -138,6 +142,9 @@ class GenerateDemoClient extends Command
                 'isTrainingEditor' => 0
             ]);
             $client_user->approved = true;
+            $client_user->activityStatus = Client_user::STATUS_YELLOW;
+            $client_user->helperOriginType = Client_user::ORIGIN_EXTERNAL;
+            $client_user->helperOriginName = "OG Nachbarort";
             $client_user->save();
 
 
@@ -178,6 +185,8 @@ class GenerateDemoClient extends Command
 
             Qualification_user::create(['qualification_id' => $rs->id, 'user_id' => $admin->id]);
             Qualification_user::create(['qualification_id' => $prakti->id, 'user_id' => $admin->id]);
+
+            $this->createHelpers($client, $admin, ['Bf' => $bf, 'RS' => $rs, 'Prakti' => $prakti]);
 
             //create Services & Positions (in past and future)
             $service_yesterday = new Service();
@@ -354,6 +363,79 @@ class GenerateDemoClient extends Command
         else
         {
             $this->error('Not in Demo mode or more than demodata database');
+        }
+    }
+
+    /**
+     * Beispielhelfer für Status (Grün/Gelb/Rot), Herkunft und Änderungshistorie.
+     * Zufälliges Passwort, ein Login ist mit diesen Benutzern nicht vorgesehen.
+     */
+    private function createHelpers(Client $client, User $admin, array $qualifications)
+    {
+        $green = Client_user::STATUS_GREEN;
+        $yellow = Client_user::STATUS_YELLOW;
+        $red = Client_user::STATUS_RED;
+        $internal = Client_user::ORIGIN_INTERNAL;
+        $external = Client_user::ORIGIN_EXTERNAL;
+
+        //history: [vor x Tagen, alter Status, neuer Status, Grund]
+        $helpers = [
+            ['name' => 'Müller', 'first_name' => 'Anna', 'status' => $green, 'origin' => [$internal, 'OG Nord'], 'qualifications' => ['Bf', 'RS'],
+                'history' => [[240, $green, $yellow, 'Elternzeit'], [30, $yellow, $green, 'Rückkehr nach Elternzeit']]],
+            ['name' => 'Yilmaz', 'first_name' => 'Can', 'status' => $green, 'origin' => [$internal, 'OG Süd'], 'qualifications' => ['RS']],
+            ['name' => 'Klein', 'first_name' => 'Jonas', 'status' => $green, 'origin' => [$external, 'OG Nachbarort', 'Petra Beispiel'], 'qualifications' => ['Bf']],
+            //ohne Herkunft und Handynummer
+            ['name' => 'Wagner', 'first_name' => 'Mia', 'status' => $green, 'qualifications' => ['Prakti'], 'mobile' => false],
+            ['name' => 'Schmidt', 'first_name' => 'Tom', 'status' => $yellow, 'origin' => [$external, 'OG Nachbarort', 'Petra Beispiel'], 'qualifications' => ['RS'],
+                'history' => [[60, $green, $yellow, 'Weite Anfahrt, nur bei Großschadenslagen']]],
+            ['name' => 'Fischer', 'first_name' => 'Lena', 'status' => $yellow, 'origin' => [$internal, 'OG Nord'], 'qualifications' => ['Prakti'],
+                'history' => [[90, $green, $yellow, 'Studium, nur eingeschränkt verfügbar']]],
+            ['name' => 'Weber', 'first_name' => 'Lisa', 'status' => $red, 'origin' => [$internal, 'OG Süd'], 'qualifications' => ['Bf', 'RS'],
+                'history' => [[120, $green, $yellow, 'Umzug geplant'], [14, $yellow, $red, 'Umzug']]],
+            ['name' => 'Becker', 'first_name' => 'Paul', 'status' => $red, 'origin' => [$external, 'OG Nachbarort'], 'qualifications' => [],
+                'history' => [[45, $green, $red, 'Austritt']]],
+            //noch nicht freigegeben, zählt daher trotz Grün nicht
+            ['name' => 'Hoffmann', 'first_name' => 'Ben', 'status' => $green, 'qualifications' => [], 'approved' => false],
+        ];
+
+        foreach ($helpers as $i => $helper) {
+            $approved = $helper['approved'] ?? true;
+            $origin = ($helper['origin'] ?? []) + [null, null, null];
+
+            $user = User::create([
+                'name' => $helper['name'],
+                'first_name' => $helper['first_name'],
+                'email' => Str::ascii(Str::lower($helper['first_name'] . '.' . $helper['name'])) . '.demodienstplan@example.com',
+                'mobilenumber' => ($helper['mobile'] ?? true) ? '+49 151 000000' . ($i + 10) : null,
+                'password' => bcrypt(Str::random(40)),
+                'currentclient_id' => $client->id
+            ]);
+            $user->approved = $approved;
+            $user->save();
+
+            $client_user = new Client_user(['client_id' => $client->id, 'user_id' => $user->id, 'isAdmin' => 0]);
+            $client_user->approved = $approved;
+            $client_user->activityStatus = $helper['status'];
+            [$client_user->helperOriginType, $client_user->helperOriginName, $client_user->helperOriginContact] = $origin;
+            $client_user->save();
+
+            foreach ($helper['qualifications'] as $short) {
+                Qualification_user::create(['qualification_id' => $qualifications[$short]->id, 'user_id' => $user->id]);
+            }
+
+            foreach ($helper['history'] ?? [] as [$daysAgo, $old, $new, $reason]) {
+                $log = new HelperLog([
+                    'client_id' => $client->id,
+                    'user_id' => $user->id,
+                    'changed_by' => $admin->id,
+                    'type' => HelperLog::TYPE_STATUS,
+                    'old_value' => Client_user::STATUS_LABELS[$old],
+                    'new_value' => Client_user::STATUS_LABELS[$new],
+                    'reason' => $reason,
+                ]);
+                $log->created_at = Carbon::today()->subDays($daysAgo)->hour(18);
+                $log->save();
+            }
         }
     }
 }
