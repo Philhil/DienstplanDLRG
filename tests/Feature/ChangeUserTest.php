@@ -170,4 +170,13 @@ class ChangeUserTest extends TestCase
         $this->assertFalse($user->fresh()->isApprovedMemberOfClient($other->id));
         $this->actingAs($user->fresh())->get('/client/' . $client->id . '/edit')->assertOk();
     }
+
+    /** The form has no password field; a password sent anyway would be stored unhashed. */
+    public function test_password_cannot_be_sent_with_the_user_form()
+    {
+        $user = $this->makeMember($this->makeClient('A'));
+        $old = $user->fresh()->password;
+        $this->actingAs($user)->put('/user/' . $user->id, ['first_name' => 'Neu', 'password' => 'geheim-1234'])->assertRedirect();
+        $this->assertSame([$old, 'Neu'], [$user->fresh()->password, $user->fresh()->first_name]);
+    }
 }

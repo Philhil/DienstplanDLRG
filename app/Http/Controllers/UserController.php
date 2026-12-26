@@ -179,7 +179,7 @@ class UserController extends Controller
         );
 
         $isSelf = Auth::user()->id == $user->id;
-        $protected = ['id', '_token', 'ical_token', 'currentclient_id']; //the client is changed by setcurrentclient, which checks the approval
+        $protected = ['id', '_token', 'ical_token', 'currentclient_id', 'password', 'remember_token']; //the client is changed by setcurrentclient, which checks the approval
         if ($isSelf || !Auth::user()->isSuperAdmin()) {
             array_push($protected, 'approved', 'role');
         }
