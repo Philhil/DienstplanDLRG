@@ -123,16 +123,13 @@ class ServiceController extends Controller
 
                     $repeaterequest = $request->duplicate();
                     $date = Carbon::createFromFormat('d m Y H:i', $repeaterequest->get('date'));
-                    $dateEnd = Carbon::createFromFormat('d m Y H:i', $repeaterequest->get('dateEnd'));
-                    //diff from start to end in days: newDateEnd = newDateStart + diff days
-                    $diffdays =  $date->diffInDays($dateEnd);
-                    //diffInDays only diff when 24h ist diff. Add one if there is a timegab lt 24h
-                    if ($date->hour > $dateEnd->hour) {$diffdays++;}
-
-                    $repeaterequest->merge(['date' => $date->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->format("d m Y H:i")]);
-                    if($repeaterequest->has('dateEnd') && $repeaterequest->get('dateEnd')) {
-                        $repeaterequest->merge(['dateEnd' => $dateEnd->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->addDays($diffdays)->format("d m Y H:i")]);
+                    if ($repeaterequest->get('dateEnd')) {
+                        $dateEnd = Carbon::createFromFormat('d m Y H:i', $repeaterequest->get('dateEnd'));
+                        //a service over midnight ends the same number of calendar days later
+                        $days = (int) $date->copy()->startOfDay()->diffInDays($dateEnd->copy()->startOfDay());
+                        $repeaterequest->merge(['dateEnd' => $dateEnd->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->addDays($days)->format("d m Y H:i")]);
                     }
+                    $repeaterequest->merge(['date' => $date->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->format("d m Y H:i")]);
 
                     if($this->store_create($repeaterequest)) {$count++;} else { $error = true;}
                 }
