@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Validation\Rule;
 
 class ClientController extends Controller
 {
@@ -64,6 +65,7 @@ class ClientController extends Controller
             'seasonStart' => 'required',
             'isMailinglistCommunication' => 'boolean',
             'weeklyServiceviewEmail' => 'boolean',
+            'weeklyServiceviewContent' => ['sometimes', 'required', Rule::in(array_keys(Client::WEEKLY_CONTENTS))],
             'mailinglistAddress' => 'required_with:isMailinglistCommunication',
             'mailSenderName' => 'required|alpha_dash|max:255',
             'mailReplyAddress' => 'required|email|max:255',
@@ -137,10 +139,11 @@ class ClientController extends Controller
         }
 
         $validatedData = $request->validate([
-            'name' => 'required|unique:clients|max:255',
+            'name' => ['required', Rule::unique('clients')->ignore((int) $id), 'max:255'],
             'seasonStart' => 'required',
             'isMailinglistCommunication' => 'boolean',
             'weeklyServiceviewEmail' => 'boolean',
+            'weeklyServiceviewContent' => ['sometimes', 'required', Rule::in(array_keys(Client::WEEKLY_CONTENTS))],
             'mailinglistAddress' => 'required_with:isMailinglistCommunication',
             'mailSenderName' => 'required|max:255',
             'mailReplyAddress' => 'required|email|max:255',
