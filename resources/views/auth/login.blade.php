@@ -186,8 +186,8 @@
             //the web app may show this page again after hours: get a fresh form
             function refresh() {
                 if (document.visibilityState === 'visible' && Date.now() - loadedAt > 30 * 60 * 1000 && !password.value) {
-                    //only leave the page if the server answers, the web app has no reload button
-                    fetch('{{ route('login') }}', {cache: 'no-store'}).then(function (response) {
+                    //only leave the page if the server answers, the web app has no reload button; sw.js would cache anything but text/html
+                    fetch('{{ route('login') }}', {cache: 'no-store', headers: {'Accept': 'text/html'}}).then(function (response) {
                         if (response.ok && !isSent && !password.value) {
                             window.location.replace('{{ route('login') }}');
                         }
