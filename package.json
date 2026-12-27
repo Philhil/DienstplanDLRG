@@ -22,6 +22,6 @@
     "multiselect": "0.9.12",
     "node-waves": "0.7.5",
     "tableexport.jquery.plugin": "1.10.22",
-    "tinymce": "4.4.1"
+    "tinymce": "8.9.3"
   }
 }
