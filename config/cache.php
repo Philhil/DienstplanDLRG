@@ -88,4 +88,20 @@ return [
 
     'prefix' => 'laravel',
 
+    /*
+    |--------------------------------------------------------------------------
+    | Serializable Classes
+    |--------------------------------------------------------------------------
+    |
+    | Only objects of these classes are restored from the cache. This protects
+    | against manipulated cache content. Everything else has to be stored as
+    | an array or a simple value.
+    |
+    */
+
+    'serializable_classes' => [
+        // the mobile check in the views
+        \hisorange\BrowserDetect\Result::class,
+    ],
+
 ];
