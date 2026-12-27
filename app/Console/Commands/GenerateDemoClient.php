@@ -406,7 +406,7 @@ class GenerateDemoClient extends Command
             $user = User::create([
                 'name' => $helper['name'],
                 'first_name' => $helper['first_name'],
-                'email' => Str::ascii(Str::lower($helper['first_name'] . '.' . $helper['name'])) . '.demodienstplan@example.com',
+                'email' => Str::ascii(Str::lower($helper['first_name'] . '.' . $helper['name'])) . '.demodienstplan@philhil.de',
                 'mobilenumber' => ($helper['mobile'] ?? true) ? '+49 151 000000' . ($i + 10) : null,
                 'password' => bcrypt(Str::random(40)),
                 'currentclient_id' => $client->id
