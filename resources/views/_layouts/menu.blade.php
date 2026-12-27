@@ -86,7 +86,7 @@
                     </li>
                     <li class="{{active('helper.index')}}">
                         <a href="{{ action('HelperController@index') }}">
-                            <i class="material-icons">how_to_reg</i>
+                            <i class="material-icons">people</i>
                             <span>Helferübersicht</span>
                         </a>
                     </li>
