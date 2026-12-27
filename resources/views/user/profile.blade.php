@@ -112,7 +112,7 @@
         function generateIcalUrl() {
             var services  = document.getElementById('toggle-services').checked  ? 'true' : 'false';
             var trainings = document.getElementById('toggle-trainings').checked ? 'true' : 'false';
-            var base = '{{ route("ical.feed", $user->ical_token) }}';
+            var base = '{{ Auth::id() == $user->id ? route("ical.feed", $user->ical_token) : "" }}';
             var url = base + '?services=' + services + '&trainings=' + trainings;
             document.getElementById('ical-url').value = url;
             document.getElementById('ical-result').style.display = 'block';

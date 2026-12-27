@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -78,6 +79,9 @@ class UserController extends Controller
     {
         if (Auth::user()->isSuperAdmin() || Auth::user()->isAdmin()) {
             $user = User::findOrFail($id);
+            if ($user->id != Auth::user()->id && !Auth::user()->isSuperAdmin() && !$user->isApprovedMemberOfClient(Auth::user()->currentclient_id)) {
+                abort(402, "Nope.");
+            }
         }
         else
         {
@@ -164,31 +168,32 @@ class UserController extends Controller
             abort(402, "Not allowed in Demo Mode.");
         }
 
-        if (Auth::user()->isSuperAdmin() && Auth::user()->id != $id)
-        {
-            $user = User::findorFail($id);
-            $user->fill($request->except(['id', '_token', 'ical_token']));
-            $user->save();
-
-            return redirect(action('UserController@index'));
-        }
-        else if (Auth::user()->isAdmin() && Auth::user()->id != $id)
-        {
-            $user = User::findorFail($id);
-            $user->fill($request->except(['id', '_token', 'approved', 'role', 'ical_token']));
-            $user->save();
-
-            return redirect(action('UserController@index'));
-        }
-        else
-        {
-            $user = Auth::user();
-            $user->fill($request->except(['id', '_token', 'approved', 'role', 'ical_token']));
-            $user->save();
-
-            return redirect(action('HomeController@index'));
+        $user = User::findOrFail($id);
+        if (!Auth::user()->canChangeUser($user)) {
+            abort(402, "Nope.");
         }
 
+        $request->validate(
+            ['email' => ['sometimes', 'required', 'string', 'email', User::EMAIL_CHARACTERS, 'max:255', Rule::unique('users')->ignore($user->id)]],
+            ['email.*' => 'Diese E-Mail-Adresse kann nicht verwendet werden.']
+        );
+
+        $isSelf = Auth::user()->id == $user->id;
+        $protected = ['id', '_token', 'ical_token', 'currentclient_id', 'password', 'remember_token']; //the client is changed by setcurrentclient, which checks the approval
+        if ($isSelf || !Auth::user()->isSuperAdmin()) {
+            array_push($protected, 'approved', 'role');
+        }
+
+        $wasApproved = $user->approved;
+        $user->fill($request->except($protected));
+        $user->save();
+
+        //a superadmin who releases an account also releases it for the client it registered for
+        if (!$isSelf && Auth::user()->isSuperAdmin() && !$wasApproved && $user->approved) {
+            Client_user::where(['user_id' => $user->id, 'client_id' => $user->currentclient_id])->update(['approved' => true]);
+        }
+
+        return redirect($isSelf ? action('HomeController@index') : action('UserController@index'));
     }
 
     /**
@@ -207,7 +212,12 @@ class UserController extends Controller
             abort(402, "Not allowed in Demo Mode.");
         }
 
-        User::findorFail($id)->delete();
+        $user = User::findOrFail($id);
+        if (!Auth::user()->canChangeUser($user)) {
+            abort(402, "Nope.");
+        }
+
+        $user->delete();
 
         Session::flash('successmessage', 'User erfolgreich gelöscht');
         return redirect(route('superadmin.user'));
@@ -219,11 +229,15 @@ class UserController extends Controller
             abort(402, "Nope.");
         }
 
-        $user = User::find($id);
+        $user = User::findOrFail($id);
+        $client_user = Client_user::where(['user_id' => $id, 'client_id' => Auth::user()->currentclient_id])->first();
+        if (empty($client_user)) { //only users of the own client
+            abort(402, "Nope.");
+        }
+
         $user->approved = true;
         $user->save();
 
-        $client_user = Client_user::where(['user_id' => $id, 'client_id' => Auth::user()->currentclient_id])->first();
         $client_user->approved = true;
         $client_user->save();
 

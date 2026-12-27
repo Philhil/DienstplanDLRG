@@ -22,7 +22,7 @@ class EnsureClientAssigned
         {
             if (empty($client)) {
                 $user = Auth::user();
-                $client = $user->clients()->first();
+                $client = $user->approvedClients()->first();
 
                 if (empty($client)) {
                     $data = array('message', "Kein Client zugeordnet");

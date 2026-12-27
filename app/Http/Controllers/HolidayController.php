@@ -58,6 +58,9 @@ class HolidayController extends Controller
     public function storeService($service_id)
     {
         $service = Service::findOrFail($service_id);
+        if (!Auth::user()->isApprovedMemberOfClient($service->client_id)) {
+            abort(402, "Nope.");
+        }
 
         $holiday = new Holiday();
         $holiday['from'] = $service->date;
@@ -77,6 +80,9 @@ class HolidayController extends Controller
     public function storeTraining($training_id)
     {
         $training = Training::findOrFail($training_id);
+        if (!Auth::user()->isApprovedMemberOfClient($training->client_id)) {
+            abort(402, "Nope.");
+        }
 
         $holiday = new Holiday();
         $holiday['from'] = $training->date;

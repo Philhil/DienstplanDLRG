@@ -286,9 +286,9 @@ class ClientController extends Controller
         return redirect()->back();
     }
 
-    public function removeuser(Request $request, $client_id, $user_id)
+    public function removeuser($client_id, $user_id)
     {
-        if(Auth::user()->isAdminOfClient($request->get('client_id'))) {
+        if(!Auth::user()->isAdminOfClient($client_id) && !Auth::user()->isSuperAdmin()) {
             abort(402, "Nope.");
         }
 
@@ -296,16 +296,16 @@ class ClientController extends Controller
             abort(402, "Not allowed in Demo Mode.");
         }
 
-        if ($user_id != Auth::user()->id)
+        $user = User::findOrFail($user_id);
+        if ($user->id != Auth::user()->id)
         {
-            $user = User::findOrFail($user_id);
             if ($user->currentclient_id == $client_id)
             {
                 $user->currentclient_id = NULL;
                 $user->save();
             }
 
-            Client_user::where(['user_id' => $user_id, 'client_id' => $client_id])->forceDelete();
+            Client_user::where(['user_id' => $user->id, 'client_id' => $client_id])->forceDelete();
         }
 
         return redirect()->back();

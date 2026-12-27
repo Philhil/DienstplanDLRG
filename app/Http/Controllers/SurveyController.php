@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Client;
 use App\Qualification;
 use App\Survey;
 use App\Survey_user;
@@ -80,7 +81,7 @@ class SurveyController extends Controller
             $survey->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
             $survey->mandatory = isset($request['mandatory']);
             $survey->passwordConfirmationRequired = isset($request['passwordConfirmationRequired']);
-            $survey->qualification_id = (!empty($request->get('qualification_id')) && ((int)$request->get('qualification_id') >= 0)) ? (int)$request->get('qualification_id') : null;
+            $survey->qualification_id = $this->ownQualificationId($request);
 
             $survey->save();
 
@@ -99,12 +100,12 @@ class SurveyController extends Controller
      */
     public function show($id)
     {
-        $isAdmin = Auth::user()->isAdmin();
         $survey = Survey::with('users', 'survey_user')->findOrFail($id);
+        $isAdmin = Auth::user()->isAdminOfClient($survey->client_id);
 
         //survey is in a client of the user AND (survey qualification == NULL OR user has the survey qualification)
-        if(Auth::user()->clients()->get()->contains($survey->client_id)
-            && (Auth::user()->isAdmin() || $survey->qualification_id == NULL || Auth::user()->hasqualification($survey->qualification_id))) {
+        if(Auth::user()->approvedClients()->get()->contains($survey->client_id)
+            && ($isAdmin || $survey->qualification_id == NULL || Auth::user()->hasqualification($survey->qualification_id))) {
 
             //show survey only if dateStart <= now <= dateEnd
             $isInDateRange = $isAdmin;
@@ -135,8 +136,8 @@ class SurveyController extends Controller
                 $countAccept = $survey->survey_user()->where('vote', true)->count();
                 $countDeny = $survey->survey_user()->where('vote', false)->count();
                 if ($survey->qualification_id == NULL) {
-                    $countNoVote = Auth::user()->currentclient()->user()->count();
-                    $users_with_user_survey = Auth::user()->currentclient()->user()->with('mySurveyUsers', function ($query) use($survey) {
+                    $countNoVote = Client::findOrFail($survey->client_id)->user()->count();
+                    $users_with_user_survey = Client::findOrFail($survey->client_id)->user()->with('mySurveyUsers', function ($query) use($survey) {
                         $query->where('survey_id','=',$survey->id);
                     })->get();
                 } else {
@@ -165,6 +166,7 @@ class SurveyController extends Controller
 
         if($isAdmin) {
             $survey = Survey::findOrFail($id);
+            $this->ensureCurrentClient($survey->client_id);
             $qualifications = Auth::user()->currentclient()->qualifications()->pluck('name', 'id');
             $qualifications->prepend('-Alle Nutzer-', -1);
             $aUserHasAlreadyVoted = Survey_user::where('survey_id', $survey->id)->exists();
@@ -186,13 +188,14 @@ class SurveyController extends Controller
     {
         if(Auth::user()->isAdmin()) {
             $survey = Survey::findOrFail($id);
+            $this->ensureCurrentClient($survey->client_id);
             $survey->title = $request->get('title');
             $survey->content = $request->get('content');
             $survey->dateStart = empty($request->get('dateStart')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateStart'));
             $survey->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
             $survey->mandatory = isset($request['mandatory']);
             $survey->passwordConfirmationRequired = isset($request['passwordConfirmationRequired']);
-            $survey->qualification_id = (!empty($request->get('qualification_id')) && ((int)$request->get('qualification_id') >= 0)) ? (int)$request->get('qualification_id') : null;
+            $survey->qualification_id = $this->ownQualificationId($request);
 
             $survey->save();
 
@@ -213,6 +216,7 @@ class SurveyController extends Controller
     {
         if(Auth::user()->isAdmin()) {
             $survey = Survey::findOrFail($id);
+            $this->ensureCurrentClient($survey->client_id);
             $survey->delete();
 
             Session::flash('successmessage', 'Abfrage erfolgreich gelöscht');
@@ -230,8 +234,12 @@ class SurveyController extends Controller
      */
     public function vote(Request $request, $survey_id)
     {
-        //check password
         $survey = Survey::findOrFail($survey_id);
+        if (!Auth::user()->isApprovedMemberOfClient($survey->client_id)) {
+            abort(402, "Nope.");
+        }
+
+        //check password
         if ($survey->passwordConfirmationRequired)
         {
             $this->validate($request, [
@@ -263,8 +271,24 @@ class SurveyController extends Controller
         );
     }
 
+    /** Qualification of the form, which must be one of the current client; null for all users. */
+    private function ownQualificationId(Request $request)
+    {
+        $id = (int) $request->get('qualification_id');
+        if ($id <= 0) {
+            return null;
+        }
+        $this->ensureCurrentClient(Qualification::findOrFail($id)->client_id);
+
+        return $id;
+    }
+
     //remember_tomorrow
     public function postpone(Request $request, $survey_id) {
+        if (!Auth::user()->isApprovedMemberOfClient(Survey::findOrFail($survey_id)->client_id)) {
+            abort(402, "Nope.");
+        }
+
         $survey_user =  Survey_user::firstOrNew(array('survey_id' => $survey_id, 'user_id' => Auth::user()->id));
 
         if ($survey_user->rememberCount < 3) {

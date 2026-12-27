@@ -6,6 +6,7 @@ use App\Events\QualificationAssigned;
 use App\Http\Requests\StoreQualification;
 use App\Qualification;
 use App\Qualification_user;
+use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Validator;
@@ -131,7 +132,11 @@ class QualificationController extends Controller
 
     public function createQualification_User(Request $request)
     {
-        $qualuser = Qualification_user::create($request->all());
+        //check and store the same values: query string and body may differ
+        $ids = ['qualification_id' => $request->input('qualification_id'), 'user_id' => $request->input('user_id')];
+        $this->ensureOwnClient($ids['qualification_id'], $ids['user_id']);
+
+        $qualuser = Qualification_user::create($ids);
 
         event(new QualificationAssigned($qualuser, Auth::user()));
         return "true";
@@ -139,7 +144,22 @@ class QualificationController extends Controller
 
     public function deleteQualification_User(Request $request, $user_id, $qualification_id)
     {
+        $this->ensureOwnClient($qualification_id, $user_id);
+
         Qualification_user::where(['user_id' => $user_id, 'qualification_id' => $qualification_id])->delete();
         return "true";
+    }
+
+    /** Admins assign qualifications of the current client, and only to its users. */
+    private function ensureOwnClient($qualification_id, $user_id)
+    {
+        if (Auth::user()->isSuperAdmin()) {
+            return;
+        }
+
+        $client_id = Auth::user()->currentclient_id;
+        if (Qualification::findOrFail($qualification_id)->client_id != $client_id || !User::findOrFail($user_id)->isApprovedMemberOfClient($client_id)) {
+            abort(402, "Nope.");
+        }
     }
 }

@@ -6,14 +6,14 @@
             <a href="javascript:void(0);" class="bars"></a>
                 @if(empty(Auth::user()->currentclient())) <a class="navbar-brand" href="/home">Dienstplan</a>
                 @else
-                    @if(Illuminate\Support\Facades\Auth::user()->clients()->count() > 1)
+                    @if(Illuminate\Support\Facades\Auth::user()->approvedClients()->count() > 1)
                     <ul class="header-dropdown" style="list-style: none;">
                         <li class="dropdown">
                             <a href="javascript:void(0);" class="dropdown-toggle navbar-brand" aria-expanded="false" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
                                 {{Illuminate\Support\Facades\Auth::user()->currentclient()->name}} <span class="caret"></span>
                             </a>
                             <ul class="dropdown-menu" style="margin-left: 15px; margin-top: 40px !important;">
-                                @foreach(Illuminate\Support\Facades\Auth::user()->clients()->get() as $client)
+                                @foreach(Illuminate\Support\Facades\Auth::user()->approvedClients()->get() as $client)
                                     <li><a href="/changeclient/{{$client->id}}" class=" waves-effect waves-block">{{$client->name}}</a></li>
                                 @endforeach
                             </ul>

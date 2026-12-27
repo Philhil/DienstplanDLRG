@@ -159,6 +159,7 @@ class TrainingController extends Controller
     {
         if(Auth::user()->isAdmin() || Auth::user()->isTrainingEditor()) {
             $training = Training::findOrFail($id);
+            $this->ensureCurrentClient($training->client_id);
             $qualifications = Qualification::where('client_id', '=', Auth::user()->currentclient_id)->orderBy('name')->get();
             $positions = $training->positions()->get();
             $training_users = $training->training_users()->get();
@@ -184,9 +185,7 @@ class TrainingController extends Controller
 
         $training = Training::findOrFail($id);
 
-        if(!Auth::user()->isAdminOfClient($training->client_id) && !Auth::user()->isTrainingEditorOfClient($training->client_id)) {
-            abort(402, "Nope.");
-        }
+        $this->ensureCurrentClient($training->client_id);
 
         $training->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
         $training->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
@@ -206,9 +205,8 @@ class TrainingController extends Controller
             //remove deleted positions (with candidatures)
             if($request->has('delete_position')) {
                 foreach ($request->get('delete_position') as $delete_position) {
-                    if ($delete_position >= 0) {
-                        Position::where('id', $delete_position)->delete();
-                    }
+                    //only positions of this training
+                    Position::where(['id' => $delete_position, 'training_id' => $training->id])->delete();
                 }
             }
 
@@ -278,9 +276,7 @@ class TrainingController extends Controller
 
         $training = Training::findOrFail($id);
         //check if Training is of current client
-        if(!Auth::user()->isAdminOfClient($training->client_id) && !Auth::user()->isTrainingEditorOfClient($training->client_id)) {
-            abort(402, "Nope.");
-        }
+        $this->ensureCurrentClient($training->client_id);
 
         $training->forceDelete();
         return redirect(action('TrainingController@index'));

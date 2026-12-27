@@ -1,3 +1,4 @@
+@if(\Illuminate\Support\Facades\Auth::user()->canChangeUser($user))
 {{ html()->modelForm($user, 'PUT', action('UserController@update', $user->id))->open() }}
 <div class="col-sm-10">
     <div class="form-group {{ $errors->has('name') ? 'has-error' : ''}}">
@@ -71,3 +72,7 @@
 </div>
 
 {{ html()->closeModelForm() }}
+@else
+    <p>{{ $user->first_name }} {{ $user->name }}</p>
+    <p>Diese Benutzerdaten kannst du nicht ändern.</p>
+@endif
