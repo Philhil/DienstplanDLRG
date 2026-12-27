@@ -1,6 +1,8 @@
 @extends('_layouts.application')
 
 @section('head')
+    <!-- Bootstrap Select Css -->
+    <link href="/plugins/bootstrap-select/css/bootstrap-select.css" rel="stylesheet" />
 @endsection
 
 @section('content')
