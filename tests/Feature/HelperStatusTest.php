@@ -175,7 +175,7 @@ class HelperStatusTest extends TestCase
         $logs = ActivityLog::where('action', 'helper.export')->orderBy('id')->get();
         $this->assertCount(4, $logs);
         $this->assertSame($this->admin->id, $logs->first()->actor_id);
-        $this->assertSame('CSV nur Grün, 1 Person(en)', $logs->first()->changes['export']['new']);
+        $this->assertSame('CSV nur aktiv, 1 Person(en)', $logs->first()->changes['export']['new']);
         $this->actingAs($this->admin)->get('/helper')->assertSee('Letzter Export')->assertSee('VorAdmin Admin')
             ->assertSee($logs->last()->changes['export']['new']);
     }
@@ -210,7 +210,7 @@ class HelperStatusTest extends TestCase
             $membership->helperOriginType, $membership->helperOriginName, $membership->helperOriginContact]);
 
         $log = ActivityLog::aboutUser($user->id)->where('action', 'helper.status')->first();
-        $this->assertSame(['Gelb', 'Grün', 'Elternzeit vorbei', $this->admin->id, $this->client->id],
+        $this->assertSame(['gelegentlich aktiv', 'aktiv', 'Elternzeit vorbei', $this->admin->id, $this->client->id],
             [$log->changes['activityStatus']['old'], $log->changes['activityStatus']['new'], $log->reason, $log->actor_id, $log->client_id]);
         $this->assertSame(1, ActivityLog::where('action', 'helper.origin')->count());
 

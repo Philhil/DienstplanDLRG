@@ -46,27 +46,27 @@
 
                     <div class="row clearfix">
                         @foreach([
-                            ['Grün', 'aktiv', $status_counts['green'], 'bg-green', 'check_circle'],
-                            ['Gelb', 'inaktiv', $status_counts['yellow'], 'bg-amber', 'schedule'],
-                            ['Rot', 'inaktiv', $status_counts['red'], 'bg-red', 'block'],
-                            ['intern', 'Grün + Gelb', $origin_type_counts['internal'], 'bg-indigo', 'home'],
-                            ['extern', 'Grün + Gelb', $origin_type_counts['external'], 'bg-blue-grey', 'directions'],
-                            ['ohne Herkunft', 'Grün + Gelb', $origin_type_counts['unknown'], 'bg-grey', 'help_outline'],
-                        ] as [$title, $subtitle, $number, $color, $icon])
+                            ['aktiv', $status_counts['green'], 'bg-green', 'check_circle'],
+                            ['gelegentlich aktiv', $status_counts['yellow'], 'bg-amber', 'schedule'],
+                            ['nicht aktiv', $status_counts['red'], 'bg-red', 'block'],
+                            ['intern', $origin_type_counts['internal'], 'bg-indigo', 'home'],
+                            ['extern', $origin_type_counts['external'], 'bg-blue-grey', 'directions'],
+                            ['ohne Herkunft', $origin_type_counts['unknown'], 'bg-grey', 'help_outline'],
+                        ] as [$title, $number, $color, $icon])
                             <div class="col-lg-2 col-md-4 col-sm-4 col-xs-12">
                                 <div class="info-box-4 {{$color}}">
                                     <div class="icon">
                                         <i class="material-icons">{{$icon}}</i>
                                     </div>
                                     <div class="content">
-                                        <div class="text">{{$title}} ({{$subtitle}})</div>
+                                        <div class="text">{{$title}}</div>
                                         <div class="number">{{$number}}</div>
                                     </div>
                                 </div>
                             </div>
                         @endforeach
                     </div>
-                    <p class="text-muted">Personen mit Status Rot zählen in keiner der folgenden Auswertungen, bleiben aber gespeichert.</p>
+                    <p class="text-muted">Herkunft und die folgenden Auswertungen zählen nur Personen, die aktiv oder gelegentlich aktiv sind. Wer nicht aktiv ist, bleibt gespeichert.</p>
                 </div>
             </div>
         </div>
@@ -79,7 +79,7 @@
                 <div class="body table-responsive">
                     <table class="table table-striped" id="helper-qualifications">
                         <thead>
-                        <tr><th>Qualifikation</th><th>Grün</th><th>Gelb</th><th>Summe</th><th>davon extern</th></tr>
+                        <tr><th>Qualifikation</th><th>aktiv</th><th>gelegentlich aktiv</th><th>Summe</th><th>davon extern</th></tr>
                         </thead>
                         <tbody>
                         @forelse($qualifications as $qualification)
@@ -105,7 +105,7 @@
                 <div class="body table-responsive">
                     <table class="table table-striped" id="helper-origins">
                         <thead>
-                        <tr><th>Herkunfts-Gliederung</th><th>Grün</th><th>Gelb</th><th>Summe</th></tr>
+                        <tr><th>Herkunfts-Gliederung</th><th>aktiv</th><th>gelegentlich aktiv</th><th>Summe</th></tr>
                         </thead>
                         <tbody>
                         @forelse($origins as $origin)
@@ -143,8 +143,8 @@
                             <div class="col-lg-3 col-md-4 col-sm-4 col-xs-12">
                                 <label for="include_yellow">Umfang</label>
                                 <select id="include_yellow" name="include_yellow" class="form-control show-tick">
-                                    <option value="0">nur Grün</option>
-                                    <option value="1">Grün + Gelb</option>
+                                    <option value="0">nur aktiv</option>
+                                    <option value="1">aktiv + gelegentlich aktiv</option>
                                 </select>
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-4 col-xs-12">

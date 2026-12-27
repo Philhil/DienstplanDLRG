@@ -368,7 +368,7 @@ class GenerateDemoClient extends Command
     }
 
     /**
-     * Beispielhelfer für Status (Grün/Gelb/Rot), Herkunft und Änderungshistorie.
+     * Beispielhelfer für Status, Herkunft und Änderungshistorie.
      * Zufälliges Passwort, ein Login ist mit diesen Benutzern nicht vorgesehen.
      */
     private function createHelpers(Client $client, User $admin, array $qualifications)
@@ -395,7 +395,7 @@ class GenerateDemoClient extends Command
                 'history' => [[120, $green, $yellow, 'Umzug geplant'], [14, $yellow, $red, 'Umzug']]],
             ['name' => 'Becker', 'first_name' => 'Paul', 'status' => $red, 'origin' => [$external, 'OG Nachbarort'], 'qualifications' => [],
                 'history' => [[45, $green, $red, 'Austritt']]],
-            //noch nicht freigegeben, zählt daher trotz Grün nicht
+            //noch nicht freigegeben, zählt daher trotz Status "aktiv" nicht
             ['name' => 'Hoffmann', 'first_name' => 'Ben', 'status' => $green, 'qualifications' => [], 'approved' => false],
         ];
 
