@@ -1,0 +1,128 @@
+<?php
+
+namespace App;
+
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Recommends a status for the helpers of a client from what they took part in (#167).
+ * Only a recommendation: the status is never changed automatically.
+ */
+class HelperRecommendation
+{
+    /** From this number of participations in a season on somebody is "aktiv", below "gelegentlich aktiv". */
+    const ACTIVE_FROM = 3;
+
+    /** In the first months of a season also the last one counts, otherwise nobody would be active in January. */
+    const SEASON_START_MONTHS = 6;
+
+    /** A new status is not questioned right away, the admin had a reason for it. */
+    const QUIET_DAYS = 90;
+
+    private $client;
+    private $from;
+    private $previousFrom;
+    private $participations;
+
+    public function __construct(Client $client)
+    {
+        $this->client = $client;
+        $this->from = $client->Season()['from']->copy()->startOfDay();
+        $this->previousFrom = $this->from->copy()->subYear();
+    }
+
+    /**
+     * What counts as participation, every query delivers user_id, id and date.
+     * The incidents (#154) will be added here, they are the most important sign of an active helper.
+     */
+    private function sources()
+    {
+        $sources = ['service' => DB::table('positions')->join('services', 'services.id', '=', 'positions.service_id')
+            ->where('services.client_id', $this->client->id)->whereNotNull('positions.user_id')
+            ->select('positions.user_id', 'services.id', 'services.date')];
+
+        if ($this->client->module_training) {
+            $sources['training'] = DB::table('training_users')->join('trainings', 'trainings.id', '=', 'training_users.training_id')
+                ->where('trainings.client_id', $this->client->id)
+                ->select('training_users.user_id', 'trainings.id', 'trainings.date');
+        }
+
+        return $sources;
+    }
+
+    /** [user_id => [season => [type => number]]] of the current and the previous season, only the past. */
+    private function participations()
+    {
+        if ($this->participations === null) {
+            $this->participations = [];
+            foreach ($this->sources() as $type => $query) {
+                //two positions in the same service count once
+                $rows = $query->where('date', '>=', $this->previousFrom)->where('date', '<', Carbon::now())->distinct()->get();
+                foreach ($rows as $row) {
+                    $season = $row->date >= $this->from->toDateTimeString() ? 'current' : 'previous';
+                    $this->participations[$row->user_id][$season][$type] = ($this->participations[$row->user_id][$season][$type] ?? 0) + 1;
+                }
+            }
+        }
+
+        return $this->participations;
+    }
+
+    /** Without data of the previous season nobody can be missing for more than a season. */
+    private function hasPreviousSeason()
+    {
+        return collect($this->participations())->contains(fn ($seasons) => isset($seasons['previous']));
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection  $memberships  Client_user of this client
+     * @return \Illuminate\Support\Collection  [user_id => object with status and reason], only where the status should change
+     */
+    public function for($memberships)
+    {
+        $participations = $this->participations();
+        $hasPreviousSeason = $this->hasPreviousSeason();
+        $isSeasonStart = Carbon::now() < $this->from->copy()->addMonths(self::SEASON_START_MONTHS);
+        $recentlyChanged = ActivityLog::ofClient($this->client->id)->where('action', ActivityLog::HELPER_STATUS)
+            ->where('created_at', '>=', Carbon::now()->subDays(self::QUIET_DAYS))->pluck('subject_id')->flip();
+
+        return $memberships->mapWithKeys(function ($membership) use ($participations, $hasPreviousSeason, $isSeasonStart, $recentlyChanged) {
+            //new members have not had a whole season yet
+            if ($recentlyChanged->has($membership->user_id) || !$membership->created_at || $membership->created_at >= $this->from) {
+                return [];
+            }
+
+            $current = $participations[$membership->user_id]['current'] ?? [];
+            $previous = $participations[$membership->user_id]['previous'] ?? [];
+            $usePrevious = $isSeasonStart && array_sum($previous) > array_sum($current);
+            $counts = $usePrevious ? $previous : $current;
+            $count = array_sum($counts);
+
+            if ($count >= self::ACTIVE_FROM) {
+                $status = Client_user::STATUS_GREEN;
+            } elseif ($count > 0) {
+                $status = Client_user::STATUS_YELLOW;
+            } elseif (!$previous && $hasPreviousSeason && $membership->created_at < $this->previousFrom) {
+                $status = Client_user::STATUS_RED;
+            } else {
+                return []; //was there in the last season, too early to say
+            }
+
+            return $status === $membership->activityStatus ? [] : [$membership->user_id => (object) [
+                'status' => $status,
+                'reason' => $count > 0
+                    ? $this->countText($counts) . ($usePrevious ? ' in der letzten Saison' : ' in dieser Saison')
+                    : 'Keine Teilnahme seit ' . $this->previousFrom->format('d.m.Y'),
+            ]];
+        });
+    }
+
+    private function countText(array $counts)
+    {
+        $labels = ['service' => ['Dienst', 'Dienste'], 'training' => ['Fortbildung', 'Fortbildungen']];
+
+        return collect($labels)->filter(fn ($label, $type) => !empty($counts[$type]))
+            ->map(fn ($label, $type) => $counts[$type] . ' ' . $label[$counts[$type] == 1 ? 0 : 1])->implode(' und ');
+    }
+}

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\ActivityLog;
 use App\Client_user;
+use App\HelperRecommendation;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class HelperController extends Controller
 {
@@ -38,6 +40,7 @@ class HelperController extends Controller
 
         $helpers = $this->helperQuery($filter)->get()->map(function ($user) use ($client) {
             return (object) [
+                'user' => $user,
                 'membership' => $user->clientUserOf($client->id),
                 'qualification_ids' => $user->qualifications->pluck('id')->all(),
             ];
@@ -82,11 +85,21 @@ class HelperController extends Controller
             ];
         })->sortBy('name');
 
+        $recommendations = (new HelperRecommendation($client))->for($helpers->pluck('membership'));
+        $open = $helpers->filter(function ($helper) use ($recommendations) {
+            return $recommendations->has($helper->membership->user_id) || $this->lacksOrigin($helper->membership);
+        });
+        //only admins of the client see and set the tags of its users
+        $showTags = Auth::user()->isAdmin();
+        if ($showTags) {
+            $open->pluck('membership')->each->load('tags');
+        }
+
         $last_export = ActivityLog::ofClient($client->id)->where('action', ActivityLog::HELPER_EXPORT)
             ->with('actor')->newestFirst()->first();
 
         return view('helper.index', compact('client', 'filter', 'origin_names', 'status_counts',
-            'origin_type_counts', 'qualifications', 'origins', 'last_export'));
+            'origin_type_counts', 'qualifications', 'origins', 'last_export', 'recommendations', 'open', 'showTags'));
     }
 
     /**
@@ -154,28 +167,102 @@ class HelperController extends Controller
         $this->abortIfNoAdmin();
 
         $data = $request->validate([
-            'user_ids' => ['required', 'array'],
-            'user_ids.*' => ['integer', 'distinct'],
             'activityStatus' => ['required', Rule::in(array_keys(Client_user::STATUS_LABELS))],
             'reason' => ['required', 'string', 'max:191'],
-        ], $this->messages());
+        ] + $this->selectionRules(), $this->messages());
 
         $changed = DB::transaction(function () use ($data) {
-            $memberships = Client_user::where('client_id', Auth::user()->currentclient_id)
-                ->whereIn('user_id', $data['user_ids'])->with('user')->lockForUpdate()->get();
-
-            //Alle Personen müssen zur aktuellen Gliederung gehören
-            if ($memberships->pluck('user_id')->unique()->count() !== count($data['user_ids'])) {
-                abort(402, "Nope.");
-            }
-
-            return $memberships->filter(function ($membership) use ($data) {
+            return $this->lockMemberships($data['user_ids'])->filter(function ($membership) use ($data) {
                 return $membership->changeStatus($data['activityStatus'], $data['reason'], Auth::user());
             })->count();
         });
 
         Session::flash('successmessage', 'Status bei ' . $changed . ' Person(en) geändert');
         return redirect(route('user.index'));
+    }
+
+    /**
+     * Übernimmt für die ausgewählten Personen den empfohlenen Status.
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function applyRecommendations(Request $request)
+    {
+        $this->abortIfNoAdmin();
+
+        $data = $request->validate($this->selectionRules() + [
+            'recommended' => ['nullable', 'array'],
+            'reason' => ['nullable', 'string', 'max:100'],
+        ], $this->messages());
+
+        $changed = DB::transaction(function () use ($data) {
+            $memberships = $this->lockMemberships($data['user_ids']);
+            $recommendations = (new HelperRecommendation(Auth::user()->currentclient()))->for($memberships);
+
+            return $memberships->filter(function ($membership) use ($data, $recommendations) {
+                //nur was auf der Seite stand, die Empfehlung kann sich inzwischen geändert haben
+                $recommendation = $recommendations->get($membership->user_id);
+                if (!$recommendation || $recommendation->status !== ($data['recommended'][$membership->user_id] ?? null)) {
+                    return false;
+                }
+
+                $reason = ($data['reason'] ?? null) ? $data['reason'] . ' (' . $recommendation->reason . ')' : $recommendation->reason;
+                return $membership->changeStatus($recommendation->status, $reason, Auth::user());
+            })->count();
+        });
+
+        Session::flash('successmessage', 'Empfehlung bei ' . $changed . ' Person(en) übernommen');
+        return $this->redirectToOverview($request);
+    }
+
+    /**
+     * Setzt die Herkunft für die ausgewählten Personen.
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function updateOrigin(Request $request)
+    {
+        $this->abortIfNoAdmin();
+
+        $data = $request->validate($this->selectionRules() + $this->originRules(), $this->messages());
+
+        $changed = DB::transaction(function () use ($data) {
+            return $this->lockMemberships($data['user_ids'])->filter(function ($membership) use ($data) {
+                //eine vorhandene Herkunft wird hier nicht überschrieben
+                return $membership->helperOriginType === null && $membership->changeOrigin($data['helperOriginType'],
+                    $data['helperOriginName'], $data['helperOriginContact'] ?? null, null, Auth::user());
+            })->count();
+        });
+
+        Session::flash('successmessage', 'Herkunft bei ' . $changed . ' Person(en) gespeichert');
+        return $this->redirectToOverview($request);
+    }
+
+    /**
+     * Ergänzt Tags bei den ausgewählten Personen, vorhandene bleiben.
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function addTags(Request $request)
+    {
+        if (!Auth::user()->isAdmin()) {
+            abort(402, "Nope.");
+        }
+
+        $data = $request->validate($this->selectionRules(), $this->messages());
+        $tags = $this->requestedTags($request);
+        if (!$tags) {
+            throw ValidationException::withMessages(['tags' => 'Bitte mindestens einen Tag auswählen.']);
+        }
+
+        DB::transaction(function () use ($data, $tags) {
+            foreach ($this->lockMemberships($data['user_ids']) as $membership) {
+                $membership->tags()->syncWithoutDetaching($tags);
+            }
+        });
+
+        Session::flash('successmessage', 'Tags bei ' . count($data['user_ids']) . ' Person(en) ergänzt');
+        return $this->redirectToOverview($request);
     }
 
     /**
@@ -201,11 +288,7 @@ class HelperController extends Controller
                     Rule::requiredIf($request->input('activityStatus') !== $membership->activityStatus),
                     'nullable', 'string', 'max:191',
                 ],
-                'helperOriginType' => ['required', Rule::in(array_keys(Client_user::ORIGIN_LABELS))],
-                //Anführungszeichen und spitze Klammern zerstören den Spaltenfilter der Benutzerliste
-                'helperOriginName' => ['required', 'string', 'max:191', 'not_regex:/["<>]/'],
-                'helperOriginContact' => ['nullable', 'string', 'max:191'],
-            ], $this->messages());
+            ] + $this->originRules(), $this->messages());
 
             $membership->changeStatus($data['activityStatus'], $data['reason'] ?? null, Auth::user());
             $membership->changeOrigin($data['helperOriginType'], $data['helperOriginName'],
@@ -221,6 +304,52 @@ class HelperController extends Controller
         if (!Auth::user()->isAdmin() && !Auth::user()->isSuperAdmin()) {
             abort(402, "Nope.");
         }
+    }
+
+    private function selectionRules()
+    {
+        return [
+            'user_ids' => ['required', 'array'],
+            'user_ids.*' => ['integer', 'distinct'],
+        ];
+    }
+
+    private function originRules()
+    {
+        return [
+            'helperOriginType' => ['required', Rule::in(array_keys(Client_user::ORIGIN_LABELS))],
+            //Anführungszeichen und spitze Klammern zerstören den Spaltenfilter der Benutzerliste
+            'helperOriginName' => ['required', 'string', 'max:191', 'not_regex:/["<>]/'],
+            'helperOriginContact' => ['nullable', 'string', 'max:191'],
+        ];
+    }
+
+    /**
+     * Mitgliedschaften der Personen, alle müssen zur aktuellen Gliederung gehören. Innerhalb einer Transaktion aufrufen.
+     */
+    private function lockMemberships(array $userIds)
+    {
+        $memberships = Client_user::where('client_id', Auth::user()->currentclient_id)
+            ->whereIn('user_id', $userIds)->with('user')->lockForUpdate()->get();
+
+        if ($memberships->pluck('user_id')->unique()->count() !== count($userIds)) {
+            abort(402, "Nope.");
+        }
+
+        return $memberships;
+    }
+
+    /**
+     * Wer nicht aktiv ist, wird nicht mehr ausgewertet und braucht deshalb keine Herkunft.
+     */
+    private function lacksOrigin(Client_user $membership)
+    {
+        return $membership->helperOriginType === null && $membership->isAvailable();
+    }
+
+    private function redirectToOverview(Request $request)
+    {
+        return redirect(route('helper.index', array_filter($request->only('origin_type', 'origin'), 'is_string')) . '#helper-open');
     }
 
     private function originTypeFilters()

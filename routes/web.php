@@ -53,6 +53,9 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::get('helper', 'HelperController@index')->name('helper.index');
     Route::post('helper/export', 'HelperController@export')->name('helper.export');
     Route::post('helper/status', 'HelperController@updateStatus')->name('helper.status');
+    Route::post('helper/recommendations', 'HelperController@applyRecommendations')->name('helper.recommendations');
+    Route::post('helper/origin', 'HelperController@updateOrigin')->name('helper.origin');
+    Route::post('helper/tags', 'HelperController@addTags')->name('helper.tags');
     Route::put('helper/{userid}', 'HelperController@update')->name('helper.update');
 
     Route::get('activitylog', 'ActivityLogController@index')->name('activitylog.index');

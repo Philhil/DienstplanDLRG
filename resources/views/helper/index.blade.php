@@ -72,6 +72,8 @@
         </div>
     </div>
 
+    @include('helper._open')
+
     <div class="row clearfix">
         <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12">
             <div class="card">
@@ -172,4 +174,23 @@
             </div>
         </div>
     </div>
+@endsection
+
+@section('post_body')
+    <script>
+        $(function () {
+            function update() {
+                var boxes = $('.helper-select');
+                $('.helper-action').prop('disabled', boxes.filter(':checked').length === 0);
+                $('#helper-all').prop('checked', boxes.length > 0 && boxes.not(':checked').length === 0);
+            }
+
+            $('#helper-all').on('change', function () {
+                $('.helper-select').prop('checked', this.checked);
+                update();
+            });
+            $('.helper-select').on('change', update);
+            update();
+        });
+    </script>
 @endsection
