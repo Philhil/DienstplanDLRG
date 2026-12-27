@@ -95,7 +95,7 @@
                 </p>
 
                 @if($past->isEmpty())
-                    <p>{{$filterTags ? 'Keine Einträge in diesem Zeitraum ' . (count($filterTags) > 1 ? 'mit allen gewählten Tags.' : 'mit diesem Tag.') : 'Keine Einträge in diesem Zeitraum.'}}</p>
+                    <p>Keine Einträge in diesem Zeitraum.</p>
                 @else
                     @include('myactivities._table', ['entries' => $past])
                     {{ $past->links() }}

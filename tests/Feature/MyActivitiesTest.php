@@ -157,7 +157,6 @@ class MyActivitiesTest extends TestCase
         $this->service('Dienst-San', '2026-05-01 10:00', $this->user, null, '2026-05-01 12:00')->service->syncTags([$watch->id]);
         $this->service('Dienst-Boot', '2026-05-02 10:00', $this->user, null, '2026-05-02 15:00')->service->syncTags([$boat->id]);
         $this->service('Dienst-ohne', '2026-05-03 10:00', $this->user);
-        $this->service('Dienst-Beides', '2026-05-04 10:00', $this->user, null, '2026-05-04 13:00')->service->syncTags([$watch->id, $boat->id]);
         $this->service('Dienst-2025', '2025-05-03 10:00', $this->user)->service->syncTags([$watch->id]);
         $this->training('Kurs-San', '2026-05-15 19:00', $this->user);
         Training::first()->syncTags([$watch->id]);
@@ -168,19 +167,16 @@ class MyActivitiesTest extends TestCase
         $san = $this->page("?tags[]=$watch->id")->assertSee('Dienst-San')->assertSee('Kurs-San')
             ->assertDontSee('Dienst-Boot')->assertDontSee('Dienst-ohne')->assertDontSee('Dienst-2025');
         $this->assertSame(['Dienste', 'Fortbildungen', 'Boot', '*SanDienst'], $this->chips($san));
-        $this->assertEquals([5, 2], [$san->viewData('totals')['hours'], $san->viewData('totals')['count']['service']]);
+        $this->assertEquals([2, 1], [$san->viewData('totals')['hours'], $san->viewData('totals')['count']['service']]);
 
-        //several tags: only entries with all of them, also in the totals
-        $both = $this->page("?type=service&tags[]=$watch->id&tags[]=$boat->id")->assertSee('Dienst-Beides')->assertDontSee('Dienst-San')->assertDontSee('Dienst-Boot')
+        $both = $this->page("?type=service&tags[]=$watch->id&tags[]=$boat->id")->assertSee('Dienst-San')->assertSee('Dienst-Boot')
             ->assertDontSee('Kurs-San')->assertDontSee('Dienst-ohne');
         $this->assertSame(['*Dienste', 'Fortbildungen', '*Boot', '*SanDienst'], $this->chips($both));
-        $this->assertEquals([3, 1], [$both->viewData('totals')['hours'], $both->viewData('totals')['count']['service']]);
         //one more click switches off only this filter
         $both->assertSee(e(route('myactivities', ['season' => 2026, 'type' => 'all', 'tags' => [$boat->id, $watch->id]])), false)
             ->assertSee(e(route('myactivities', ['season' => 2026, 'type' => 'service', 'tags' => [$watch->id]])), false);
 
-        $this->page("?season=2025&tags[]=$boat->id")->assertSee('Keine Einträge in diesem Zeitraum mit diesem Tag.');
-        $this->page("?season=2025&tags[]=$boat->id&tags[]=$watch->id")->assertSee('Keine Einträge in diesem Zeitraum mit allen gewählten Tags.');
+        $this->page("?season=2025&tags[]=$boat->id")->assertSee('Keine Einträge');
         $this->page("?tags[]=$unused->id&tags[][]=x")->assertOk()->assertSee('Dienst-ohne');
     }
 

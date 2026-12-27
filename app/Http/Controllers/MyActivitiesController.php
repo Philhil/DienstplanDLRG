@@ -46,8 +46,7 @@ class MyActivitiesController extends Controller
             $entries = $entries->where('type', $type);
         }
         if ($filterTags) {
-            //only entries with all of the tags
-            $entries = $entries->filter(fn ($entry) => !array_diff($filterTags, $entry['tags']->pluck('id')->all()));
+            $entries = $entries->filter(fn ($entry) => $entry['tags']->whereIn('id', $filterTags)->isNotEmpty());
         }
 
         //the season only filters the past: planned services may already belong to the next season
