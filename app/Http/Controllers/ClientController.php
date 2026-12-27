@@ -6,6 +6,7 @@ use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Events\UserRegistered;
+use App\Tag;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -308,6 +309,7 @@ class ClientController extends Controller
                 ActivityLog::record(ActivityLog::MEMBER_WITHDRAWN, $id, Auth::user());
             }
         });
+        Tag::removeOrphans();
         return redirect()->back();
     }
 
@@ -335,6 +337,7 @@ class ClientController extends Controller
                     ActivityLog::record(ActivityLog::MEMBER_REMOVED, $client_id, $user);
                 }
             });
+            Tag::removeOrphans();
         }
 
         return redirect()->back();

@@ -147,6 +147,14 @@ class RouteCredentialsTest extends TestCase
         $this->followingRedirects()->get('/qualification/1/edit')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/qualification/create')->assertStatus(200)->assertViewIs('auth.login');
 
+        //tag (resource)
+        $this->followingRedirects()->get('/tag')->assertStatus(200)->assertViewIs('auth.login');
+        $this->post('/tag', $session)->assertRedirect('/login');
+        $this->put('/tag/1', $session)->assertRedirect('/login');
+        $this->delete('/tag/1', $session)->assertRedirect('/login');
+        $this->followingRedirects()->get('/tag/1/edit')->assertStatus(200)->assertViewIs('auth.login');
+        $this->followingRedirects()->get('/tag/create')->assertStatus(200)->assertViewIs('auth.login');
+
         //user (resource)
         $this->followingRedirects()->get('/user')->assertStatus(200)->assertViewIs('auth.login');
         $this->post('/user', $session)->assertRedirect('/login');

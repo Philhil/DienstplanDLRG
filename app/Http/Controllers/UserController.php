@@ -27,11 +27,15 @@ class UserController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
         if(!Auth::user()->isAdmin() && !Auth::user()->isSuperAdmin()) {
             abort(402, "Nope.");
         }
+
+        //only admins see the tags of other users, everybody the own ones in the profile
+        $showTags = Auth::user()->isAdmin() && Route::current()->getPrefix() != '/superadmin';
+        $filterTags = $showTags ? $this->filterTags($request) : [];
 
         if (Auth::user()->isSuperAdmin() && Route::current()->getPrefix() == '/superadmin')
         {
@@ -39,7 +43,12 @@ class UserController extends Controller
         }
         else
         {
-            $users = Client::findorfail(Auth::user()->currentclient_id)->user_all()->with('clients', 'client_user', 'qualifications')->get();
+            $users = Client::findorfail(Auth::user()->currentclient_id)->user_all()->with('clients', $showTags ? 'client_user.tags' : 'client_user', 'qualifications')
+                ->when($filterTags, function ($query) use ($filterTags) {
+                    $query->whereHas('client_user', function ($query) use ($filterTags) {
+                        $query->where('client_user.client_id', Auth::user()->currentclient_id)->withTags($filterTags);
+                    });
+                })->get();
         }
 
         $qualifications = Auth::user()->currentclient()->Qualifications()->get();
@@ -47,7 +56,7 @@ class UserController extends Controller
         //Status + Herkunft gelten je Gliederung und sind daher in der Superadmin Ansicht nicht eindeutig
         $showHelperStatus = !(Auth::user()->isSuperAdmin() && Route::current()->getPrefix() == '/superadmin');
 
-        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus'));
+        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus', 'showTags', 'filterTags'));
 
     }
 
@@ -133,7 +142,11 @@ class UserController extends Controller
             $debug[$year] = [$from, $to, [$qualfication_credits[$year] ]];
         }
 
-        return view('user.profile', compact('qualfication_credits', 'all_qualfications_where_trainings_exsist_and_user_has', 'years'))->with('user', $user);
+        //the own tags without the internal ones, these are only for admins
+        $ownTags = Auth::id() == $user->id
+            ? $user->client_user()->where('client_id', Auth::user()->currentclient_id)->withVisibleTags()->first()?->tags : null;
+
+        return view('user.profile', compact('ownTags', 'qualfication_credits', 'all_qualfications_where_trainings_exsist_and_user_has', 'years'))->with('user', $user);
     }
 
     /**
@@ -153,6 +166,7 @@ class UserController extends Controller
         }
 
         $user = User::findorFail($id);
+        $membership = $this->taggableMembership($user);
         $qualifications_assigned = $user->qualifications()->get();
         $qualifications_notassigned = $user->qualificationsNotAssignedToUser()->get();
 
@@ -162,7 +176,7 @@ class UserController extends Controller
             ->with('actor')->newestFirst()->get();
         $origin_names = Client_user::originNames(Auth::user()->currentclient_id);
 
-        return view('user.edit', compact('user', 'qualifications_assigned', 'qualifications_notassigned',
+        return view('user.edit', compact('user', 'membership', 'qualifications_assigned', 'qualifications_notassigned',
             'client_user', 'activity_logs', 'origin_names'));
     }
 
@@ -189,6 +203,12 @@ class UserController extends Controller
             ['email.*' => 'Diese E-Mail-Adresse kann nicht verwendet werden.']
         );
 
+        $membership = $this->taggableMembership($user);
+        $tags = $this->requestedTags($request);
+        if ($tags !== null && !$membership) {
+            abort(402, "Nope.");
+        }
+
         $isSelf = Auth::user()->id == $user->id;
         //the client is changed by setcurrentclient, which checks the approval; the password only by the reset mail
         $protected = ['id', '_token', 'ical_token', 'currentclient_id', 'password', 'remember_token'];
@@ -200,8 +220,11 @@ class UserController extends Controller
         $old = $this->loggedFields($user);
         $user->fill($request->except($protected));
 
-        DB::transaction(function () use ($user, $isSelf, $wasApproved, $old) {
+        DB::transaction(function () use ($user, $isSelf, $wasApproved, $old, $membership, $tags) {
             $user->save();
+            if ($membership) {
+                $membership->syncTags($tags);
+            }
 
             //only changes by others are logged
             $changes = $isSelf ? [] : ActivityLog::diff($old, $this->loggedFields($user));
@@ -246,6 +269,12 @@ class UserController extends Controller
             }
         }
         return $clientIds->first();
+    }
+
+    /** Tags of a user belong to the membership in the current client, only its admins set them. */
+    private function taggableMembership(User $user)
+    {
+        return Auth::user()->isAdmin() ? $user->client_user()->where('client_id', Auth::user()->currentclient_id)->first() : null;
     }
 
     /**

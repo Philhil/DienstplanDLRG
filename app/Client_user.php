@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Client_user extends Model
 {
+    use HasTags;
+
     //Farben der Ampel, angezeigt werden die Begriffe aus STATUS_LABELS
     const STATUS_GREEN = 'green';
     const STATUS_YELLOW = 'yellow';

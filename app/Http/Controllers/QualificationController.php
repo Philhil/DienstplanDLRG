@@ -31,10 +31,14 @@ class QualificationController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $qualifications = \App\Qualification::where('client_id', '=', Auth::user()->currentclient_id)->orderBy('name')->get();
-        return view('qualification.index')->with('qualifications', $qualifications);
+        $filterTags = $this->filterTags($request);
+        $sortByTag = $request->query('sort') == 'tag';
+        $qualifications = \App\Qualification::where('client_id', '=', Auth::user()->currentclient_id)
+            ->withVisibleTags()->withTags($filterTags)->when($sortByTag, function ($query) { $query->orderByTag(); })
+            ->orderBy('name')->get();
+        return view('qualification.index', compact('qualifications', 'filterTags'));
     }
 
     /**
@@ -57,6 +61,8 @@ class QualificationController extends Controller
      */
     public function store(StoreQualification $request)
     {
+        $tags = $this->requestedTags($request);
+
         if($request->has('id') &&  $request->get('id')) {
             $quali = Qualification::findOrFail($request->get('id'));
 
@@ -73,6 +79,7 @@ class QualificationController extends Controller
             $quali['client_id'] = Auth::user()->currentclient_id;
             $quali->save();
         }
+        $quali->syncTags($tags);
 
         return redirect(action('QualificationController@index'));
     }

@@ -16,10 +16,14 @@ class NewsController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $newss = News::where('client_id', '=', Auth::user()->currentclient_id)->orderBy('created_at', 'DESC')->with('user', 'qualifications')->paginate(15);
-        return view('news.index', compact('newss'));
+        $filterTags = $this->filterTags($request);
+        $sortByTag = $request->query('sort') == 'tag';
+        $newss = News::where('client_id', '=', Auth::user()->currentclient_id)
+            ->withVisibleTags()->withTags($filterTags)->when($sortByTag, function ($query) { $query->orderByTag(); })
+            ->orderBy('created_at', 'DESC')->with('user', 'qualifications')->paginate(15)->withQueryString();
+        return view('news.index', compact('newss', 'filterTags'));
     }
 
     /**
@@ -50,14 +54,16 @@ class NewsController extends Controller
             abort(402, "Nope.");
         }
 
+        $tags = $this->requestedTags($request);
         $qualification_ids = $this->ownQualificationIds($request);
 
         $news = new News($request->all());
         $news['user_id'] = Auth::user()->id;
         $news['client_id'] = Auth::user()->currentclient_id;
-        DB::transaction(function () use ($news, $qualification_ids) {
+        DB::transaction(function () use ($news, $qualification_ids, $tags) {
             $news->save();
             $news->qualifications()->sync($qualification_ids);
+            $news->syncTags($tags);
         });
 
         event(new OnCreateNews($news));
@@ -108,9 +114,11 @@ class NewsController extends Controller
 
         $news = News::findOrFail($id);
         $this->ensureCurrentClient($news->client_id);
+        $tags = $this->requestedTags($request);
         $news->title = $request->get('title');
         $news->content = $request->get('content');
         $news->save();
+        $news->syncTags($tags);
 
         return redirect(action('NewsController@index'));
     }

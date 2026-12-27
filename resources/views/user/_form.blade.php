@@ -64,6 +64,14 @@
 @endif
 
 
+{{-- only passed to admins of the current client --}}
+@if(!empty($membership))
+    <div class="col-sm-10">
+        @include('tag._field', ['object' => $membership])
+        <p class="help-block">Normale Tags sieht der Benutzer in seinem Profil, interne sehen nur Admins.</p>
+    </div>
+@endif
+
 <div class="col-sm-10">
     <div class="form-line">
         {{ html()->submit('Speichern')->class('form-control btn btn-success waves-effect') }}

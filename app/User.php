@@ -24,6 +24,11 @@ class User extends Authenticatable
                 $user->ical_token = Str::uuid();
             }
         });
+
+        //the database also deletes the memberships and the services finalized by the user
+        static::deleted(function () {
+            Tag::removeOrphans();
+        });
     }
 
     /** The database ignores invisible characters and accents, so only plain characters are allowed in an address. */

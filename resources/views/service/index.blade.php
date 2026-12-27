@@ -4,8 +4,9 @@
 @endsection
 
 @section('content')
+    @include('tag._filter', ['remember' => 'alle Dienste anzeigen'])
     @if(count($services) == 0)
-        Aktuell keine Dienste
+        {{empty($filterTags) ? 'Aktuell keine Dienste' : 'Aktuell keine Dienste mit diesen Tags'}}
     @endif
     @foreach($services as $service)
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
@@ -23,6 +24,7 @@
                         {{$service->date->isoFormat('ddd  DD.MM.YY H:mm')}} Uhr @if(!empty($service->dateEnd)) - {{$service->dateEnd->isoFormat('DD.MM.YY H:mm')}} Uhr @endif
                         <small>{{$service->comment}}</small>
                         @if(!empty($service->location)) <small>{{$service->location}}</small> @endif
+                        @include('tag._labels', ['tags' => $service->tags])
                     </h2>
 
                     <ul class="header-dropdown m-r--5">

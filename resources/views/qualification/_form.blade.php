@@ -62,6 +62,12 @@
                     </div>
 
                     <div class="row clearfix">
+                        <div class="col-sm-4">
+                            @include('tag._field', ['object' => $qualification])
+                        </div>
+                    </div>
+
+                    <div class="row clearfix">
                         <div class="col-sm-1">
                             <div class="form-group">
                                 <div class="form-line">

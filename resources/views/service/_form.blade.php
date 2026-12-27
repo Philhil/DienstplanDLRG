@@ -64,6 +64,12 @@
             </div>
         </div>
     </div>
+
+    <div class="row clearfix">
+        <div class="col-sm-10">
+            @include('tag._field', ['object' => $service])
+        </div>
+    </div>
 </div>
 
 <div class="col-lg-8 col-md-12 col-sm-12 col-xs-12">

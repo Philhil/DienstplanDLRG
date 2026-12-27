@@ -4,6 +4,7 @@
 @endsection
 
 @section('content')
+    @include('tag._filter', ['defaultSort' => 'nach Datum'])
 
     @foreach($newss as $news)
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
@@ -11,6 +12,7 @@
                 <div class="header bg-blue-grey">
                     <h2>
                         {{$news->title}} <small>{{$news->created_at->isoFormat('ddd  DD.MM.YY H:mm')}} @if(isset($news->user))von {{$news->user->first_name}} {{$news->user->name}} @endif @if($news->qualifications->isNotEmpty())<span class="label bg-orange">an: {{$news->qualifications->implode('name', ', ')}}</span> @endif</small>
+                        @include('tag._labels', ['tags' => $news->tags])
                     </h2>
                     @if(\Illuminate\Support\Facades\Auth::user()->isAdmin())
                         <ul class="header-dropdown m-r--5">

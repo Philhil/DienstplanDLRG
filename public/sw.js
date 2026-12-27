@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `dienstplan-${CACHE_VERSION}`;
 
 const PRECACHE_ASSETS = [
@@ -13,7 +13,10 @@ const PRECACHE_ASSETS = [
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
+        caches.open(CACHE_NAME).then((cache) => cache.addAll(
+            //past the HTTP cache of the browser, otherwise an old file could get into the new cache
+            PRECACHE_ASSETS.map((url) => new Request(url, { cache: 'reload' }))
+        ))
     );
     self.skipWaiting();
 });

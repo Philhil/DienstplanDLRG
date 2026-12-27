@@ -46,6 +46,12 @@
         </div>
     </div>
     <!-- #END# TinyMCE -->
+
+    <div class="row clearfix">
+        <div class="col-sm-10">
+            @include('tag._field', ['object' => $news])
+        </div>
+    </div>
 </div>
 
 <div class="row clearfix">

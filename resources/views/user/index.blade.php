@@ -40,6 +40,9 @@
                         <i class="material-icons">traffic</i> Status setzen (<strong id="status-count">0</strong>)
                     </button>
                 @endif
+                @if($showTags)
+                    <div class="m-t-15">@include('tag._filter')</div>
+                @endif
                 <table data-toggle="table" class="table table-striped table-hover" data-show-toggle="true"
                        data-show-columns="true"
                        data-search="true" data-search-highlight="true" data-show-search-clear-button="true"
@@ -63,6 +66,10 @@
                             <th data-field="origin" data-sortable="true" data-filter-control="select" data-filter-strict-search="true" data-visible="false">Herkunft</th>
                             <th data-field="origin_type" data-sortable="true" data-filter-control="select" data-filter-strict-search="true">Typ</th>
                         @endif
+                        @if($showTags)
+                            {{-- not searchable: the highlighting of the plugin puts the text of a label into the page unescaped --}}
+                            <th data-sortable="true" data-sorter="tagSorter" data-searchable="false" data-switchable="false" data-field="tags">Tags</th>
+                        @endif
                         @foreach($qualifications as $qualification)
                             <th data-field="quali_{{$qualification->short}}" data-filter-control="select" data-visible="false">{{$qualification->short}}</th>
                         @endforeach
@@ -85,6 +92,9 @@
                             @if($showHelperStatus)
                                 <td>{{$membership->helperOriginName ?? \App\Client_user::ORIGIN_UNKNOWN_LABEL}}</td>
                                 <td>{{$membership->originTypeLabel()}}</td>
+                            @endif
+                            @if($showTags)
+                                <td>@include('tag._labels', ['tags' => $user->client_user->firstWhere('client_id', $authuser->currentclient_id)->tags])</td>
                             @endif
                             @foreach($qualifications as $qualification)
                                 <td>
@@ -192,6 +202,11 @@
     <script src="/plugins/bootstrap-table/extensions/export/bootstrap-table-export.js"></script>
 
     <script>
+        //sort by the text, not by the colour in the HTML of the labels
+        function tagSorter(a, b) {
+            return $('<div>').html(a).text().trim().localeCompare($('<div>').html(b).text().trim(), 'de');
+        }
+
         $( document ).ready(function() {
             var $table = $('.table').bootstrapTable({});
 

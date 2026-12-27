@@ -5,6 +5,7 @@
 
 @section('content')
 <h1>Dienst Historie</h1>
+@include('tag._filter')
 {{-- Pagination --}}
 <div class="d-felx justify-content-center">
   {{ $services->links() }}
@@ -21,6 +22,7 @@
                         {{$service->date->isoFormat('ddd  DD.MM.YY H:mm')}} Uhr @if(!empty($service->dateEnd)) - {{$service->dateEnd->isoFormat('DD.MM.YY H:mm')}} Uhr @endif
                         <small>{{$service->comment}}</small>
                         @if(!empty($service->location)) <small>{{$service->location}}</small> @endif
+                        @include('tag._labels', ['tags' => $service->tags])
                     </h2>
 
                     <ul class="header-dropdown m-r--5">
