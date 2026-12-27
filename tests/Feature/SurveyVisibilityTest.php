@@ -30,7 +30,7 @@ class SurveyVisibilityTest extends TestCase
         [$this->qualified, $this->other] = [$this->makeMember($client), $this->makeMember($client)];
         $this->qualify($this->qualified, $this->qualification);
         $this->actingAs($this->makeMember($client, true))->post('/survey', ['title' => 'Sommer', 'content' => 'Wer kommt?', 'mandatory' => 1,
-            'dateStart' => '01 06 2030 00:00', 'dateEnd' => '10 06 2030 23:59', 'qualification_id' => $this->qualification->id])->assertRedirect('/survey');
+            'dateStart' => $this->formDate('2030-06-01 00:00'), 'dateEnd' => $this->formDate('2030-06-10 23:59'), 'qualification_id' => $this->qualification->id])->assertRedirect('/survey');
         $this->assertDatabaseHas('surveys', ['client_id' => $client->id, 'title' => 'Sommer', 'content' => 'Wer kommt?', 'mandatory' => 1, 'passwordConfirmationRequired' => 0,
             'dateStart' => '2030-06-01 00:00:00', 'dateEnd' => '2030-06-10 23:59:00', 'qualification_id' => $this->qualification->id]);
 

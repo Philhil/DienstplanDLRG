@@ -32,7 +32,7 @@ class ServiceFormTest extends TestCase
     private function form(array $rows, array $extra = [])
     {
         return $extra + [
-            'date' => '01 06 2035 10:00', 'comment' => 'Dienst', 'location' => 'Ort', 'hastoauthorize' => 1,
+            'date' => $this->formDate('2035-06-01 10:00'), 'comment' => 'Dienst', 'location' => 'Ort', 'hastoauthorize' => 1,
             'qualification' => array_map(fn ($row) => $row[0]->id, $rows),
             'user' => array_map(fn ($row) => $row[1] ? $row[1]->id : 'null', $rows),
             'position_comment' => array_column($rows, 2),

@@ -12,21 +12,24 @@ class CalendarTest extends TestCase
 {
     use RefreshDatabase, UsesClients, MakesServices;
 
-    private $form = ['date' => '01 06 2035 10:00', 'dateEnd' => '01 06 2035 12:00', 'title' => 'Sommerfest', 'verantwortlicher' => 'Vorstand', 'location' => 'Halle'];
+    private function form()
+    {
+        return ['date' => $this->formDate('2035-06-01 10:00'), 'dateEnd' => $this->formDate('2035-06-01 12:00'), 'title' => 'Sommerfest', 'verantwortlicher' => 'Vorstand', 'location' => 'Halle'];
+    }
 
     public function test_create_change_and_delete()
     {
         $client = $this->makeClient('A');
-        $this->actingAs($this->makeMember($client))->post('/calendar', $this->form)->assertStatus(402);
+        $this->actingAs($this->makeMember($client))->post('/calendar', $this->form())->assertStatus(402);
         $this->assertSame(0, Calendar::count());
 
-        $this->actingAs($this->makeMember($client, true))->post('/calendar', $this->form)->assertRedirect('/calendar');
-        $row = ['client_id' => $client->id, 'date' => '2035-06-01 10:00:00', 'dateEnd' => '2035-06-01 12:00:00'] + $this->form;
+        $this->actingAs($this->makeMember($client, true))->post('/calendar', $this->form())->assertRedirect('/calendar');
+        $row = ['client_id' => $client->id, 'date' => '2035-06-01 10:00:00', 'dateEnd' => '2035-06-01 12:00:00'] + $this->form();
         $this->assertDatabaseHas('calendars', $row);
 
         $url = '/calendar/' . Calendar::value('id');
         $this->get($url . '/edit')->assertOk()->assertSee('Sommerfest');
-        $this->put($url, ['title' => 'Winterfest', 'date' => '01 12 2035 10:00', 'dateEnd' => ''] + $this->form)->assertRedirect('/calendar');
+        $this->put($url, ['title' => 'Winterfest', 'date' => $this->formDate('2035-12-01 10:00'), 'dateEnd' => ''] + $this->form())->assertRedirect('/calendar');
         $this->assertDatabaseHas('calendars', ['title' => 'Winterfest', 'date' => '2035-12-01 10:00:00', 'dateEnd' => null] + $row);
 
         $this->delete($url)->assertRedirect('/calendar');
@@ -38,7 +41,7 @@ class CalendarTest extends TestCase
         $foreign = $this->make(Calendar::class, ['client_id' => $this->makeClient('B')->id, 'title' => 'Fremd', 'verantwortlicher' => '', 'date' => now()->addDay()]);
         $url = '/calendar/' . $foreign->id;
         $this->actingAs($this->makeMember($this->makeClient('A'), true))->get($url . '/edit')->assertStatus(402);
-        $this->put($url, $this->form)->assertStatus(402);
+        $this->put($url, $this->form())->assertStatus(402);
         $this->delete($url)->assertStatus(402);
         $this->get('/calendar')->assertOk()->assertDontSee('Fremd');
         $this->assertSame('Fremd', $foreign->fresh()->title);

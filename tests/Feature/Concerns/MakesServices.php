@@ -20,6 +20,14 @@ trait MakesServices
         return $model;
     }
 
+    /** A date as the forms send it, in the format that the request accepts. */
+    protected function formDate($date)
+    {
+        $format = \Illuminate\Support\Str::between((new \App\Http\Requests\StoreCalendarRequest())->rules()['date'], 'date_format:', '|');
+
+        return \Illuminate\Support\Carbon::parse($date)->format($format);
+    }
+
     protected function makeQualification(Client $client, $name, array $attributes = [])
     {
         return $this->make(Qualification::class, $attributes + ['client_id' => $client->id, 'name' => $name, 'short' => $name, 'isservicedefault' => false, 'defaultcount' => 0]);
