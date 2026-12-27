@@ -18,6 +18,12 @@ Route::get('/auth/success', [
     'uses' => 'Auth\RegisterController@success'
 ]);
 
+// Health check for container and monitoring: no session, fails if the database is not reachable
+Route::get('/up', function () {
+    DB::select('select 1');
+    return response('OK');
+})->withoutMiddleware('web');
+
 Route::view('/impressum', 'legal.impressum')->name("legal.impressum");
 Route::view('/datenschutz', 'legal.datenschutz');
 
