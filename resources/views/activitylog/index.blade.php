@@ -16,7 +16,7 @@
                     </h2>
                 </div>
                 <div class="body">
-                    <form action="{{ route('activity.index') }}" method="get">
+                    <form action="{{ route('activitylog.index') }}" method="get">
                         <div class="row clearfix">
                             <div class="col-lg-3 col-md-4 col-sm-4 col-xs-12">
                                 <label for="action">Änderung</label>
@@ -38,13 +38,13 @@
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-4 col-xs-12">
                                 <button type="submit" class="btn btn-primary waves-effect m-t-25"><i class="material-icons">filter_list</i> filtern</button>
-                                <a href="{{ route('activity.index') }}" class="btn btn-default waves-effect m-t-25">zurücksetzen</a>
+                                <a href="{{ route('activitylog.index') }}" class="btn btn-default waves-effect m-t-25">zurücksetzen</a>
                             </div>
                         </div>
                     </form>
 
                     <div class="table-responsive">
-                        @include('activity._table', ['showSubject' => true])
+                        @include('activitylog._table', ['showSubject' => true])
                     </div>
                     {{ $entries->links() }}
                 </div>

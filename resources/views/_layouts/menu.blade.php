@@ -35,6 +35,12 @@
                     <span>Dienste</span>
                 </a>
             </li>
+            <li class="{{active('myactivities')}}">
+                <a href="{{ route('myactivities') }}">
+                    <i class="material-icons">assignment_ind</i>
+                    <span>Meine Aktivitäten</span>
+                </a>
+            </li>
             @can('administration')
             <li class="{{active('service.history')}}">
                 <a href="{{ action('ServiceController@history') }}">
@@ -149,8 +155,8 @@
                             <span>Gliederung</span>
                         </a>
                     </li>
-                    <li class="{{active('activity.index')}}">
-                        <a href="{{ route('activity.index') }}">
+                    <li class="{{active('activitylog.index')}}">
+                        <a href="{{ route('activitylog.index') }}">
                             <i class="material-icons">history</i>
                             <span>Historie</span>
                         </a>

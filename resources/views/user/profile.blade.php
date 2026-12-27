@@ -14,6 +14,9 @@
                     <h2>
                         {{$user->first_name}} {{$user->name}}
                     </h2>
+                    @if(Auth::id() == $user->id)
+                        <a href="{{ route('myactivities') }}">Meine Aktivitäten ansehen</a>
+                    @endif
                 </div>
                 <div class="body">
                     <div class="row">

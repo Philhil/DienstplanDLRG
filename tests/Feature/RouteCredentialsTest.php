@@ -129,6 +129,9 @@ class RouteCredentialsTest extends TestCase
         $this->followingRedirects()->get('/sendServicePDF')->assertStatus(200)->assertViewIs('auth.login');
         $this->post('/sendServicePDF', $session)->assertRedirect('/login');
 
+        //own services
+        $this->followingRedirects()->get('/myactivities')->assertStatus(200)->assertViewIs('auth.login');
+
         //userguide
         $this->followingRedirects()->get('/userguide')->assertStatus(200)->assertViewIs('auth.login');
 
@@ -500,6 +503,11 @@ class RouteCredentialsTest extends TestCase
             ->assertStatus(200)->assertViewIs('email.serviceslist')
             ->assertSee('Stand')->assertSee('Uhr')->assertSee('Datum');
 
+        //GET|HEAD                               | myactivities
+        $this->actingAs($user)->get('/myactivities')
+            ->assertStatus(200)->assertViewIs('myactivities.index')
+            ->assertSee('Impressum')->assertSee('Datenschutz');
+
         //GET|HEAD                               | news
         $this->actingAs($user)->get('/news')
             ->assertStatus(200)->assertViewIs('news.index');
@@ -684,7 +692,7 @@ class RouteCredentialsTest extends TestCase
         $this->actingAs($user)->put('/helper/'.$user->id, ['_token' => $token])->assertStatus(402);//only as admin
 
         //GET|HEAD                               | activity
-        $this->actingAs($user)->get('/activity')->assertStatus(402);//only as admin
+        $this->actingAs($user)->get('/activitylog')->assertStatus(402);//only as admin
 
         //GET|HEAD                               | superadmin/user
         $this->actingAs($user)->get('/superadmin/user')->assertStatus(402);//only as superadmin

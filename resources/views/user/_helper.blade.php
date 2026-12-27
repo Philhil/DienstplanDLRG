@@ -77,7 +77,7 @@
         <div class="card">
             <div class="header"><h2>Änderungshistorie</h2></div>
             <div class="body table-responsive">
-                @include('activity._table', ['entries' => $activity_logs, 'showSubject' => false])
+                @include('activitylog._table', ['entries' => $activity_logs, 'showSubject' => false])
             </div>
         </div>
     </div>

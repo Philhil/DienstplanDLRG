@@ -5,16 +5,25 @@ namespace App;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class Client extends Model
 {
     protected $table = 'clients';
+
+    /** What the weekly mail contains. */
+    const WEEKLY_CONTENTS = [
+        'all' => 'Alle Dienste',
+        'open' => 'Nur Dienste mit offenen Positionen',
+        'open_required' => 'Nur Dienste mit offenen Pflicht-Positionen',
+    ];
 
     protected $fillable = [
         'name',
         'seasonStart',
         'isMailinglistCommunication',
         'weeklyServiceviewEmail',
+        'weeklyServiceviewContent',
         'mailinglistAddress',
         'mailSenderName',
         'mailReplyAddress',
@@ -29,6 +38,10 @@ class Client extends Model
     protected $casts = [
         'create_at' => 'datetime',
         'seasonStart' => 'datetime'
+    ];
+
+    protected $attributes = [
+        'weeklyServiceviewContent' => 'all',
     ];
 
     public function user_all()
@@ -103,6 +116,20 @@ class Client extends Model
     public function Services()
     {
         return $this->hasMany( Service::class);
+    }
+
+    /** Services from today until the given day, $content is a key of WEEKLY_CONTENTS. */
+    public function servicesForMail(Carbon $until, $content)
+    {
+        $services = $this->Services()->where([['date', '>=', DB::raw('CURDATE()')], ['date', '<=', $until]])->orderBy('date');
+
+        if ($content == 'open') {
+            $services->has('openpositions');
+        } elseif ($content == 'open_required') {
+            $services->has('openpositions_required');
+        }
+
+        return $services;
     }
 
     public function Trainings()
