@@ -1,4 +1,4 @@
-{{-- Einsatzstatus + Herkunft + Historie in der aktuellen Gliederung --}}
+{{-- Einsatzstatus + Herkunft + Änderungsprotokoll in der aktuellen Gliederung --}}
 <div class="row clearfix">
     <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12">
         <div class="card">
@@ -75,7 +75,7 @@
 
     <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12">
         <div class="card">
-            <div class="header"><h2>Änderungshistorie</h2></div>
+            <div class="header"><h2>Änderungsprotokoll</h2></div>
             <div class="body table-responsive">
                 @include('activitylog._table', ['entries' => $activity_logs, 'showSubject' => false])
             </div>

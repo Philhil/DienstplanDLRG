@@ -11,7 +11,7 @@
             <div class="card">
                 <div class="header">
                     <h2>
-                        Helferliste - {{$client->name}}
+                        Helferübersicht - {{$client->name}}
                         <small>Stand {{\Carbon\Carbon::now()->format('d.m.Y')}}. Gezählt werden nur freigegebene Benutzer dieser Gliederung.</small>
                     </h2>
                 </div>

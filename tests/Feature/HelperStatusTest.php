@@ -219,7 +219,7 @@ class HelperStatusTest extends TestCase
         $this->assertSame(2, ActivityLog::count());
 
         $this->actingAs($this->admin)->get('/user/' . $user->id . '/edit')->assertStatus(200)
-            ->assertSee('Elternzeit vorbei')->assertSee('OG B (extern), Ansprechpartner: Frau X');
+            ->assertSee('Elternzeit vorbei')->assertSee('OG B (extern), Ansprechpartner: Frau X')->assertSee('id="activity-logs"', false);
     }
 
     public function test_ReasonIsOptionalForOriginChange()
@@ -303,7 +303,7 @@ class HelperStatusTest extends TestCase
         $this->admin->save();
 
         $this->actingAs($this->admin)->get('/superadmin/user')->assertStatus(200)->assertSee('Fremd')->assertDontSee('statusModal');
-        $this->actingAs($this->admin)->get('/user/' . $foreign->id . '/edit')->assertStatus(200)->assertDontSee('Änderungshistorie');
+        $this->actingAs($this->admin)->get('/user/' . $foreign->id . '/edit')->assertStatus(200)->assertDontSee('id="activity-logs"', false);
         $this->actingAs($this->admin)->get('/user')->assertStatus(200)->assertSee('statusModal');
     }
 
@@ -326,7 +326,7 @@ class HelperStatusTest extends TestCase
         $this->assertEquals(['green' => 6, 'yellow' => 3, 'red' => 2], $response->viewData('status_counts'));
         $this->assertEquals(['internal' => 4, 'external' => 3, 'unknown' => 2], $response->viewData('origin_type_counts'));
 
-        //Der letzte Eintrag der Historie passt zum aktuellen Status
+        //Der letzte Eintrag des Änderungsprotokolls passt zum aktuellen Status
         $logs = ActivityLog::orderBy('created_at')->get();
         $this->assertCount(7, $logs); //der Reset löscht die alten Einträge
         foreach ($logs->keyBy('subject_id') as $log) {

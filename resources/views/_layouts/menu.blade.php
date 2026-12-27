@@ -95,7 +95,7 @@
                     <li class="{{active('helper.index')}}">
                         <a href="{{ action('HelperController@index') }}">
                             <i class="material-icons">people</i>
-                            <span>Helferliste</span>
+                            <span>Helferübersicht</span>
                         </a>
                     </li>
                     <li class="{{active('position.list_notAuthorized')}}">
@@ -158,7 +158,7 @@
                     <li class="{{active('activitylog.index')}}">
                         <a href="{{ route('activitylog.index') }}">
                             <i class="material-icons">history</i>
-                            <span>Historie</span>
+                            <span>Änderungsprotokoll</span>
                         </a>
                     </li>
                 @endcan
