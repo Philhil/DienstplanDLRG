@@ -123,8 +123,10 @@ class ClientController extends Controller
         $trainingeditorsOfClient = $client->TrainingEditors()->get();
         $nostatisticeditorsOfClient = $client->noStatisticEditors()->get();
         $statisticeditorsOfClient = $client->StatisticEditors()->get();
+        //tags are always managed in the current client
+        $tags = Auth::user()->isAdmin() && $client->id == Auth::user()->currentclient_id ? Tag::withUses($client->id) : null;
 
-        return view('client.edit', compact('client', 'usersOfClient', 'adminsOfClient', 'notrainingeditorsOfClient', 'trainingeditorsOfClient', 'nostatisticeditorsOfClient', 'statisticeditorsOfClient'));
+        return view('client.edit', compact('client', 'tags', 'usersOfClient', 'adminsOfClient', 'notrainingeditorsOfClient', 'trainingeditorsOfClient', 'nostatisticeditorsOfClient', 'statisticeditorsOfClient'));
     }
 
     /**
