@@ -33,22 +33,36 @@ class HelperRecommendation
     }
 
     /**
-     * What counts as participation, every query delivers user_id, id and date.
-     * The incidents (#154) will be added here, they are the most important sign of an active helper.
+     * What counts as participation: name for one and for several, and a query with user_id, id and the date to compare.
+     * The incidents (#154) only have to be added here, they are the most important sign of an active helper.
      */
     private function sources()
     {
-        $sources = ['service' => DB::table('positions')->join('services', 'services.id', '=', 'positions.service_id')
-            ->where('services.client_id', $this->client->id)->whereNotNull('positions.user_id')
-            ->select('positions.user_id', 'services.id', 'services.date')];
+        $sources = ['service' => [
+            'labels' => ['Dienst', 'Dienste'],
+            'date' => 'services.date',
+            'query' => DB::table('positions')->join('services', 'services.id', '=', 'positions.service_id')
+                ->where('services.client_id', $this->client->id)->whereNotNull('positions.user_id')
+                ->select('positions.user_id', 'services.id', 'services.date'),
+        ]];
 
         if ($this->client->module_training) {
-            $sources['training'] = DB::table('training_users')->join('trainings', 'trainings.id', '=', 'training_users.training_id')
-                ->where('trainings.client_id', $this->client->id)
-                ->select('training_users.user_id', 'trainings.id', 'trainings.date');
+            $sources['training'] = [
+                'labels' => ['Fortbildung', 'Fortbildungen'],
+                'date' => 'trainings.date',
+                'query' => DB::table('training_users')->join('trainings', 'trainings.id', '=', 'training_users.training_id')
+                    ->where('trainings.client_id', $this->client->id)
+                    ->select('training_users.user_id', 'trainings.id', 'trainings.date'),
+            ];
         }
 
         return $sources;
+    }
+
+    /** For the explanation, e.g. "Dienste, Fortbildungen" */
+    public function sourceNames()
+    {
+        return implode(', ', array_map(fn ($source) => $source['labels'][1], $this->sources()));
     }
 
     /** [user_id => [season => [type => number]]] of the current and the previous season, only the past. */
@@ -56,9 +70,9 @@ class HelperRecommendation
     {
         if ($this->participations === null) {
             $this->participations = [];
-            foreach ($this->sources() as $type => $query) {
+            foreach ($this->sources() as $type => $source) {
                 //two positions in the same service count once
-                $rows = $query->where('date', '>=', $this->previousFrom)->where('date', '<', Carbon::now())->distinct()->get();
+                $rows = $source['query']->where($source['date'], '>=', $this->previousFrom)->where($source['date'], '<', Carbon::now())->distinct()->get();
                 foreach ($rows as $row) {
                     $season = $row->date >= $this->from->toDateTimeString() ? 'current' : 'previous';
                     $this->participations[$row->user_id][$season][$type] = ($this->participations[$row->user_id][$season][$type] ?? 0) + 1;
@@ -88,8 +102,8 @@ class HelperRecommendation
             ->where('created_at', '>=', Carbon::now()->subDays(self::QUIET_DAYS))->pluck('subject_id')->flip();
 
         return $memberships->mapWithKeys(function ($membership) use ($participations, $hasPreviousSeason, $isSeasonStart, $recentlyChanged) {
-            //new members have not had a whole season yet
-            if ($recentlyChanged->has($membership->user_id) || !$membership->created_at || $membership->created_at >= $this->from) {
+            //new members have not had a whole season yet; the oldest memberships were taken over without a date
+            if ($recentlyChanged->has($membership->user_id) || ($membership->created_at && $membership->created_at >= $this->from)) {
                 return [];
             }
 
@@ -103,7 +117,7 @@ class HelperRecommendation
                 $status = Client_user::STATUS_GREEN;
             } elseif ($count > 0) {
                 $status = Client_user::STATUS_YELLOW;
-            } elseif (!$previous && $hasPreviousSeason && $membership->created_at < $this->previousFrom) {
+            } elseif (!$previous && $hasPreviousSeason && (!$membership->created_at || $membership->created_at < $this->previousFrom)) {
                 $status = Client_user::STATUS_RED;
             } else {
                 return []; //was there in the last season, too early to say
@@ -120,9 +134,7 @@ class HelperRecommendation
 
     private function countText(array $counts)
     {
-        $labels = ['service' => ['Dienst', 'Dienste'], 'training' => ['Fortbildung', 'Fortbildungen']];
-
-        return collect($labels)->filter(fn ($label, $type) => !empty($counts[$type]))
-            ->map(fn ($label, $type) => $counts[$type] . ' ' . $label[$counts[$type] == 1 ? 0 : 1])->implode(' und ');
+        return collect($this->sources())->filter(fn ($source, $type) => !empty($counts[$type]))
+            ->map(fn ($source, $type) => $counts[$type] . ' ' . $source['labels'][$counts[$type] == 1 ? 0 : 1])->join(', ', ' und ');
     }
 }

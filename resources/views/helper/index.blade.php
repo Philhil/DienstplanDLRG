@@ -190,7 +190,17 @@
                 update();
             });
             $('.helper-select').on('change', update);
+            //Enter in a text field would use the first button of the form, not the one below the field
+            $('.helper-action-group input').on('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    $(this).closest('.helper-action-group').find('.helper-action').trigger('click');
+                }
+            });
             update();
+            if ($('#helper-open-errors').length) {
+                location.hash = 'helper-open';
+            }
         });
     </script>
 @endsection

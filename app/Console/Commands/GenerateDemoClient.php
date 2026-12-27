@@ -402,7 +402,7 @@ class GenerateDemoClient extends Command
             ['name' => 'Schmidt', 'first_name' => 'Tom', 'status' => $yellow, 'origin' => [$external, 'OG Nachbarort', 'Petra Beispiel'], 'qualifications' => ['RS'],
                 'history' => [[60, $green, $yellow, 'Weite Anfahrt, nur bei Großschadenslagen']]],
             //Empfehlung: aktiv
-            ['name' => 'Fischer', 'first_name' => 'Lena', 'status' => $yellow, 'origin' => [$internal, 'OG Nord'], 'qualifications' => ['Prakti'], 'services' => 4,
+            ['name' => 'Fischer', 'first_name' => 'Lena', 'status' => $yellow, 'origin' => [$internal, 'OG Nord'], 'qualifications' => ['Prakti'], 'services' => 5,
                 'history' => [[150, $green, $yellow, 'Studium, nur eingeschränkt verfügbar']]],
             ['name' => 'Weber', 'first_name' => 'Lisa', 'status' => $red, 'origin' => [$internal, 'OG Süd'], 'qualifications' => ['Bf', 'RS'],
                 'history' => [[120, $green, $yellow, 'Umzug geplant'], [14, $yellow, $red, 'Umzug']]],

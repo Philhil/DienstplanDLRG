@@ -104,6 +104,8 @@ class HelperRecommendationTest extends TestCase
         $this->assertSame(Client_user::STATUS_GREEN, $this->recommendation($user)->status);
         $this->assertSame('2 Dienste und 1 Fortbildung in dieser Saison', $this->recommendation($user)->reason);
 
+        $this->assertSame('Dienste, Fortbildungen', (new HelperRecommendation($this->client->fresh()))->sourceNames());
+
         $this->client->update(['module_training' => false]);
         $this->assertSame(Client_user::STATUS_YELLOW, $this->recommendation($user)->status);
     }
@@ -141,6 +143,42 @@ class HelperRecommendationTest extends TestCase
         $this->assertNull($this->recommendation($lastSeason));
         $this->assertSame(Client_user::STATUS_RED, $this->recommendation($gone)->status);
         $this->assertSame('Keine Teilnahme seit 01.01.2025', $this->recommendation($gone)->reason);
+    }
+
+    public function test_oldest_members_have_no_date_and_are_not_new()
+    {
+        $old = $this->helper(Client_user::STATUS_GREEN, [], ['created_at' => null]);
+        Client_user::where('user_id', $old->id)->update(['created_at' => null]);
+        $this->serve($this->helper(Client_user::STATUS_GREEN), '2025-05-01');
+        $this->assertSame(Client_user::STATUS_RED, $this->recommendation($old)->status);
+    }
+
+    public function test_season_does_not_have_to_start_in_january()
+    {
+        $this->client->update(['seasonStart' => '2000-10-01']); //today is 15 October
+        $user = $this->helper(Client_user::STATUS_RED);
+        foreach (['2025-09-30', '2025-10-01', '2026-09-30', '2026-10-01'] as $date) {
+            $this->serve($user, $date);
+        }
+        $this->assertSame('2 Dienste in der letzten Saison', $this->recommendation($user)->reason);
+    }
+
+    public function test_number_of_queries_does_not_grow_with_the_list()
+    {
+        $without = ['helperOriginType' => null, 'helperOriginName' => null];
+        $count = function () {
+            \DB::flushQueryLog();
+            \DB::enableQueryLog();
+            $this->actingAs($this->admin)->get('/helper')->assertOk();
+            return count(\DB::getQueryLog());
+        };
+        $this->helper(Client_user::STATUS_GREEN, [], $without);
+        $count(); //the first request also loads things that are kept afterwards
+        $few = $count();
+        for ($i = 0; $i < 5; $i++) {
+            $this->helper(Client_user::STATUS_GREEN, [], $without);
+        }
+        $this->assertSame($few, $count());
     }
 
     public function test_the_last_season_counts_at_the_start_of_a_season()
@@ -225,7 +263,7 @@ class HelperRecommendationTest extends TestCase
         $ids = [$a->id, $b->id, $known->id];
         $this->actingAs($this->admin);
 
-        $this->post('/helper/origin', ['user_ids' => $ids, 'helperOriginType' => 'internal'])->assertSessionHasErrors('helperOriginName');
+        $this->post('/helper/origin', ['user_ids' => $ids, 'helperOriginType' => ''])->assertSessionHasErrors(['helperOriginName', 'helperOriginType']);
         $this->post('/helper/origin', ['user_ids' => $ids, 'helperOriginType' => 'external', 'helperOriginName' => 'OG Süd'])->assertRedirect();
         $this->assertSame(['OG Süd', 'OG Süd', 'OG Nord'], array_map(fn ($user) => $this->membership($user)->helperOriginName, [$a, $b, $known]));
         $this->assertSame(2, ActivityLog::where('action', ActivityLog::HELPER_ORIGIN)->count());
@@ -253,7 +291,7 @@ class HelperRecommendationTest extends TestCase
         $this->admin->delete();
         Client::query()->delete();
         $_SERVER['IS_DEMO'] = 'true';
-        foreach (['2026-10-15', '2027-01-03'] as $day) {
+        foreach (['2026-10-15', '2027-02-04'] as $day) {
             Carbon::setTestNow($day . ' 03:00:00');
             $this->artisan('demo:createDemoClient')->assertExitCode(0);
             $client = Client::sole();

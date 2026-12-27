@@ -7,6 +7,7 @@ use App\Client_user;
 use App\HelperRecommendation;
 use App\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -85,21 +86,23 @@ class HelperController extends Controller
             ];
         })->sortBy('name');
 
-        $recommendations = (new HelperRecommendation($client))->for($helpers->pluck('membership'));
+        $recommendation = new HelperRecommendation($client);
+        $recommendations = $recommendation->for($helpers->pluck('membership'));
+        $counted = $recommendation->sourceNames();
         $open = $helpers->filter(function ($helper) use ($recommendations) {
             return $recommendations->has($helper->membership->user_id) || $this->lacksOrigin($helper->membership);
         });
         //only admins of the client see and set the tags of its users
         $showTags = Auth::user()->isAdmin();
         if ($showTags) {
-            $open->pluck('membership')->each->load('tags');
+            (new Collection($open->pluck('membership')->all()))->load('tags');
         }
 
         $last_export = ActivityLog::ofClient($client->id)->where('action', ActivityLog::HELPER_EXPORT)
             ->with('actor')->newestFirst()->first();
 
         return view('helper.index', compact('client', 'filter', 'origin_names', 'status_counts',
-            'origin_type_counts', 'qualifications', 'origins', 'last_export', 'recommendations', 'open', 'showTags'));
+            'origin_type_counts', 'qualifications', 'origins', 'last_export', 'recommendations', 'open', 'showTags', 'counted'));
     }
 
     /**
@@ -166,10 +169,10 @@ class HelperController extends Controller
     {
         $this->abortIfNoAdmin();
 
-        $data = $request->validate([
+        $data = $request->validate($this->selectionRules() + [
             'activityStatus' => ['required', Rule::in(array_keys(Client_user::STATUS_LABELS))],
             'reason' => ['required', 'string', 'max:191'],
-        ] + $this->selectionRules(), $this->messages());
+        ], $this->messages());
 
         $changed = DB::transaction(function () use ($data) {
             return $this->lockMemberships($data['user_ids'])->filter(function ($membership) use ($data) {
