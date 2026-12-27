@@ -20,6 +20,7 @@
                 <div>
                     {{$entry['title'] ?: (empty($entry['location']) ? '-' : '')}}
                     @if(!empty($entry['location'])) <small class="text-muted">{{$entry['location']}}</small> @endif
+                    @include('tag._labels', ['tags' => $entry['tags']])
                 </div>
             </td>
             <td data-label="Position">{{$entry['qualification'] ?? '-'}}</td>

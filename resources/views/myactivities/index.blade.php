@@ -4,6 +4,12 @@
     <!-- Bootstrap Select Css -->
     <link href="/plugins/bootstrap-select/css/bootstrap-select.css" rel="stylesheet" />
     <style>
+        .filter-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 15px; }
+        .filter-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 14px; border: 1px solid #ccc; border-radius: 18px; background-color: #fff; color: #333; }
+        .filter-chip:hover, .filter-chip:focus { border-color: #777; color: #000; text-decoration: none; }
+        .filter-chip.active, .filter-chip.active:hover, .filter-chip.active:focus { border-color: transparent; color: #fff; font-weight: bold; }
+        .filter-chip .material-icons { margin-right: 6px; font-size: 16px; }
+
         /* on a phone every row becomes a block with the column names on the left */
         @media (max-width: 767px) {
             .table-stacked thead { display: none; }
@@ -32,19 +38,27 @@
                             <option value="all" @selected($season == 'all')>Alle</option>
                         </select>
                     </div>
-                    @if(count($types) > 1)
-                        <div class="col-sm-4">
-                            <label for="type">Art</label>
-                            <select name="type" id="type" class="form-control" onchange="this.form.submit()">
-                                <option value="all">Alle</option>
-                                @foreach($types as $key => $name)
-                                    <option value="{{$key}}" @selected($type == $key)>{{$name}}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    @endif
+                    {{-- keeps the filters below when the season is changed --}}
+                    <input type="hidden" name="type" value="{{$type}}">
+                    @foreach($filterTags as $id)<input type="hidden" name="tags[]" value="{{$id}}">@endforeach
                     <noscript><button type="submit" class="btn btn-default">Filtern</button></noscript>
                 </form>
+
+                @if(count($types) > 1 || $tags->isNotEmpty())
+                    <div class="filter-chips">
+                        @if(count($types) > 1)
+                            @foreach($types as $key => $name)
+                                @include('myactivities._chip', ['label' => ['service' => 'Dienste', 'training' => 'Fortbildungen'][$key], 'color' => 'bg-blue-grey', 'active' => $type == $key,
+                                    'query' => ['type' => $type == $key ? 'all' : $key, 'tags' => $filterTags]])
+                            @endforeach
+                        @endif
+                        @foreach($tags as $tag)
+                            @php($active = in_array($tag->id, $filterTags))
+                            @include('myactivities._chip', ['label' => $tag->name . ($tag->internal ? ' (intern)' : ''), 'color' => $tag->color, 'active' => $active,
+                                'query' => ['type' => $type, 'tags' => $active ? array_values(array_diff($filterTags, [$tag->id])) : [...$filterTags, $tag->id]]])
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </div>
     </div>

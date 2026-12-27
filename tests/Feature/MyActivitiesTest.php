@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Client;
+use App\Client_user;
 use App\Credit;
 use App\Position;
 use App\PositionCandidature;
 use App\Qualification;
 use App\Service;
+use App\Tag;
 use App\Training;
 use App\Training_user;
 use Carbon\Carbon;
@@ -131,6 +133,67 @@ class MyActivitiesTest extends TestCase
         $this->page('?season[]=2025&type[]=service')->assertOk()->assertSee('Dienst-Neujahr');
     }
 
+    private function makeTag($name, ?Client $client = null, $internal = false)
+    {
+        $tag = new Tag(['name' => $name, 'color' => 'bg-teal', 'sortorder' => 0, 'internal' => $internal]);
+        $tag->client_id = ($client ?? $this->client)->id;
+        $tag->save();
+
+        return $tag;
+    }
+
+    /** The texts of the buttons, active ones with a star. */
+    private function chips($response)
+    {
+        preg_match_all('/aria-pressed="(true|false)"[^>]*>(.*?)<\/a>/s', $response->getContent(), $matches, PREG_SET_ORDER);
+
+        return array_map(fn ($match) => ($match[1] == 'true' ? '*' : '') . trim(strip_tags(preg_replace('/<i .*?<\/i>/', '', $match[2]))), $matches);
+    }
+
+    public function test_buttons_filter_by_type_and_tags()
+    {
+        $this->prepare();
+        [$watch, $boat, $unused] = [$this->makeTag('SanDienst'), $this->makeTag('Boot'), $this->makeTag('Unbenutzt')];
+        $this->service('Dienst-San', '2026-05-01 10:00', $this->user, null, '2026-05-01 12:00')->service->syncTags([$watch->id]);
+        $this->service('Dienst-Boot', '2026-05-02 10:00', $this->user, null, '2026-05-02 15:00')->service->syncTags([$boat->id]);
+        $this->service('Dienst-ohne', '2026-05-03 10:00', $this->user);
+        $this->service('Dienst-2025', '2025-05-03 10:00', $this->user)->service->syncTags([$watch->id]);
+        $this->training('Kurs-San', '2026-05-15 19:00', $this->user);
+        Training::first()->syncTags([$watch->id]);
+
+        $response = $this->page()->assertSee('Dienst-ohne');
+        $this->assertSame(['Dienste', 'Fortbildungen', 'Boot', 'SanDienst'], $this->chips($response)); //without the unused one
+
+        $san = $this->page("?tags[]=$watch->id")->assertSee('Dienst-San')->assertSee('Kurs-San')
+            ->assertDontSee('Dienst-Boot')->assertDontSee('Dienst-ohne')->assertDontSee('Dienst-2025');
+        $this->assertSame(['Dienste', 'Fortbildungen', 'Boot', '*SanDienst'], $this->chips($san));
+        $this->assertEquals([2, 1], [$san->viewData('totals')['hours'], $san->viewData('totals')['count']['service']]);
+
+        $both = $this->page("?type=service&tags[]=$watch->id&tags[]=$boat->id")->assertSee('Dienst-San')->assertSee('Dienst-Boot')
+            ->assertDontSee('Kurs-San')->assertDontSee('Dienst-ohne');
+        $this->assertSame(['*Dienste', 'Fortbildungen', '*Boot', '*SanDienst'], $this->chips($both));
+        //one more click switches off only this filter
+        $both->assertSee(e(route('myactivities', ['season' => 2026, 'type' => 'all', 'tags' => [$boat->id, $watch->id]])), false)
+            ->assertSee(e(route('myactivities', ['season' => 2026, 'type' => 'service', 'tags' => [$watch->id]])), false);
+
+        $this->page("?season=2025&tags[]=$boat->id")->assertSee('Keine Einträge');
+        $this->page("?tags[]=$unused->id&tags[][]=x")->assertOk()->assertSee('Dienst-ohne');
+    }
+
+    public function test_internal_tags_only_for_admins()
+    {
+        $this->prepare();
+        $internal = $this->makeTag('Geheim', null, true);
+        $this->service('Dienst-A', '2026-05-01 10:00', $this->user)->service->syncTags([]);
+        $service = Service::first();
+        $service->tags()->attach($internal->id);
+        $this->service('Dienst-B', '2026-05-02 10:00', $this->user);
+
+        $this->page("?tags[]=$internal->id")->assertOk()->assertDontSee('Geheim')->assertSee('Dienst-B');
+        Client_user::where('user_id', $this->user->id)->update(['isAdmin' => true]);
+        $this->page("?tags[]=$internal->id")->assertOk()->assertSee('Geheim (intern)')->assertSee('Dienst-A')->assertDontSee('Dienst-B');
+    }
+
     public function test_no_trainings_without_the_module()
     {
         $this->prepare(['module_training' => false, 'module_training_credit' => true]);
@@ -158,6 +221,11 @@ class MyActivitiesTest extends TestCase
         $this->page('?season=2025&type=all')->assertOk()->assertDontSee('Dienst-erster')->assertSee('season=2025&amp;type=all&amp;page=2', false);
         $this->assertCount($queries, DB::getQueryLog());
         $this->page('?season=2025&page=2')->assertSee('Dienst-erster');
+
+        $tag = $this->makeTag('SanDienst');
+        Service::all()->each->syncTags([$tag->id]);
+        $next = $this->page("?season=2025&tags[]=$tag->id")->viewData('past')->nextPageUrl();
+        $this->get($next)->assertOk()->assertSee('Dienst-erster')->assertDontSee('Funkkurs');
     }
 
     public function test_texts_are_escaped()

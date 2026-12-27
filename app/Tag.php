@@ -77,7 +77,7 @@ class Tag extends Model
     /** Ids out of a request as plain numbers, without the empty value of the form. */
     public static function ids($input)
     {
-        return array_values(array_unique(array_filter(array_map('intval', (array) $input))));
+        return array_values(array_unique(array_filter(array_map('intval', array_filter((array) $input, 'is_scalar')))));
     }
 
     /** The filter of a list (FILTER_...) is kept for each user and client, whatever the user can not see any more is left out. */
