@@ -36,6 +36,7 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::get('/mailtest', 'HomeController@mailtest');
     Route::get('/pdf','HomeController@generatePDF');
     Route::match(['get', 'post'], '/sendServicePDF', 'HomeController@sendServicePDF');
+    Route::get('/myservices', 'MyServicesController@index')->name('myservices');
     Route::get('/userguide', 'HomeController@getUserGuide');
     Route::prefix('superadmin')->group(function () {
         Route::get('user', 'UserController@index')->name('superadmin.user');
