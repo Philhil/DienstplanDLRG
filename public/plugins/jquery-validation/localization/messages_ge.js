@@ -14,7 +14,7 @@
  * Locale: GE (Georgian; ქართული)
  */
 $.extend( $.validator.messages, {
-	required: "ეს ველი სავალდებულოა",
+	required: "ეს ველი სავალდებულოა.",
 	remote: "გთხოვთ შეასწოროთ.",
 	email: "გთხოვთ შეიყვანოთ სწორი ფორმატით.",
 	url: "გთხოვთ შეიყვანოთ სწორი ფორმატით.",
@@ -31,5 +31,5 @@ $.extend( $.validator.messages, {
 	max: $.validator.format( "გთხოვთ შეიყვანოთ მნიშვნელობა ნაკლები ან ტოლი {0} -ს." ),
 	min: $.validator.format( "გთხოვთ შეიყვანოთ მნიშვნელობა მეტი ან ტოლი {0} -ს." )
 } );
-
+return $;
 }));

@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAME = `dienstplan-${CACHE_VERSION}`;
 
 const PRECACHE_ASSETS = [

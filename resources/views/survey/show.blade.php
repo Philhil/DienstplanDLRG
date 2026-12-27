@@ -80,9 +80,9 @@
                                 <h2>Übersicht Rückmeldungen</h2>
                             </div>
                             <div class="body table-responsive">
-                                <table id="table_usersurvey" data-toggle="table" class="table table-striped table-hover" data-show-toggle="true"
+                                <table id="table_usersurvey" class="table table-striped table-hover" data-show-toggle="true"
                                        data-cookie="true" data-cookie-id-table="usersurveystatView"
-                                       data-filter-control="true"
+                                       data-filter-control="true" data-sort-select-options="true"
                                        data-show-export="true"
                                        @if(!Browser::isDesktop())
                                        data-card-view="true"

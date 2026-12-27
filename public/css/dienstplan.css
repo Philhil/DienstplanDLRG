@@ -57,6 +57,24 @@
     vertical-align: -1px;
 }
 
+/* bootstrap-select no longer uses the class btn-group, for which the theme has these rules */
+.bootstrap-select > .dropdown-toggle {
+    box-shadow: none !important;
+}
+
+.bootstrap-select > .dropdown-toggle.bs-placeholder {
+    color: #333333 !important;
+}
+
+.bootstrap-select > .dropdown-toggle .caret {
+    position: absolute;
+    margin-top: 0;
+}
+
+.bootstrap-select.show-tick .dropdown-menu li.selected a span.check-mark {
+    margin-top: 9px;
+}
+
 .tag-filter {
     display: flex;
     flex-wrap: wrap;

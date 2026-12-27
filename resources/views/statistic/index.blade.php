@@ -304,10 +304,10 @@
                                 <h2>Anzahl Positionen und Ø Zusage nach Qualifikationen im gewählten Zeitraum</h2>
                             </div>
                             <div class="body table-responsive">
-                                <table id="table_posquali" data-toggle="table" class="table table-striped table-hover" data-show-toggle="true"
+                                <table id="table_posquali" class="table table-striped table-hover" data-show-toggle="true"
                                        data-search="true" data-search-highlight="true" data-show-search-clear-button="true"
                                        data-cookie="true" data-cookie-id-table="posqualistatView"
-                                       data-filter-control="true"
+                                       data-filter-control="true" data-sort-select-options="true"
                                        data-show-export="true"
                                        @if(!Browser::isDesktop())
                                        data-card-view="true"
@@ -383,11 +383,11 @@
                                     <h2>Anzahl Positionen nach Helfern und Qualifikationen im gewählten Zeitraum</h2>
                                 </div>
                                 <div class="body table-responsive">
-                                    <table id="table_userposquali" data-toggle="table" class="table table-striped table-hover" data-show-toggle="true"
+                                    <table id="table_userposquali" class="table table-striped table-hover" data-show-toggle="true"
                                            data-show-columns="true"
                                            data-search="true" data-search-highlight="true" data-show-search-clear-button="true"
                                            data-cookie="true" data-cookie-id-table="userqualistatView"
-                                           data-filter-control="true"
+                                           data-filter-control="true" data-sort-select-options="true"
                                            data-show-export="true"
                                            @if(!Browser::isDesktop())
                                            data-card-view="true"

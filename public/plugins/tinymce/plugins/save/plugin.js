@@ -1,98 +1,140 @@
 /**
- * plugin.js
- *
- * Released under LGPL License.
- * Copyright (c) 1999-2015 Ephox Corp. All rights reserved
- *
- * License: http://www.tinymce.com/license
- * Contributing: http://www.tinymce.com/contributing
+ * TinyMCE version 8.12.0 (2026-12-16)
  */
 
-/*global tinymce:true */
+(function () {
+    'use strict';
 
-tinymce.PluginManager.add('save', function(editor) {
-	function save() {
-		var formObj;
+    var global$2 = tinymce.util.Tools.resolve('tinymce.PluginManager');
 
-		formObj = tinymce.DOM.getParent(editor.id, 'form');
+    /* eslint-disable @typescript-eslint/no-wrapper-object-types */
+    const isSimpleType = (type) => (value) => typeof value === type;
+    const isFunction = isSimpleType('function');
 
-		if (editor.getParam("save_enablewhendirty", true) && !editor.isDirty()) {
-			return;
-		}
+    var global$1 = tinymce.util.Tools.resolve('tinymce.dom.DOMUtils');
 
-		tinymce.triggerSave();
+    var global = tinymce.util.Tools.resolve('tinymce.util.Tools');
 
-		// Use callback instead
-		if (editor.getParam("save_onsavecallback")) {
-			editor.execCallback('save_onsavecallback', editor);
-			editor.nodeChanged();
-			return;
-		}
+    const option = (name) => (editor) => editor.options.get(name);
+    const register$2 = (editor) => {
+        const registerOption = editor.options.register;
+        registerOption('save_enablewhendirty', {
+            processor: 'boolean',
+            default: true
+        });
+        registerOption('save_onsavecallback', {
+            processor: 'function'
+        });
+        registerOption('save_oncancelcallback', {
+            processor: 'function'
+        });
+    };
+    const enableWhenDirty = option('save_enablewhendirty');
+    const getOnSaveCallback = option('save_onsavecallback');
+    const getOnCancelCallback = option('save_oncancelcallback');
 
-		if (formObj) {
-			editor.setDirty(false);
+    const displayErrorMessage = (editor, message) => {
+        editor.notificationManager.open({
+            text: message,
+            type: 'error'
+        });
+    };
+    const save = (editor) => {
+        const formObj = global$1.DOM.getParent(editor.id, 'form');
+        if (enableWhenDirty(editor) && !editor.isDirty()) {
+            return;
+        }
+        editor.save();
+        // Use callback instead
+        const onSaveCallback = getOnSaveCallback(editor);
+        if (isFunction(onSaveCallback)) {
+            onSaveCallback.call(editor, editor);
+            editor.nodeChanged();
+            return;
+        }
+        if (formObj) {
+            editor.setDirty(false);
+            // TODO: TINY-6105 this is probably broken, as an event should be passed to `onsubmit`
+            // so we need to investigate this at some point
+            if (!formObj.onsubmit || formObj.onsubmit()) {
+                if (typeof formObj.submit === 'function') {
+                    formObj.submit();
+                }
+                else {
+                    displayErrorMessage(editor, 'Error: Form submit field collision.');
+                }
+            }
+            editor.nodeChanged();
+        }
+        else {
+            displayErrorMessage(editor, 'Error: No form element found.');
+        }
+    };
+    const cancel = (editor) => {
+        const h = global.trim(editor.startContent);
+        // Use callback instead
+        const onCancelCallback = getOnCancelCallback(editor);
+        if (isFunction(onCancelCallback)) {
+            onCancelCallback.call(editor, editor);
+            return;
+        }
+        // Reset the editor content back to the initial state
+        editor.resetContent(h);
+    };
 
-			if (!formObj.onsubmit || formObj.onsubmit()) {
-				if (typeof formObj.submit == "function") {
-					formObj.submit();
-				} else {
-					displayErrorMessage(editor.translate("Error: Form submit field collision."));
-				}
-			}
+    const register$1 = (editor) => {
+        editor.addCommand('mceSave', () => {
+            save(editor);
+        });
+        editor.addCommand('mceCancel', () => {
+            cancel(editor);
+        });
+    };
 
-			editor.nodeChanged();
-		} else {
-			displayErrorMessage(editor.translate("Error: No form element found."));
-		}
-	}
+    const stateToggle = (editor) => (api) => {
+        const handler = () => {
+            api.setEnabled(!enableWhenDirty(editor) || editor.isDirty());
+        };
+        handler();
+        editor.on('NodeChange dirty', handler);
+        return () => editor.off('NodeChange dirty', handler);
+    };
+    const register = (editor) => {
+        editor.ui.registry.addButton('save', {
+            icon: 'save',
+            tooltip: 'Save',
+            enabled: false,
+            onAction: () => editor.execCommand('mceSave'),
+            onSetup: stateToggle(editor),
+            shortcut: 'Meta+S'
+        });
+        editor.ui.registry.addButton('cancel', {
+            icon: 'cancel',
+            tooltip: 'Cancel',
+            enabled: false,
+            onAction: () => editor.execCommand('mceCancel'),
+            onSetup: stateToggle(editor)
+        });
+        editor.addShortcut('Meta+S', '', 'mceSave');
+    };
 
-	function displayErrorMessage(message) {
-		editor.notificationManager.open({
-			text: message,
-			type: 'error'
-		});
-	}
+    const PLUGIN_CODE = 'save';
+    var Plugin = () => {
+        global$2.add(PLUGIN_CODE, (editor) => {
+            register$2(editor);
+            register(editor);
+            register$1(editor);
+            return {
+                getMetadata: () => ({ name: 'Save', type: 'opensource', slug: PLUGIN_CODE })
+            };
+        });
+    };
 
-	function cancel() {
-		var h = tinymce.trim(editor.startContent);
+    Plugin();
+    /** *****
+     * DO NOT EXPORT ANYTHING
+     *
+     * IF YOU DO ROLLUP WILL LEAVE A GLOBAL ON THE PAGE
+     *******/
 
-		// Use callback instead
-		if (editor.getParam("save_oncancelcallback")) {
-			editor.execCallback('save_oncancelcallback', editor);
-			return;
-		}
-
-		editor.setContent(h);
-		editor.undoManager.clear();
-		editor.nodeChanged();
-	}
-
-	function stateToggle() {
-		var self = this;
-
-		editor.on('nodeChange dirty', function() {
-			self.disabled(editor.getParam("save_enablewhendirty", true) && !editor.isDirty());
-		});
-	}
-
-	editor.addCommand('mceSave', save);
-	editor.addCommand('mceCancel', cancel);
-
-	editor.addButton('save', {
-		icon: 'save',
-		text: 'Save',
-		cmd: 'mceSave',
-		disabled: true,
-		onPostRender: stateToggle
-	});
-
-	editor.addButton('cancel', {
-		text: 'Cancel',
-		icon: false,
-		cmd: 'mceCancel',
-		disabled: true,
-		onPostRender: stateToggle
-	});
-
-	editor.addShortcut('Meta+S', '', 'mceSave');
-});
+})();
