@@ -12,7 +12,7 @@
     "bootstrap-table": "1.18.3",
     "chart.js": "2.2.1",
     "fullcalendar": "5.10.1",
-    "jquery": "1.12.4",
+    "jquery": "3.5.0",
     "jquery-countto": "1.2.0",
     "jquery-sparkline": "2.3.2",
     "jquery-validation": "1.15.1",
