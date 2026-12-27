@@ -27,6 +27,7 @@
                             <label for="reason">Grund (Pflicht bei Statusänderung)</label>
                             <input type="text" id="reason" name="reason" class="form-control" maxlength="191" value="{{old('reason')}}">
                         </div>
+                        <small class="text-muted">Bitte keine persönlichen oder sensiblen Angaben eintragen.</small>
                         {!! $errors->first('reason', '<p class="help-block">:message</p>') !!}
                     </div>
 
@@ -76,23 +77,7 @@
         <div class="card">
             <div class="header"><h2>Änderungshistorie</h2></div>
             <div class="body table-responsive">
-                <table class="table table-striped" id="helper-logs">
-                    <thead>
-                    <tr><th>Zeitpunkt</th><th>Admin</th><th>Änderung</th><th>Grund</th></tr>
-                    </thead>
-                    <tbody>
-                    @forelse($helper_logs as $log)
-                        <tr>
-                            <td>{{$log->created_at->format('d.m.Y H:i')}}</td>
-                            <td>{{optional($log->changedBy)->first_name}} {{optional($log->changedBy)->name}}</td>
-                            <td>{{\App\HelperLog::TYPES[$log->type]}}: {{$log->old_value}} &rarr; {{$log->new_value}}</td>
-                            <td>{{$log->reason}}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="4">Noch keine Änderungen</td></tr>
-                    @endforelse
-                    </tbody>
-                </table>
+                @include('activity._table', ['entries' => $activity_logs, 'showSubject' => false])
             </div>
         </div>
     </div>

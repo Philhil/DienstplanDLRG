@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\ActivityLog;
 use App\Client_user;
-use App\HelperLog;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -82,8 +82,8 @@ class HelperController extends Controller
             ];
         })->sortBy('name');
 
-        $last_export = HelperLog::where(['client_id' => $client->id, 'type' => HelperLog::TYPE_EXPORT])
-            ->with('changedBy')->latest()->latest('id')->first();
+        $last_export = ActivityLog::ofClient($client->id)->where('action', ActivityLog::HELPER_EXPORT)
+            ->with('actor')->newestFirst()->first();
 
         return view('helper.index', compact('client', 'filter', 'origin_names', 'status_counts',
             'origin_type_counts', 'qualifications', 'origins', 'last_export'));
@@ -125,12 +125,8 @@ class HelperController extends Controller
             ];
         });
 
-        HelperLog::create([
-            'client_id' => $client->id,
-            'changed_by' => Auth::user()->id,
-            'type' => HelperLog::TYPE_EXPORT,
-            'new_value' => $this->describeExport($client, $filter, $rows->count()),
-        ]);
+        ActivityLog::record(ActivityLog::HELPER_EXPORT, $client->id, $client,
+            ['export' => ['old' => null, 'new' => $this->describeExport($client, $filter, $rows->count())]]);
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
@@ -166,7 +162,7 @@ class HelperController extends Controller
 
         $changed = DB::transaction(function () use ($data) {
             $memberships = Client_user::where('client_id', Auth::user()->currentclient_id)
-                ->whereIn('user_id', $data['user_ids'])->lockForUpdate()->get();
+                ->whereIn('user_id', $data['user_ids'])->with('user')->lockForUpdate()->get();
 
             //Alle Personen müssen zur aktuellen Gliederung gehören
             if ($memberships->pluck('user_id')->unique()->count() !== count($data['user_ids'])) {

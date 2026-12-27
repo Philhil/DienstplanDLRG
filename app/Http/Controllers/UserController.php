@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Events\UserApproved;
-use App\HelperLog;
 use App\Position;
 use App\Qualification;
 use App\Qualification_user;
@@ -158,12 +158,12 @@ class UserController extends Controller
 
         //null, wenn ein Superadmin einen Benutzer außerhalb der aktuellen Gliederung bearbeitet
         $client_user = $user->clientUserOf(Auth::user()->currentclient_id);
-        $helper_logs = HelperLog::where(['user_id' => $user->id, 'client_id' => Auth::user()->currentclient_id])
-            ->with('changedBy')->latest()->latest('id')->get();
+        $activity_logs = ActivityLog::ofClient(Auth::user()->currentclient_id)->aboutUser($user->id)
+            ->with('actor')->newestFirst()->get();
         $origin_names = Client_user::originNames(Auth::user()->currentclient_id);
 
         return view('user.edit', compact('user', 'qualifications_assigned', 'qualifications_notassigned',
-            'client_user', 'helper_logs', 'origin_names'));
+            'client_user', 'activity_logs', 'origin_names'));
     }
 
     /**

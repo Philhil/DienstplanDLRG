@@ -95,7 +95,8 @@ class Client_user extends Model
         $old = $this->statusLabel();
         $this->activityStatus = $status;
         $this->save();
-        $this->log(HelperLog::TYPE_STATUS, $old, $this->statusLabel(), $reason, $changedBy);
+        ActivityLog::record(ActivityLog::HELPER_STATUS, $this->client_id, $this->user,
+            ['activityStatus' => ['old' => $old, 'new' => $this->statusLabel()]], $reason, $changedBy);
 
         return true;
     }
@@ -118,7 +119,8 @@ class Client_user extends Model
         }
 
         $this->save();
-        $this->log(HelperLog::TYPE_ORIGIN, $old, $this->originDescription(), $reason, $changedBy);
+        ActivityLog::record(ActivityLog::HELPER_ORIGIN, $this->client_id, $this->user,
+            ['origin' => ['old' => $old, 'new' => $this->originDescription()]], $reason, $changedBy);
 
         return true;
     }
@@ -134,18 +136,5 @@ class Client_user extends Model
             $description .= ', Ansprechpartner: ' . $this->helperOriginContact;
         }
         return $description;
-    }
-
-    private function log($type, $old, $new, $reason, User $changedBy)
-    {
-        HelperLog::create([
-            'client_id' => $this->client_id,
-            'user_id' => $this->user_id,
-            'changed_by' => $changedBy->id,
-            'type' => $type,
-            'old_value' => $old,
-            'new_value' => $new,
-            'reason' => $reason,
-        ]);
     }
 }
