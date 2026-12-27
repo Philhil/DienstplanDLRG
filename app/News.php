@@ -29,9 +29,9 @@ class News extends Model
         return $this->belongsTo(Client::class);
     }
 
-    /** Only users with this qualification get the mail, without one everybody does. */
-    public function qualification()
+    /** Only users with at least one of these qualifications get the mail, without any everybody does. */
+    public function qualifications()
     {
-        return $this->belongsTo(Qualification::class);
+        return $this->belongsToMany(Qualification::class, 'news_qualification')->orderBy('name');
     }
 }

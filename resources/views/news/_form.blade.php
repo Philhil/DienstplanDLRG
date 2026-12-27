@@ -20,16 +20,16 @@
 
     <div class="row clearfix">
         <div class="col-sm-10">
-            <div class="form-group {{ $errors->has('qualification_id') ? 'has-error' : ''}}">
+            <div class="form-group {{ $errors->has('qualification_ids*') ? 'has-error' : ''}}">
                 @if($news->exists)
                     {{-- the mail is only sent when the news is created, so the recipients stay as they were --}}
-                    <b>Empfänger:</b> {{$news->qualification->name ?? 'Alle'}}
+                    <b>Empfänger:</b> {{$news->qualifications->implode('name', ', ') ?: 'Alle'}}
                     <p class="help-block">Beim Bearbeiten wird keine Mail versendet, die Empfänger bleiben unverändert.</p>
                 @else
-                    {{ html()->label('Empfänger:', 'qualification_id') }}
-                    {{ html()->select('qualification_id', $qualifications)->placeholder('Alle')->class('form-control') }}
-                    {!! $errors->first('qualification_id', '<p class="help-block">:message</p>') !!}
-                    <p class="help-block">Bei einer Qualifikation geht die Mail nur an Helfer mit dieser Qualifikation, in der Liste ist die Nachricht für alle sichtbar.</p>
+                    {{ html()->label('Empfänger:', 'qualification_ids') }}
+                    {{ html()->multiselect('qualification_ids', $qualifications)->class('form-control show-tick')->attribute('title', 'Alle') }}
+                    {!! $errors->first('qualification_ids*', '<p class="help-block">:message</p>') !!}
+                    <p class="help-block">Ohne Auswahl geht die Mail an alle. Mit Auswahl bekommt sie jeder, der mindestens eine der Qualifikationen hat, und zwar nur einmal. In der Liste ist die Nachricht für alle sichtbar.</p>
                 @endif
             </div>
         </div>

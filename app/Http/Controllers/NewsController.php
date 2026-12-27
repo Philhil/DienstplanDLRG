@@ -7,6 +7,7 @@ use App\News;
 use App\Qualification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class NewsController extends Controller
 {
@@ -17,7 +18,7 @@ class NewsController extends Controller
      */
     public function index()
     {
-        $newss = News::where('client_id', '=', Auth::user()->currentclient_id)->orderBy('created_at', 'DESC')->with('user', 'qualification')->paginate(15);
+        $newss = News::where('client_id', '=', Auth::user()->currentclient_id)->orderBy('created_at', 'DESC')->with('user', 'qualifications')->paginate(15);
         return view('news.index', compact('newss'));
     }
 
@@ -49,11 +50,15 @@ class NewsController extends Controller
             abort(402, "Nope.");
         }
 
+        $qualification_ids = $this->ownQualificationIds($request);
+
         $news = new News($request->all());
         $news['user_id'] = Auth::user()->id;
         $news['client_id'] = Auth::user()->currentclient_id;
-        $news['qualification_id'] = $this->ownQualificationId($request);
-        $news->save();
+        DB::transaction(function () use ($news, $qualification_ids) {
+            $news->save();
+            $news->qualifications()->sync($qualification_ids);
+        });
 
         event(new OnCreateNews($news));
 
@@ -134,17 +139,16 @@ class NewsController extends Controller
         return $this->destroy($id);
     }
 
-    /** Null means everybody, so an unknown value is refused and never treated as empty. */
-    private function ownQualificationId(Request $request)
+    /** No qualification means everybody, so an unknown value is refused and never left out. */
+    private function ownQualificationIds(Request $request)
     {
-        $request->validate(['qualification_id' => 'nullable|integer']);
-        if (!$request->filled('qualification_id')) {
-            return null;
+        $request->validate(['qualification_ids' => 'nullable|array', 'qualification_ids.*' => 'required|integer']);
+
+        $qualifications = Qualification::findOrFail(array_unique($request->input('qualification_ids') ?? []));
+        foreach ($qualifications as $qualification) {
+            $this->ensureCurrentClient($qualification->client_id);
         }
 
-        $qualification = Qualification::findOrFail($request->input('qualification_id'));
-        $this->ensureCurrentClient($qualification->client_id);
-
-        return $qualification->id;
+        return $qualifications->modelKeys();
     }
 }
