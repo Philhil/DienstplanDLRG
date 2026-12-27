@@ -56,12 +56,10 @@ class Tag extends Model
         return self::seesInternal() ? $query : $query->where('tags.internal', false);
     }
 
-    /** Tags of the current client the user can choose. Users only get internal ones, their tags are not for everybody. */
-    public static function selectable($internalOnly = false)
+    /** Tags of the current client the user can choose. */
+    public static function selectable()
     {
-        $query = self::where('client_id', Auth::user()->currentclient_id)->visible()->ordered();
-
-        return $internalOnly ? $query->where('internal', true) : $query;
+        return self::where('client_id', Auth::user()->currentclient_id)->visible()->ordered();
     }
 
     /** Ids out of a request as plain numbers, without the empty value of the form. */

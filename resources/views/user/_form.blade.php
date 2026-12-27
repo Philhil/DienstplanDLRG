@@ -67,7 +67,8 @@
 {{-- only passed to admins of the current client --}}
 @if(!empty($membership))
     <div class="col-sm-10">
-        @include('tag._field', ['object' => $membership, 'internalOnly' => true])
+        @include('tag._field', ['object' => $membership])
+        <p class="help-block">Normale Tags sieht der Benutzer in seinem Profil, interne sehen nur Admins.</p>
     </div>
 @endif
 

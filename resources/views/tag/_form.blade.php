@@ -54,7 +54,7 @@
                                 {{ html()->hidden('internal', 0)->id('') }}
                                 {{ html()->checkbox('internal', (bool) old('internal', $tag->internal), 1)->class('filled-in')->id('internal') }}
                                 {{ html()->label('Intern (nur Admins sehen diesen Tag)', 'internal') }}
-                                <p class="help-block">Benutzer können nur interne Tags bekommen.</p>
+                                <p class="help-block">Einen normalen Tag an einem Benutzer sehen der Benutzer selbst und die Admins, andere Mitglieder nicht.</p>
                                 {!! $errors->first('internal', '<p class="help-block">:message</p>') !!}
                             </div>
                         </div>

@@ -14,6 +14,7 @@ use App\Qualification;
 use App\Qualification_user;
 use App\Service;
 use App\Survey;
+use App\Tag;
 use App\Training;
 use App\Training_user;
 use App\User;
@@ -360,6 +361,15 @@ class GenerateDemoClient extends Command
                 'dateStart' => Carbon::today()->addWeek()->hour(19)->minute(0)->second(0),
                 'dateEnd' => Carbon::today()->addWeek()->hour(21)->minute(0)->second(0),
             ]);
+
+            $this->createTags($client, [
+                ['Wache See', 'bg-blue', 10, false, [$service_yesterday, $service_tomorrow, $service_nextweek]],
+                ['Wache Freibad', 'bg-teal', 20, false, [$service_focal]],
+                ['Veranstaltung', 'bg-deep-orange', 30, false, [$service_focal, $news]],
+                ['Ausbildung', 'bg-green', 40, false, [$training, $prakti]],
+                ['Bootsführer-Anwärter', 'bg-purple', 50, false, [Client_user::where('user_id', $user->id)->first()]],
+                ['Gespräch offen', 'bg-grey', 60, true, [Client_user::where('user_id', $user->id)->first()]],
+            ]);
         }
         else
         {
@@ -430,6 +440,20 @@ class GenerateDemoClient extends Command
                     $reason, $admin);
                 //entries in the past, only in the demo data; quietly because entries must not be changed
                 $entry->forceFill(['created_at' => Carbon::today()->subDays($daysAgo)->hour(18)])->saveQuietly();
+            }
+        }
+    }
+
+    /** Each tag: name, color, order, internal, tagged objects */
+    private function createTags(Client $client, array $tags)
+    {
+        foreach ($tags as [$name, $color, $sortorder, $internal, $objects]) {
+            $tag = new Tag(compact('name', 'color', 'sortorder', 'internal'));
+            $tag->client_id = $client->id;
+            $tag->save();
+
+            foreach ($objects as $object) {
+                $object->tags()->attach($tag->id);
             }
         }
     }

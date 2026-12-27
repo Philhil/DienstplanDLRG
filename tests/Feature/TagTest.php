@@ -442,35 +442,57 @@ class TagTest extends TestCase
         $this->assertSame(['Offen'], $this->names($training));
     }
 
-    public function test_users_only_get_internal_tags_and_these_stay_internal()
+    public function test_users_see_their_own_tags_except_internal_ones()
     {
         $internal = $this->makeInternalTag('Vorstand');
-        $public = $this->makeTag('Offen');
+        $public = $this->makeTag('Anwärter');
         $url = '/user/' . $this->member->id;
-        $this->actingAs($this->admin);
 
-        $this->get("$url/edit")->assertOk()->assertSee('Vorstand')->assertDontSee('Offen');
-        $this->get('/user')->assertOk()->assertSee('Vorstand')->assertDontSee('Offen');
-        $this->put($url, $this->userForm($this->member, ['name' => 'Neu', 'tags' => ['', $public->id]]))->assertStatus(402);
-        $this->assertNotSame('Neu', $this->member->fresh()->name);
+        $this->actingAs($this->admin)->get("$url/edit")->assertOk()->assertSee('Vorstand')->assertSee('Anwärter');
+        $this->put($url, $this->userForm($this->member, ['tags' => ['', $internal->id, $public->id]]))->assertRedirect();
+        $this->assertSame(['Anwärter', 'Vorstand'], $this->names($this->membership($this->member)));
+        $this->get('/user')->assertOk()->assertSee('Vorstand')->assertSee('Anwärter');
 
+        $label = '<span class="label tag bg-teal">Anwärter</span>';
+        $this->actingAs($this->member)->get($url)->assertOk()->assertSee('Deine Tags:')->assertSee($label, false)->assertDontSee('Vorstand');
+        //users do not change their tags
+        $this->put($url, $this->userForm($this->member, ['tags' => ['']]))->assertStatus(402);
+        $this->put($url, $this->userForm($this->member))->assertRedirect();
+        $this->assertSame(['Anwärter', 'Vorstand'], $this->names($this->membership($this->member)));
+
+        //other members see nothing of it
+        $other = $this->makeMember($this->client);
+        $this->actingAs($other);
+        foreach (['/home', '/service', '/user/' . $other->id, $url] as $page) {
+            $this->get($page)->assertDontSee($label, false)->assertDontSee('Vorstand');
+        }
+        $this->get('/user/' . $other->id)->assertOk()->assertDontSee('Deine Tags:');
+    }
+
+    public function test_own_tags_are_those_of_the_current_client()
+    {
+        $membership = new Client_user(['client_id' => $this->other->id, 'user_id' => $this->member->id]);
+        $membership->approved = true;
+        $membership->save();
+        $membership->syncTags([$this->makeTag('Jugend', $this->other)->id]);
+
+        $this->actingAs($this->member)->get('/user/' . $this->member->id)->assertOk()->assertDontSee('Jugend');
+        $this->member->update(['currentclient_id' => $this->other->id]);
+        $this->actingAs($this->member->fresh())->get('/user/' . $this->member->id)->assertOk()->assertSee('Jugend');
+    }
+
+    public function test_internal_can_be_switched()
+    {
+        $tag = $this->makeInternalTag('Vorstand');
         $checked = '/<input[^>]*type="checkbox"[^>]*name="internal"[^>]*checked/';
-        $this->assertMatchesRegularExpression($checked, $this->get("/tag/$internal->id/edit")->getContent());
-        $this->assertDoesNotMatchRegularExpression($checked, $this->get("/tag/$public->id/edit")->getContent());
+        $this->actingAs($this->admin);
+        $this->assertMatchesRegularExpression($checked, $this->get("/tag/$tag->id/edit")->getContent());
 
-        $data = ['name' => 'Vorstand', 'color' => 'bg-red', 'internal' => 0];
-        $this->put($url, $this->userForm($this->member, ['tags' => ['', $internal->id]]))->assertRedirect();
-        $this->put("/tag/$internal->id", $data)->assertSessionHasErrors('internal');
-        $this->assertTrue($internal->fresh()->internal);
-        $this->put("/tag/$internal->id", ['internal' => 1] + $data)->assertSessionHasNoErrors();
-        $this->assertSame('bg-red', $internal->fresh()->color);
-
-        $this->put($url, $this->userForm($this->member, ['tags' => ['']]))->assertRedirect();
-        $this->put("/tag/$internal->id", $data)->assertSessionHasNoErrors();
-        $this->assertFalse($internal->fresh()->internal);
+        $this->put("/tag/$tag->id", ['name' => 'Vorstand', 'color' => 'bg-red', 'internal' => 0])->assertSessionHasNoErrors();
+        $this->assertFalse($tag->fresh()->internal);
+        $this->assertDoesNotMatchRegularExpression($checked, $this->get("/tag/$tag->id/edit")->getContent());
         $this->post('/tag', ['name' => 'Neu', 'color' => 'bg-red', 'internal' => 1])->assertSessionHasNoErrors();
         $this->assertTrue(Tag::where('name', 'Neu')->first()->internal);
-        $this->get('/tag/create')->assertOk()->assertSee('Intern (nur Admins sehen diesen Tag)');
     }
 
     public function test_deleted_objects_leave_no_orphans()

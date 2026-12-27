@@ -17,6 +17,9 @@
                     @if(Auth::id() == $user->id)
                         <a href="{{ route('myactivities') }}">Meine Aktivitäten ansehen</a>
                     @endif
+                    @if($ownTags?->isNotEmpty())
+                        <div class="m-t-10">Deine Tags: @include('tag._labels', ['tags' => $ownTags])</div>
+                    @endif
                 </div>
                 <div class="body">
                     <div class="row">

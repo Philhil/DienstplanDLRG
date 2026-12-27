@@ -17,7 +17,7 @@
                 </ul>
             </div>
             <div class="body table-responsive">
-                <p>Mit Tags können Dienste, Fortbildungen, Nachrichten, Benutzer und Qualifikationen eingeteilt, gefiltert und sortiert werden. Interne Tags sehen nur Admins. Benutzer können nur interne Tags bekommen.</p>
+                <p>Mit Tags können Dienste, Fortbildungen, Nachrichten, Benutzer und Qualifikationen eingeteilt, gefiltert und sortiert werden. Interne Tags sehen nur Admins. Tags an einem Benutzer sehen er selbst und die Admins.</p>
                 <table class="table table-striped">
                     <thead>
                     <tr>

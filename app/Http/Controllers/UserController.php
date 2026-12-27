@@ -33,9 +33,9 @@ class UserController extends Controller
             abort(402, "Nope.");
         }
 
-        //only admins of the client see the tags of its users
+        //only admins see the tags of other users, everybody the own ones in the profile
         $showTags = Auth::user()->isAdmin() && Route::current()->getPrefix() != '/superadmin';
-        $filterTags = $showTags ? $this->filterTags($request, true) : [];
+        $filterTags = $showTags ? $this->filterTags($request) : [];
 
         if (Auth::user()->isSuperAdmin() && Route::current()->getPrefix() == '/superadmin')
         {
@@ -142,7 +142,11 @@ class UserController extends Controller
             $debug[$year] = [$from, $to, [$qualfication_credits[$year] ]];
         }
 
-        return view('user.profile', compact('qualfication_credits', 'all_qualfications_where_trainings_exsist_and_user_has', 'years'))->with('user', $user);
+        //the own tags without the internal ones, these are only for admins
+        $ownTags = Auth::id() == $user->id
+            ? $user->client_user()->where('client_id', Auth::user()->currentclient_id)->withVisibleTags()->first()?->tags : null;
+
+        return view('user.profile', compact('ownTags', 'qualfication_credits', 'all_qualfications_where_trainings_exsist_and_user_has', 'years'))->with('user', $user);
     }
 
     /**
@@ -200,7 +204,7 @@ class UserController extends Controller
         );
 
         $membership = $this->taggableMembership($user);
-        $tags = $this->requestedTags($request, true);
+        $tags = $this->requestedTags($request);
         if ($tags !== null && !$membership) {
             abort(402, "Nope.");
         }
@@ -267,7 +271,7 @@ class UserController extends Controller
         return $clientIds->first();
     }
 
-    /** Tags of a user belong to the membership in the current client, only its admins see and set them. */
+    /** Tags of a user belong to the membership in the current client, only its admins set them. */
     private function taggableMembership(User $user)
     {
         return Auth::user()->isAdmin() ? $user->client_user()->where('client_id', Auth::user()->currentclient_id)->first() : null;

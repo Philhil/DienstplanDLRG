@@ -41,7 +41,7 @@
                     </button>
                 @endif
                 @if($showTags)
-                    @include('tag._filter', ['internalOnly' => true])
+                    <div class="m-t-15">@include('tag._filter')</div>
                 @endif
                 <table data-toggle="table" class="table table-striped table-hover" data-show-toggle="true"
                        data-show-columns="true"
