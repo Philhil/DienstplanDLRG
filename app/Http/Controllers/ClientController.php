@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Events\UserRegistered;
@@ -9,6 +10,7 @@ use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 
 class ClientController extends Controller
@@ -75,11 +77,14 @@ class ClientController extends Controller
         $client->seasonStart = Carbon::createFromFormat('d.m', $request->get("seasonStart"));
         $client->weeklyServiceviewEmail = isset($request['weeklyServiceviewEmail']);
         $client->isMailinglistCommunication = isset($request['isMailinglistCommunication']);
-        $client->save();
+        DB::transaction(function () use ($client) {
+            $client->save();
 
-        $client_user = new Client_user(['user_id' => Auth::user()->id, 'client_id' => $client->id, 'isAdmin' => true]);
-        $client_user->approved = true;
-        $client_user->save();
+            $client_user = new Client_user(['user_id' => Auth::user()->id, 'client_id' => $client->id, 'isAdmin' => true]);
+            $client_user->approved = true;
+            $client_user->save();
+            ActivityLog::record(ActivityLog::MEMBER_RIGHTS, $client->id, Auth::user(), ['isAdmin' => ['old' => false, 'new' => true]]);
+        });
 
         Session::flash('message', $client->name . ' erfolgreich angelegt!');
         return redirect(action('ClientController@show', [$client->id]));
@@ -203,14 +208,12 @@ class ClientController extends Controller
 
             if ($isAdmin)
             { //set admin
-                $clientuser->isAdmin = true;
-                $clientuser->save();
+                $this->changeRight($clientuser, 'isAdmin', true);
                 return "true";
             }
             else if(Client_user::where(['client_id' => $request->get('client_id'), 'isAdmin' => true, 'approved' => true])->count() > 1) //es muss immer min. 1 admin einem client zugeordnet sein
             { //remove admin
-                $clientuser->isAdmin = false;
-                $clientuser->save();
+                $this->changeRight($clientuser, 'isAdmin', false);
                 return "true";
             }
         }
@@ -234,8 +237,7 @@ class ClientController extends Controller
                 abort(402, "Nope.");
             }
 
-            $clientuser->isTrainingEditor = $request->get('isTrainingEditor') == 1 ? true : false;
-            $clientuser->save();
+            $this->changeRight($clientuser, 'isTrainingEditor', $request->get('isTrainingEditor') == 1);
             return "true";
         }
         return "false";
@@ -258,11 +260,24 @@ class ClientController extends Controller
                 abort(402, "Nope.");
             }
 
-            $clientuser->isStatisticEditor = $request->get('isStatisticEditor') == 1 ? true : false;
-            $clientuser->save();
+            $this->changeRight($clientuser, 'isStatisticEditor', $request->get('isStatisticEditor') == 1);
             return "true";
         }
         return "false";
+    }
+
+    private function changeRight(Client_user $clientuser, $right, $value)
+    {
+        $changes = ActivityLog::diff([$right => (bool) $clientuser->$right], [$right => $value]);
+        if (empty($changes)) {
+            return;
+        }
+
+        DB::transaction(function () use ($clientuser, $right, $value, $changes) {
+            $clientuser->$right = $value;
+            $clientuser->save();
+            ActivityLog::record(ActivityLog::MEMBER_RIGHTS, $clientuser->client_id, $clientuser->user, $changes);
+        });
     }
 
     public function apply()
@@ -274,7 +289,10 @@ class ClientController extends Controller
     public function applyrequest($id)
     {
         if (!Client_user::where(['user_id' => Auth::user()->id, 'client_id' => $id])->count() > 0) {
-            Client_user::create(['user_id' => Auth::user()->id, 'client_id' => $id]);
+            DB::transaction(function () use ($id) {
+                Client_user::create(['user_id' => Auth::user()->id, 'client_id' => $id]);
+                ActivityLog::record(ActivityLog::MEMBER_APPLIED, $id, Auth::user());
+            });
             event(new UserRegistered(Auth::user(), Client::find($id)));
         }
         return redirect()->back();
@@ -282,7 +300,11 @@ class ClientController extends Controller
 
     public function applyrevert($id)
     {
-        Client_user::where(['user_id' => Auth::user()->id, 'client_id' => $id, 'approved' => 0])->forceDelete();
+        DB::transaction(function () use ($id) {
+            if (Client_user::where(['user_id' => Auth::user()->id, 'client_id' => $id, 'approved' => 0])->forceDelete() > 0) {
+                ActivityLog::record(ActivityLog::MEMBER_WITHDRAWN, $id, Auth::user());
+            }
+        });
         return redirect()->back();
     }
 
@@ -299,13 +321,17 @@ class ClientController extends Controller
         $user = User::findOrFail($user_id);
         if ($user->id != Auth::user()->id)
         {
-            if ($user->currentclient_id == $client_id)
-            {
-                $user->currentclient_id = NULL;
-                $user->save();
-            }
+            DB::transaction(function () use ($user, $client_id) {
+                if ($user->currentclient_id == $client_id)
+                {
+                    $user->currentclient_id = NULL;
+                    $user->save();
+                }
 
-            Client_user::where(['user_id' => $user->id, 'client_id' => $client_id])->forceDelete();
+                if (Client_user::where(['user_id' => $user->id, 'client_id' => $client_id])->forceDelete() > 0) {
+                    ActivityLog::record(ActivityLog::MEMBER_REMOVED, $client_id, $user);
+                }
+            });
         }
 
         return redirect()->back();
@@ -325,6 +351,10 @@ class ClientController extends Controller
         }
 
         $client = Client::findorfail($request->get('client_id'));
+        $modules = function () use ($client) {
+            return array_map('boolval', $client->only(['module_survey', 'module_training', 'module_training_credit', 'module_statistic']));
+        };
+        $old = $modules();
 
         switch ($request->get('module')){
             case "module_survey":
@@ -340,7 +370,14 @@ class ClientController extends Controller
                 $client->module_statistic = $request->get('state') == "true" ? 1 : 0;
                 break;
         }
-        $client->save();
+
+        DB::transaction(function () use ($client, $old, $modules) {
+            $client->save();
+            $changes = ActivityLog::diff($old, $modules());
+            if (!empty($changes)) {
+                ActivityLog::record(ActivityLog::CLIENT_MODULES, $client->id, $client, $changes);
+            }
+        });
 
         Session::flash('alert-success', 'Modul erfolgreich gespeichert!');
         return "true";

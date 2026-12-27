@@ -44,6 +44,10 @@
             </div>
         </div>
         <!-- #END# Input -->
+
+        @if($client_user)
+            @include('user._helper')
+        @endif
     </div>
 @endsection
 

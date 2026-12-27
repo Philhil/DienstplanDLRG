@@ -177,6 +177,36 @@ class User extends Authenticatable
         return $this->hasMany(Client_user::class);
     }
 
+    /**
+     * Zuordnung zu einer Gliederung (Status, Herkunft, Freigabe).
+     */
+    public function clientUserOf($clientId)
+    {
+        return $this->client_user->firstWhere('client_id', $clientId);
+    }
+
+    /**
+     * Zentrale Zählregel für Helfer: in der Gliederung zugeordnet + freigegeben,
+     * optional eingeschränkt auf bestimmte Status (Client_user::STATUS_*).
+     */
+    public function scopeApprovedInClient($query, $clientId, $statuses = null)
+    {
+        return $query->whereHas('client_user', function ($query) use ($clientId, $statuses) {
+            $query->where('client_user.client_id', '=', $clientId)
+                ->where('client_user.approved', '=', true);
+
+            if ($statuses !== null) {
+                $query->whereIn('client_user.activityStatus', $statuses);
+            }
+        });
+    }
+
+    //Aktive Helfer (Grün)
+    public function scopeActiveInClient($query, $clientId)
+    {
+        return $query->approvedInClient($clientId, [Client_user::STATUS_GREEN]);
+    }
+
     public function clients()
     {
         return $this->hasManyThrough(

@@ -2,6 +2,25 @@
 
 @section('head')
     <link rel="stylesheet" href="/plugins/bootstrap-table/bootstrap-table.min.css">
+    <style>
+        /* Das Theme blendet Checkboxen ohne eigenes Label aus */
+        .bs-checkbox input[type="checkbox"], .card-view input[type="checkbox"] {
+            position: static !important;
+            opacity: 1 !important;
+        }
+
+        .helper-status::before {
+            content: "";
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            margin-right: 6px;
+            border-radius: 50%;
+        }
+        .helper-status-green::before { background-color: #4CAF50; }
+        .helper-status-yellow::before { background-color: #FFC107; }
+        .helper-status-red::before { background-color: #F44336; }
+    </style>
 @endsection
 
 @section('content')
@@ -13,10 +32,18 @@
                 </h2>
             </div>
             <div class="body table-responsive">
+                @if($showHelperStatus)
+                    @if($errors->any())
+                        <div class="alert alert-danger">{{$errors->first()}}</div>
+                    @endif
+                    <button type="button" class="btn btn-primary waves-effect" id="status-button" disabled>
+                        <i class="material-icons">traffic</i> Status setzen (<strong id="status-count">0</strong>)
+                    </button>
+                @endif
                 <table data-toggle="table" class="table table-striped table-hover" data-show-toggle="true"
                        data-show-columns="true"
                        data-search="true" data-search-highlight="true" data-show-search-clear-button="true"
-                       data-cookie="true" data-cookie-id-table="userView"
+                       data-cookie="true" data-cookie-id-table="{{$showHelperStatus ? 'userViewStatus' : 'userView'}}"
                        data-filter-control="true"
                        data-show-export="true"
                        @if(!Browser::isDesktop())
@@ -25,9 +52,17 @@
                 >
                     <thead>
                     <tr>
+                        @if($showHelperStatus)
+                            <th data-field="selected" data-checkbox="true"></th>
+                            <th data-field="status" data-sortable="true" data-filter-control="select" data-filter-strict-search="true">Status</th>
+                        @endif
                         <th data-sortable="true" data-field="Name" data-filter-control="input">Name</th>
                         <th data-sortable="true" data-field="Vorname" data-filter-control="input">Vorname</th>
                         <th data-field="mail">E-Mail</th>
+                        @if($showHelperStatus)
+                            <th data-field="origin" data-sortable="true" data-filter-control="select" data-filter-strict-search="true" data-visible="false">Herkunft</th>
+                            <th data-field="origin_type" data-sortable="true" data-filter-control="select" data-filter-strict-search="true">Typ</th>
+                        @endif
                         @foreach($qualifications as $qualification)
                             <th data-field="quali_{{$qualification->short}}" data-filter-control="select" data-visible="false">{{$qualification->short}}</th>
                         @endforeach
@@ -37,10 +72,20 @@
                     <tbody>
 
                     @foreach($users as $user)
-                        <tr>
+                        @php $membership = $showHelperStatus ? $user->clientUserOf($authuser->currentclient_id) : null; @endphp
+                        <tr data-user-id="{{$user->id}}" data-user-name="{{$user->first_name}} {{$user->name}}">
+                            @if($showHelperStatus)
+                                <td></td>
+                                {{-- nur Text, der Spaltenfilter kann kein HTML --}}
+                                <td class="helper-status helper-status-{{$membership->activityStatus}}">{{$membership->statusLabel()}}</td>
+                            @endif
                             <td>{{$user->name}}</td>
                             <td>{{$user->first_name}}</td>
                             <td>{{$user->email}}</td>
+                            @if($showHelperStatus)
+                                <td>{{$membership->helperOriginName ?? \App\Client_user::ORIGIN_UNKNOWN_LABEL}}</td>
+                                <td>{{$membership->originTypeLabel()}}</td>
+                            @endif
                             @foreach($qualifications as $qualification)
                                 <td>
                                     @if($user->qualifications->contains('id', $qualification->id))
@@ -90,9 +135,52 @@
                     @endforeach
                     </tbody>
                 </table>
+                @if($showHelperStatus)
+                    <p class="text-muted m-t-20">
+                        @foreach(\App\Client_user::STATUS_DESCRIPTIONS as $status => $description)
+                            @include('helper._status', ['status' => $status]) {{$description}} &nbsp;
+                        @endforeach
+                    </p>
+                @endif
             </div>
         </div>
     </div>
+
+    @if($showHelperStatus)
+    <div class="modal fade" id="statusModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <form method="POST" action="{{ route('helper.status') }}">
+                    @csrf
+                    <div id="status-user-ids"></div>
+                    <div class="modal-header">
+                        <h4 class="modal-title">Status ändern</h4>
+                    </div>
+                    <div class="modal-body">
+                        <p>Ausgewählt: <strong id="status-user-names"></strong></p>
+                        @foreach(\App\Client_user::STATUS_LABELS as $status => $label)
+                            <div>
+                                <input type="radio" name="activityStatus" id="bulk_status_{{$status}}" value="{{$status}}" class="with-gap" required>
+                                <label for="bulk_status_{{$status}}">{{$label}} - {{\App\Client_user::STATUS_DESCRIPTIONS[$status]}}</label>
+                            </div>
+                        @endforeach
+                        <div class="form-group m-t-20">
+                            <div class="form-line">
+                                <label for="bulk_reason">Grund *</label>
+                                <input type="text" id="bulk_reason" name="reason" class="form-control" maxlength="191" required>
+                            </div>
+                            <small class="text-muted">Bitte keine persönlichen oder sensiblen Angaben eintragen.</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-link waves-effect" data-dismiss="modal">Abbrechen</button>
+                        <button type="submit" class="btn btn-success waves-effect">Status setzen</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    @endif
 @endsection
 
 @section('post_body')
@@ -105,7 +193,28 @@
 
     <script>
         $( document ).ready(function() {
-            $('.table').bootstrapTable({});
+            var $table = $('.table').bootstrapTable({});
+
+            @if($showHelperStatus)
+            function selectedUsers() {
+                return $table.bootstrapTable('getSelections').map(function (row) { return row._data; });
+            }
+
+            $table.on('check.bs.table uncheck.bs.table check-all.bs.table uncheck-all.bs.table post-body.bs.table', function () {
+                var count = selectedUsers().length;
+                $('#status-count').text(count);
+                $('#status-button').prop('disabled', count === 0);
+            });
+
+            $('#status-button').on('click', function () {
+                var users = selectedUsers();
+                $('#status-user-names').text(users.map(function (user) { return user['user-name']; }).join(', '));
+                $('#status-user-ids').empty().append(users.map(function (user) {
+                    return $('<input type="hidden" name="user_ids[]">').val(user['user-id']);
+                }));
+                $('#statusModal').modal('show');
+            });
+            @endif
         });
     </script>
 @endsection
