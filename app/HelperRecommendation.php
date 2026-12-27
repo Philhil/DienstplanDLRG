@@ -7,13 +7,11 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Recommends a status for the helpers of a client from what they took part in (#167).
+ * From Client::activeFrom participations in a season on somebody is "aktiv", below "gelegentlich aktiv".
  * Only a recommendation: the status is never changed automatically.
  */
 class HelperRecommendation
 {
-    /** From this number of participations in a season on somebody is "aktiv", below "gelegentlich aktiv". */
-    const ACTIVE_FROM = 3;
-
     /** In the first months of a season also the last one counts, otherwise nobody would be active in January. */
     const SEASON_START_MONTHS = 6;
 
@@ -113,7 +111,7 @@ class HelperRecommendation
             $counts = $usePrevious ? $previous : $current;
             $count = array_sum($counts);
 
-            if ($count >= self::ACTIVE_FROM) {
+            if ($count >= $this->client->activeFrom) {
                 $status = Client_user::STATUS_GREEN;
             } elseif ($count > 0) {
                 $status = Client_user::STATUS_YELLOW;

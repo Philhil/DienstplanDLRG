@@ -110,6 +110,31 @@ class HelperRecommendationTest extends TestCase
         $this->assertSame(Client_user::STATUS_YELLOW, $this->recommendation($user)->status);
     }
 
+    public function test_every_client_sets_its_own_limit()
+    {
+        $this->assertSame(3, $this->client->fresh()->activeFrom);
+        $user = $this->helper(Client_user::STATUS_RED);
+        foreach (['2026-02-01', '2026-03-01', '2026-04-01'] as $date) {
+            $this->serve($user, $date);
+        }
+        $save = fn ($client, $value) => $this->put('/client/' . $client->id, ['name' => $client->name, 'seasonStart' => '01.01', 'mailSenderName' => 'Dienstplan',
+            'mailReplyAddress' => 'dienstplan@example.com', 'defaultServiceStart' => '10:00', 'defaultServiceEnd' => '19:00', 'activeFrom' => $value]);
+
+        $this->actingAs($this->admin);
+        $save($this->client, 4)->assertOk()->assertSee('name="activeFrom"', false)->assertSee('value="4"', false);
+        $this->assertSame(Client_user::STATUS_YELLOW, $this->recommendation($user)->status);
+        $this->get('/helper')->assertSee('ab 4 Teilnahmen');
+        $save($this->client, 2)->assertOk();
+        $this->assertSame(Client_user::STATUS_GREEN, $this->recommendation($user)->status);
+
+        foreach ([1, 0, -3, 101, 2.5, 'x', '', [5]] as $wrong) {
+            $save($this->client, $wrong)->assertSessionHasErrors('activeFrom');
+        }
+        $save($this->other, 5)->assertStatus(402);
+        $this->assertSame(2, $this->client->fresh()->activeFrom);
+        $this->assertSame(3, $this->other->fresh()->activeFrom);
+    }
+
     public function test_only_real_participations_of_this_client_count()
     {
         $user = $this->helper(Client_user::STATUS_RED);
