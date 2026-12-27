@@ -4,8 +4,8 @@ name: dienstplan
 
 x-app: &app
   image: ${IMAGE_NAME:-ghcr.io/philhil/dienstplandlrg}:${IMAGE_TAG:-latest}
-  # owner of the checkout
-  user: "${APP_UID:-1000}:${APP_GID:-1000}"
+  # own user of the server that owns nothing but storage
+  user: "${APP_UID:?APP_UID is missing in .env}:${APP_GID:?APP_GID is missing in .env}"
   env_file: .env
   environment:
     DB_HOST: ${DB_HOST:-host.docker.internal}
@@ -17,8 +17,11 @@ x-app: &app
   volumes:
     - .:/var/www/html:ro
     - ./storage:/var/www/html/storage
+  # nothing can be written except storage and what is lost with the container
+  read_only: true
   # every container has its own caches, written at the start
   tmpfs:
+    - /tmp:mode=1777,size=512m
     - /var/www/html/bootstrap/cache:mode=1777
     - /var/www/html/storage/framework/views:mode=1777
   restart: unless-stopped
@@ -26,6 +29,10 @@ x-app: &app
     - no-new-privileges:true
   cap_drop:
     - ALL
+  # a problem in here must not slow down the other applications of the server
+  mem_limit: ${APP_MEMORY:-1g}
+  pids_limit: 200
+  cpu_shares: 512
   logging:
     driver: json-file
     options:
@@ -61,6 +68,8 @@ services:
   composer:
     <<: *app
     profiles: ["tools"]
+    # owner of the checkout, the only one who may change the code
+    user: "${CODE_UID:-1000}:${CODE_GID:-1000}"
     entrypoint: ["composer"]
     volumes:
       - .:/var/www/html

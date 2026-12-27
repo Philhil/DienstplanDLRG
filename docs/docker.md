@@ -45,8 +45,10 @@ Die Container haben das feste Netz `172.30.71.0/24`. Drei Dinge sind nötig, **d
 
    ```bash
    ufw allow from 172.30.71.0/24 to any port 3306 proto tcp
-   ufw status
+   ufw status verbose                  # "Default: deny (incoming)"
    ```
+
+   Diese Voreinstellung ist wichtig: Sie verhindert, dass der Container andere Dienste des Servers erreicht. Läuft Mail oder Redis auf dem Server selbst, deren Port genauso freigeben, sonst nichts. Der Datenbankbenutzer aus Punkt 3 darf nur die Datenbank des Dienstplans sehen.
 
 2. MariaDB muss außerhalb von `127.0.0.1` lauschen: in der Konfiguration (Debian: `/etc/mysql/mariadb.conf.d/50-server.cnf`) `bind-address = 0.0.0.0` setzen und MariaDB neu starten. Die Adresse der Docker-Bridge allein einzutragen ist riskant: Startet MariaDB nach einem Neustart vor Docker, gibt es sie noch nicht und die Datenbank startet nicht. Danach von einem anderen Rechner prüfen, dass Port 3306 nicht erreichbar ist.
 
@@ -57,14 +59,28 @@ Die Container haben das feste Netz `172.30.71.0/24`. Drei Dinge sind nötig, **d
    GRANT ALL PRIVILEGES ON DATENBANK.* TO 'dienstplan'@'172.30.71.%';
    ```
 
-### 3. Einstellungen
+### 3. Eigenen Benutzer anlegen
+
+Der Container läuft mit einem Benutzer, dem auf dem Server nur `storage` gehört. Der Code gehört weiter dir und ist für ihn nur lesbar.
+
+```bash
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin dienstplan
+sudo chown -R dienstplan:dienstplan storage
+id dienstplan                          # Werte für APP_UID und APP_GID
+```
+
+Diesen Benutzer **nicht** in die Gruppe `docker` aufnehmen, sie kommt Root-Rechten gleich.
+
+### 4. Einstellungen
 
 Die vorhandene `.env` behalten (vorher kopieren) und anpassen. Ohne vorhandene `.env`: `.env.production.example` nach `.env` kopieren, `APP_KEY` erzeugt `echo "base64:$(openssl rand -base64 32)"`.
 
 | Eintrag | Wert |
 |---|---|
 | `COMPOSE_FILE` | `docker-compose.production.yaml`. **Fehlt er, startet `docker compose` die Entwicklungsumgebung.** |
-| `APP_UID`, `APP_GID` | Besitzer des Verzeichnisses: `stat -c '%u %g' .` |
+| `APP_UID`, `APP_GID` | der Benutzer aus Schritt 3: `id -u dienstplan`, `id -g dienstplan` |
+| `CODE_UID`, `CODE_GID` | Besitzer des Verzeichnisses, nur für Composer: `stat -c '%u %g' .` |
+| `APP_MEMORY` | höchster Speicher je Container, Standard `1g` |
 | `DB_HOST` | `host.docker.internal`, denn `127.0.0.1` wäre der Container selbst |
 | `DB_USERNAME`, `DB_PASSWORD` | der Benutzer aus Schritt 2 |
 | `MAIL_HOST`, `REDIS_HOST` | ebenfalls `host.docker.internal`, falls bisher `127.0.0.1` oder `localhost` |
@@ -74,13 +90,13 @@ Die vorhandene `.env` behalten (vorher kopieren) und anpassen. Ohne vorhandene `
 | `QUEUE_DRIVER` | `database` (der Name ist hier nicht `QUEUE_CONNECTION`) |
 | `BACKUP_DISK` | `s3` (Standard) oder `local` |
 
-Werte mit Sonderzeichen wie `$` oder `#` in einfache Anführungszeichen setzen. `.env` schützen: `chmod 600 .env`. `storage` muss dem Benutzer aus `APP_UID` gehören.
+Werte mit Sonderzeichen wie `$` oder `#` in einfache Anführungszeichen setzen. `.env` schützen: `chmod 600 .env`. Der Container muss die Datei nicht lesen können, er bekommt die Werte beim Start.
 
-### 4. Alte Installation anhalten
+### 5. Alte Installation anhalten
 
 Der bisherige **Queue-Worker** (supervisor oder systemd) und der **Cronjob** mit `schedule:run` müssen aus sein und dürfen auch nach einem Neustart nicht wiederkommen. Sonst gehen Mails und Sicherungen doppelt raus. Die alten Konfigurationen für den Rückweg aufheben.
 
-### 5. Starten
+### 6. Starten
 
 ```bash
 docker compose pull
@@ -93,7 +109,7 @@ curl -i http://127.0.0.1:8080/up       # 200 OK: Webserver und Datenbank arbeite
 
 Migrationen laufen in der Produktion nie von selbst, nur mit dem Befehl oben.
 
-### 6. Reverse Proxy umstellen
+### 7. Reverse Proxy umstellen
 
 Die alte nginx-Konfiguration aufheben und die Anfragen an den Container geben:
 
@@ -115,7 +131,7 @@ server {
 
 Die Anwendung glaubt diesen Angaben nur, wenn sie über den Server selbst kommen (`172.30.71.1`, änderbar mit `TRUSTED_PROXIES`). Davon hängt die Anmeldesperre ab, die je IP-Adresse zählt. Danach prüfen: Anmeldung, Uhrzeiten der Dienste, PDF, „Passwort vergessen“ als Mailtest.
 
-**Zurück zum Betrieb ohne Docker:** `docker compose down`, alte `.env`, alte nginx-Konfiguration, Queue-Worker und Cronjob wieder aktivieren.
+**Zurück zum Betrieb ohne Docker:** `docker compose down`, `storage` wieder dem alten Besitzer geben, alte `.env`, alte nginx-Konfiguration, Queue-Worker und Cronjob wieder aktivieren.
 
 ## Anwendung aktualisieren
 
@@ -152,6 +168,18 @@ Veröffentlicht wird erst, wenn die Tests der Anwendung im dev-Image bestanden s
 
 - **Einmalig:** Nach dem ersten Lauf muss der Eigentümer das Paket auf GitHub öffentlich schalten (Packages → `dienstplandlrg` → Package settings → Change visibility → Public). Vorher schlägt `docker compose pull` ohne Anmeldung fehl.
 - **60-Tage-Regel:** GitHub schaltet Zeitpläne in öffentlichen Repositories nach 60 Tagen ohne Aktivität ab. Dann unter Actions den Workflow wieder aktivieren.
+
+## Was der Container darf
+
+Wird die Anwendung angegriffen, soll der Rest des Servers geschützt bleiben:
+
+- kein Root, keine Sonderrechte, eigener Benutzer
+- alles ist schreibgeschützt, auch der Code. Ausnahmen: `storage` und Zwischenspeicher, die mit dem Container verschwinden
+- von den PHP-Dateien führt der Webserver nur `public/index.php` aus
+- begrenzter Speicher, begrenzte Zahl an Prozessen und Nachrang bei der Rechenzeit
+- vom Server ist nur erreichbar, was die Firewall freigibt
+
+Nicht geschützt sind die Daten und Zugänge des Dienstplans selbst (Datenbank, Mail, Backup-Speicher), denn die Anwendung braucht sie. Nach einem Vorfall müssen sie geändert werden.
 
 ## Fehlersuche
 

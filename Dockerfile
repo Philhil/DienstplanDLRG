@@ -1,7 +1,7 @@
 # Runtime images: PHP, nginx and supervisor. The application itself is mounted, see docs/docker.md
 #   dev         docker-compose.yaml
 #   production  docker-compose.production.yaml
-FROM php:8.4-fpm-bookworm AS base
+FROM php:8.4-fpm-trixie AS base
 
 ARG CUSTOM_CA_CERT_B64=
 ARG HTTP_PROXY=
@@ -50,6 +50,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
+COPY docker/mariadb-client.cnf /etc/mysql/mariadb.conf.d/99-app.cnf
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-app.ini
 # has to be read after zz-docker.conf of the base image
 COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zzz-app.conf
@@ -62,7 +63,7 @@ ENV COMPOSER_HOME=/tmp/composer \
 
 WORKDIR /var/www/html
 
-# Never root. The compose files replace it with the owner of the mounted code (APP_UID, APP_GID)
+# Never root. The compose files replace it (APP_UID, APP_GID)
 USER www-data
 
 EXPOSE 8080

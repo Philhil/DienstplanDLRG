@@ -83,12 +83,12 @@ jobs:
         tags: ${{ steps.dev.outputs.tags }}
         labels: ${{ steps.dev.outputs.labels }}
 
-    # Runs directly on the host, as in production
+    # Runs directly on the host, as in production. Without TLS, like most existing databases.
     - name: Start database
       run: |
         docker run -d --name database --network host \
           -e MARIADB_ROOT_PASSWORD=root -e MARIADB_DATABASE=dlrgdienstplan-dev \
-          -e MARIADB_USER=dlrgdienstplan-dev -e MARIADB_PASSWORD=password mariadb:11.8
+          -e MARIADB_USER=dlrgdienstplan-dev -e MARIADB_PASSWORD=password mariadb:11.8 --skip-ssl
         timeout 90 sh -c 'until docker exec database healthcheck.sh --connect --innodb_initialized; do sleep 2; done'
 
     - name: Run the tests of the application in the dev image
@@ -99,16 +99,28 @@ jobs:
 
     - name: Start the production setup
       run: |
-        sed -e "s|^APP_UID=.*|APP_UID=$(id -u)|" -e "s|^APP_GID=.*|APP_GID=$(id -g)|" \
+        sed -e "s|^APP_UID=.*|APP_UID=4711|" -e "s|^APP_GID=.*|APP_GID=4711|" \
+          -e "s|^CODE_UID=.*|CODE_UID=$(id -u)|" -e "s|^CODE_GID=.*|CODE_GID=$(id -g)|" \
           -e "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" \
           -e "s|^DB_DATABASE=.*|DB_DATABASE=dlrgdienstplan-dev|" \
           -e "s|^DB_USERNAME=.*|DB_USERNAME=dlrgdienstplan-dev|" \
           -e "s|^DB_PASSWORD=.*|DB_PASSWORD=password|" .env.production.example > .env
+        chmod 600 .env
+        sudo chown -R 4711:4711 storage
         docker compose run --rm composer install --no-dev --no-interaction
         docker compose run --rm app php artisan migrate --force
         docker compose up -d --wait
         curl -fsS http://127.0.0.1:8080/login | grep -q '<form'
         curl -fsS http://127.0.0.1:8080/impressum | grep -q 'Maria Mustermann'
+
+    - name: Check the backup and the isolation
+      run: |
+        docker compose exec -T app php artisan backup:run --only-db --disable-notifications
+        sudo find storage/app -name '*.zip' -size +1k | grep -q .
+        echo '<?php echo "executed";' > public/probe.php
+        test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/probe.php)" = 404
+        test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/index.php/probe.php)" = 404
+        docker compose exec -T app sh -c 'test "$(id -u)" = 4711 && ! cat .env && ! touch /var/tmp/probe && ! touch public/probe'
 
     - name: Show logs
       if: failure()
