@@ -42,8 +42,8 @@ Use Docker Compose for a local test/development instance. The stack consists of:
 | `redis`   | Cache, sessions, queue                                         | internal only           |
 | `mailpit` | Catches all outgoing mails                                     | http://localhost:8025   |
 
-The image contains no `.env` and no `APP_KEY`. All configuration is passed as environment variables in
-`docker-compose.yaml`. If `APP_KEY` is not set, a key is generated on first start and stored in the `app-storage` volume.
+The image only contains the runtime (PHP, nginx, Composer), your working copy is mounted into the container. Settings in
+`docker-compose.yaml` win over your `.env`. The first start installs the Composer packages and, if missing, creates `.env` with an `APP_KEY`.
 On start the container runs the migrations and (with `IS_DEMO=true` and `DEMO_DATA_ON_START=true`) creates the demo client if the database is empty.
 
 ### Requirements
@@ -54,8 +54,10 @@ On start the container runs the migrations and (with `IS_DEMO=true` and `DEMO_DA
 ### Start
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
+
+If your user id is not 1000, run `export APP_UID=$(id -u) APP_GID=$(id -g)` first. On ARM machines add `--build`.
 
 Login with the demo accounts:
 
@@ -68,14 +70,16 @@ Login with the demo accounts:
 docker compose logs -f app                          # logs of nginx, php-fpm, queue, scheduler
 docker compose exec app php artisan migrate:status
 docker compose exec app php artisan demo:createDemoClient   # reset demo data
-docker compose up -d --build                        # apply code changes
+docker compose exec app composer install            # after changes of composer.lock
+docker compose exec app vendor/bin/phpunit          # tests, they reset the development database
+docker compose pull && docker compose up -d         # update PHP and nginx
 docker compose down                                 # stop
-docker compose down -v                              # stop and delete database + storage
+docker compose down -v                              # stop and delete the database
 ```
 
 ### Corporate proxy / TLS interception (Composer curl error 60)
 
-If build fails with an SSL certificate error while Composer downloads packages from GitHub, your network likely uses a company proxy with TLS interception.
+If the start fails with an SSL certificate error while Composer downloads packages from GitHub, your network likely uses a company proxy with TLS interception.
 
 1. Export your company root certificate (for example to `C:\cert\mycert.crt`).
 2. In the same Windows PowerShell shell where you run Docker, set proxy and certificate variables:
@@ -89,11 +93,16 @@ $env:CUSTOM_CA_CERT_B64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\
 
 ```bash
 docker compose build --no-cache --progress=plain app
+docker compose up -d
 ```
 
 Important: variables must be set in the same shell session as `docker compose build`. If not, Compose resolves `CUSTOM_CA_CERT_B64` as empty and the certificate is not imported.
 
-The Dockerfile imports this certificate into the container trust store before running Composer.
+The Dockerfile imports this certificate into the container trust store.
+
+## Production with Docker
+
+See [docs/docker.md](docs/docker.md) (German): first start with an existing database, updates, rollback and how the images are built. The development setup above is not suitable for production.
 
 ## Setup on Debian based Linux (Server).
 _People with other Distros like me with Gentoo should know what to do_
