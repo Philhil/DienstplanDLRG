@@ -88,7 +88,7 @@ class GenerateDemoClient extends Command
                 'name' => "User",
                 'first_name' => "User",
                 'email' => "user.demodienstplan@philhil.de",
-                'mobilenumber' => "491234567",
+                'mobilenumber' => "+4915100000001",
                 'password' => bcrypt("user"),
                 'currentclient_id' => $client->id
             ]);
@@ -99,7 +99,7 @@ class GenerateDemoClient extends Command
                 'name' => "FocalUser",
                 'first_name' => "FocalUser",
                 'email' => "focaluser.demodienstplan@philhil.de",
-                'mobilenumber' => "497654321",
+                'mobilenumber' => "+4915100000002",
                 'password' => bcrypt("user"),
                 'currentclient_id' => $client->id
             ]);
@@ -420,7 +420,7 @@ class GenerateDemoClient extends Command
                 'name' => $helper['name'],
                 'first_name' => $helper['first_name'],
                 'email' => Str::ascii(Str::lower($helper['first_name'] . '.' . $helper['name'])) . '.demodienstplan@philhil.de',
-                'mobilenumber' => ($helper['mobile'] ?? true) ? '+49 151 000000' . ($i + 10) : null,
+                'mobilenumber' => ($helper['mobile'] ?? true) ? '+49151000000' . ($i + 10) : null,
                 'password' => bcrypt(Str::random(40)),
                 'currentclient_id' => $client->id
             ]);

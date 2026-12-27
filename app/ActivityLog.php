@@ -188,9 +188,9 @@ class ActivityLog extends Model
         foreach ($this->getAttribute('changes') ?? [] as $field => $change) {
             $line = (self::FIELD_LABELS[$field] ?? $field) . ': ';
             if ($change['old'] !== null) {
-                $line .= self::valueText($change['old']) . ' → ';
+                $line .= self::valueText($change['old'], $field) . ' → ';
             }
-            $lines[] = $line . self::valueText($change['new']);
+            $lines[] = $line . self::valueText($change['new'], $field);
         }
         return $lines;
     }
@@ -200,8 +200,11 @@ class ActivityLog extends Model
         return 'Gelöschter Benutzer (#' . $id . ')';
     }
 
-    private static function valueText($value)
+    private static function valueText($value, $field)
     {
+        if ($field === 'mobilenumber') {
+            $value = PhoneNumber::format($value);
+        }
         if (is_bool($value)) {
             return $value ? 'ja' : 'nein';
         }
