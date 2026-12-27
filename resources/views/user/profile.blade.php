@@ -15,7 +15,7 @@
                         {{$user->first_name}} {{$user->name}}
                     </h2>
                     @if(Auth::id() == $user->id)
-                        <a href="{{ route('myservices') }}">Meine Aktivitäten ansehen</a>
+                        <a href="{{ route('myactivities') }}">Meine Aktivitäten ansehen</a>
                     @endif
                 </div>
                 <div class="body">

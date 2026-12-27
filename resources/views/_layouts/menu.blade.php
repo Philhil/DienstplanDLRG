@@ -35,8 +35,8 @@
                     <span>Dienste</span>
                 </a>
             </li>
-            <li class="{{active('myservices')}}">
-                <a href="{{ route('myservices') }}">
+            <li class="{{active('myactivities')}}">
+                <a href="{{ route('myactivities') }}">
                     <i class="material-icons">assignment_ind</i>
                     <span>Meine Aktivitäten</span>
                 </a>

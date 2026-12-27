@@ -130,7 +130,7 @@ class RouteCredentialsTest extends TestCase
         $this->post('/sendServicePDF', $session)->assertRedirect('/login');
 
         //own services
-        $this->followingRedirects()->get('/myservices')->assertStatus(200)->assertViewIs('auth.login');
+        $this->followingRedirects()->get('/myactivities')->assertStatus(200)->assertViewIs('auth.login');
 
         //userguide
         $this->followingRedirects()->get('/userguide')->assertStatus(200)->assertViewIs('auth.login');
@@ -503,9 +503,9 @@ class RouteCredentialsTest extends TestCase
             ->assertStatus(200)->assertViewIs('email.serviceslist')
             ->assertSee('Stand')->assertSee('Uhr')->assertSee('Datum');
 
-        //GET|HEAD                               | myservices
-        $this->actingAs($user)->get('/myservices')
-            ->assertStatus(200)->assertViewIs('myservices.index')
+        //GET|HEAD                               | myactivities
+        $this->actingAs($user)->get('/myactivities')
+            ->assertStatus(200)->assertViewIs('myactivities.index')
             ->assertSee('Impressum')->assertSee('Datenschutz');
 
         //GET|HEAD                               | news

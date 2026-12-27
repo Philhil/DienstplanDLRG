@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 
-class MyServicesController extends Controller
+class MyActivitiesController extends Controller
 {
     const PER_PAGE = 25;
 
@@ -53,12 +53,12 @@ class MyServicesController extends Controller
         $totals = $this->totals($past);
 
         $page = LengthAwarePaginator::resolveCurrentPage();
-        $past = (new LengthAwarePaginator($past->forPage($page, self::PER_PAGE), $past->count(), self::PER_PAGE, $page, ['path' => route('myservices')]))
+        $past = (new LengthAwarePaginator($past->forPage($page, self::PER_PAGE), $past->count(), self::PER_PAGE, $page, ['path' => route('myactivities')]))
             ->appends(['season' => $season, 'type' => $type]);
 
         $showCredits = $client->module_training && $client->module_training_credit;
 
-        return view('myservices.index', compact('types', 'type', 'seasons', 'season', 'upcoming', 'past', 'totals', 'showCredits'));
+        return view('myactivities.index', compact('types', 'type', 'seasons', 'season', 'upcoming', 'past', 'totals', 'showCredits'));
     }
 
     private function services(Client $client)

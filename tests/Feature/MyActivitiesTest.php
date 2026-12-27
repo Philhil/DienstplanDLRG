@@ -17,7 +17,7 @@ use Tests\Feature\Concerns\UsesClients;
 use Tests\TestCase;
 
 /** The page "Meine Aktivitäten": only own and fixed services and trainings of the current client. */
-class MyServicesTest extends TestCase
+class MyActivitiesTest extends TestCase
 {
     use RefreshDatabase, UsesClients;
 
@@ -69,7 +69,7 @@ class MyServicesTest extends TestCase
 
     private function page($query = '')
     {
-        return $this->actingAs($this->user->fresh())->get('/myservices' . $query);
+        return $this->actingAs($this->user->fresh())->get('/myactivities' . $query);
     }
 
     public function test_shows_own_services_and_trainings_with_totals()
@@ -171,7 +171,7 @@ class MyServicesTest extends TestCase
     public function test_link_in_menu_and_on_the_own_profile_only()
     {
         $this->prepare();
-        $this->get('/myservices')->assertRedirect('/login');
+        $this->get('/myactivities')->assertRedirect('/login');
         $this->client->update(['module_training' => true]);
         $this->page()->assertSee('Meine Aktivitäten')->assertSee('Deine Dienste und Fortbildungen');
         $this->client->update(['module_training' => false]);

@@ -22,7 +22,7 @@
                 <h2>Meine Aktivitäten <small>{{isset($types['training']) ? 'Deine Dienste und Fortbildungen' : 'Deine Dienste'}}</small></h2>
             </div>
             <div class="body">
-                <form method="GET" action="{{route('myservices')}}" class="clearfix">
+                <form method="GET" action="{{route('myactivities')}}" class="clearfix">
                     <div class="col-sm-4">
                         <label for="season">Saison</label>
                         <select name="season" id="season" class="form-control" onchange="this.form.submit()">
@@ -56,7 +56,7 @@
                     <h2>Kommende <small>unabhängig von der gewählten Saison</small></h2>
                 </div>
                 <div class="body">
-                    @include('myservices._table', ['entries' => $upcoming])
+                    @include('myactivities._table', ['entries' => $upcoming])
                 </div>
             </div>
         </div>
@@ -83,7 +83,7 @@
                 @if($past->isEmpty())
                     <p>Keine Einträge in diesem Zeitraum.</p>
                 @else
-                    @include('myservices._table', ['entries' => $past])
+                    @include('myactivities._table', ['entries' => $past])
                     {{ $past->links() }}
                 @endif
             </div>
