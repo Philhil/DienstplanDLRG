@@ -16,6 +16,7 @@ class ActivityLog extends Model
     const UPDATED_AT = null;
 
     const HELPER_STATUS = 'helper.status';
+    const HELPER_DISMISSED = 'helper.dismissed';
     const HELPER_ORIGIN = 'helper.origin';
     const HELPER_EXPORT = 'helper.export';
     const MEMBER_APPLIED = 'member.applied';
@@ -31,6 +32,7 @@ class ActivityLog extends Model
 
     const ACTION_LABELS = [
         self::HELPER_STATUS => 'Einsatzstatus geändert',
+        self::HELPER_DISMISSED => 'Empfehlung abgelehnt',
         self::HELPER_ORIGIN => 'Herkunft geändert',
         self::HELPER_EXPORT => 'Helferliste exportiert',
         self::MEMBER_APPLIED => 'Aufnahme beantragt',
@@ -47,6 +49,7 @@ class ActivityLog extends Model
 
     const FIELD_LABELS = [
         'activityStatus' => 'Status',
+        'recommendation' => 'Empfohlener Status',
         'origin' => 'Herkunft',
         'export' => 'Umfang',
         'member_approved' => 'Freigabe in der Gliederung',
