@@ -45,7 +45,7 @@ class HelperController extends Controller
 
         $status_counts = $this->countByStatus($helpers);
 
-        //Rot zählt in keiner der folgenden Kennzahlen
+        //"nicht aktiv" zählt in keiner der folgenden Kennzahlen
         $available = $helpers->filter(function ($helper) {
             return $helper->membership->isAvailable();
         });
@@ -90,7 +90,7 @@ class HelperController extends Controller
     }
 
     /**
-     * CSV-Export der aktiven Helfer (Grün), optional inklusive Gelb.
+     * CSV-Export der aktiven Helfer, optional inklusive der gelegentlich aktiven.
      *
      * @return \Symfony\Component\HttpFoundation\StreamedResponse
      */
@@ -139,7 +139,7 @@ class HelperController extends Controller
                 $this->writeCsvRow($out, $row);
             }
             fclose($out);
-        }, 'helferliste_' . (!empty($filter['include_yellow']) ? 'gruen_gelb' : 'gruen') . '_' . Carbon::now()->format('Y-m-d') . '.csv', [
+        }, 'helferliste_' . (!empty($filter['include_yellow']) ? 'aktiv_gelegentlich' : 'aktiv') . '_' . Carbon::now()->format('Y-m-d') . '.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
@@ -273,7 +273,7 @@ class HelperController extends Controller
 
     private function describeExport($client, $filter, $count)
     {
-        $parts = ['CSV ' . (!empty($filter['include_yellow']) ? 'Grün + Gelb' : 'nur Grün'), $count . ' Person(en)'];
+        $parts = ['CSV ' . (!empty($filter['include_yellow']) ? 'aktiv + gelegentlich aktiv' : 'nur aktiv'), $count . ' Person(en)'];
 
         if (!empty($filter['qualification_id'])) {
             $parts[] = 'Qualifikation: ' . $client->Qualifications()->find($filter['qualification_id'])->name;
