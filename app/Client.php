@@ -29,6 +29,7 @@ class Client extends Model
         'mailReplyAddress',
         'defaultServiceStart',
         'defaultServiceEnd',
+        'activeFrom',
         'module_training',
         'module_training_credit',
         'module_statistic',
@@ -37,11 +38,13 @@ class Client extends Model
 
     protected $casts = [
         'create_at' => 'datetime',
-        'seasonStart' => 'datetime'
+        'seasonStart' => 'datetime',
+        'activeFrom' => 'integer',
     ];
 
     protected $attributes = [
         'weeklyServiceviewContent' => 'all',
+        'activeFrom' => 3,
     ];
 
     public function user_all()

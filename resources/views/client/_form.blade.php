@@ -53,6 +53,16 @@
     </div>
 </div>
 
+<div class="col-md-12">
+    <b>{{ html()->label('Helfer gilt als aktiv ab … Teilnahmen pro Saison', 'activeFrom') }}</b>
+    <div class="form-group {{ $errors->has('activeFrom') ? 'has-error' : ''}}">
+        <div class="form-line">
+            {{ html()->number('activeFrom', null, 2, 100)->class('form-control')->required() }}
+        </div>
+        {!! $errors->first('activeFrom', '<p class="help-block">:message</p>') !!}
+        <p class="help-block">Für die Empfehlungen in der Helferübersicht. Dienste und Fortbildungen zählen gleich viel, bei weniger Teilnahmen wird „gelegentlich aktiv“ empfohlen.</p>
+    </div>
+</div>
 
 <div class="col-md-12">
     <b>{{ html()->label('Automatismen', 'weeklyServiceviewEmail') }}</b>
