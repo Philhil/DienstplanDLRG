@@ -146,14 +146,7 @@
                             <span>Qualifikationen</span>
                         </a>
                     </li>
-                    <li class="{{active('tag.*')}}">
-                        <a href="{{ action('TagController@index') }}">
-                            <i class="material-icons">label</i>
-                            <span>Tags</span>
-                        </a>
-                    </li>
-
-                    <li class="{{active('client.show')}}">
+                    <li class="{{active(['client.show', 'tag.*'])}}">
                         <a href="{{action('ClientController@show', \Illuminate\Support\Facades\Auth::user()->currentclient_id)}}">
                             <i class="material-icons">group</i>
                             <span>Gliederung</span>

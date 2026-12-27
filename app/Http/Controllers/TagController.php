@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
 
@@ -22,13 +21,10 @@ class TagController extends Controller
         });
     }
 
+    /** The list is part of the page of the client. */
     public function index()
     {
-        $tags = Tag::where('client_id', Auth::user()->currentclient_id)->ordered()->select('tags.*')
-            ->selectSub(DB::table('taggables')->selectRaw('count(*)')->whereColumn('tag_id', 'tags.id'), 'used')
-            ->get();
-
-        return view('tag.index', compact('tags'));
+        return $this->toList();
     }
 
     public function create()
@@ -61,7 +57,12 @@ class TagController extends Controller
         $this->findTag($id)->delete();
 
         Session::flash('successmessage', 'Tag gelöscht');
-        return redirect(action('TagController@index'));
+        return $this->toList();
+    }
+
+    private function toList()
+    {
+        return redirect(action('ClientController@show', Auth::user()->currentclient_id) . '#tags');
     }
 
     private function findTag($id)
@@ -90,6 +91,6 @@ class TagController extends Controller
         $tag->save();
 
         Session::flash('successmessage', 'Tag gespeichert');
-        return redirect(action('TagController@index'));
+        return $this->toList();
     }
 }

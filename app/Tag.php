@@ -66,6 +66,14 @@ class Tag extends Model
         return self::where('client_id', Auth::user()->currentclient_id)->visible()->ordered();
     }
 
+    /** All tags of a client with the number of objects that have them, for the administration. */
+    public static function withUses($client_id)
+    {
+        return self::where('client_id', $client_id)->ordered()->select('tags.*')
+            ->selectSub(DB::table('taggables')->selectRaw('count(*)')->whereColumn('tag_id', 'tags.id'), 'used')
+            ->get();
+    }
+
     /** Ids out of a request as plain numbers, without the empty value of the form. */
     public static function ids($input)
     {
