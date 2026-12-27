@@ -10,6 +10,7 @@ use App\Position;
 use App\PositionCandidature;
 use App\Qualification;
 use App\Service;
+use App\Tag;
 use App\ServiceInformation;
 use App\Training;
 use App\User;
@@ -28,7 +29,7 @@ class ServiceController extends Controller
      */
     public function index(Request $request)
     {
-        $filterTags = $this->filterTags($request);
+        $filterTags = $this->rememberedFilterTags($request, Tag::FILTER_SERVICE);
 
         if(Auth::user()->isAdmin())
         {

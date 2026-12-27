@@ -5,9 +5,9 @@
 @endsection
 
 @section('content')
-    @include('tag._filter', ['defaultSort' => 'nach Datum'])
+    @include('tag._filter', ['defaultSort' => 'nach Datum', 'remember' => 'alle Fortbildungen anzeigen'])
     @if(count($trainings) == 0)
-        Aktuell keine Fortbildungen
+        {{empty($filterTags) ? 'Aktuell keine Fortbildungen' : 'Aktuell keine Fortbildungen mit diesen Tags'}}
     @endif
     @foreach($trainings as $training)
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">

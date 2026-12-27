@@ -4,9 +4,9 @@
 @endsection
 
 @section('content')
-    @include('tag._filter')
+    @include('tag._filter', ['remember' => 'alle Dienste anzeigen'])
     @if(count($services) == 0)
-        Aktuell keine Dienste
+        {{empty($filterTags) ? 'Aktuell keine Dienste' : 'Aktuell keine Dienste mit diesen Tags'}}
     @endif
     @foreach($services as $service)
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
