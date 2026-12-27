@@ -648,6 +648,7 @@ class RouteCredentialsTest extends TestCase
 
         //GET|HEAD
         $this->actingAs($user)->get('/servicehistory')->assertStatus(402);  //only as admin
+        $this->actingAs($user)->get('/service')->assertDontSee('Dienst Historie');
         //GET|HEAD
         $this->actingAs($user)->get('/service/finalize/1')->assertStatus(402);  //only as admin
 

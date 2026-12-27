@@ -81,7 +81,7 @@ class AdminRouteTest extends TestCase
             ->assertStatus(200)->assertViewIs('service.create');
 
         $this->actingAs($admin)->get('/servicehistory')
-            ->assertStatus(200);
+            ->assertStatus(200)->assertSeeInOrder(['Administration', 'Dienst anlegen', 'Dienst Historie']);
 
         $this->actingAs($admin)->get('/service/'.$service->id.'/edit')
             ->assertStatus(200)->assertViewIs('service.edit');
