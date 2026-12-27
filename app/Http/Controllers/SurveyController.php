@@ -77,8 +77,8 @@ class SurveyController extends Controller
             $survey->client_id = Auth::user()->currentclient_id;
             $survey->title = $request->get('title');
             $survey->content = $request->get('content');
-            $survey->dateStart = empty($request->get('dateStart')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateStart'));
-            $survey->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
+            $survey->dateStart = empty($request->get('dateStart')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('dateStart'));
+            $survey->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('dateEnd'));
             $survey->mandatory = isset($request['mandatory']);
             $survey->passwordConfirmationRequired = isset($request['passwordConfirmationRequired']);
             $survey->qualification_id = $this->ownQualificationId($request);
@@ -191,8 +191,8 @@ class SurveyController extends Controller
             $this->ensureCurrentClient($survey->client_id);
             $survey->title = $request->get('title');
             $survey->content = $request->get('content');
-            $survey->dateStart = empty($request->get('dateStart')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateStart'));
-            $survey->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
+            $survey->dateStart = empty($request->get('dateStart')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('dateStart'));
+            $survey->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('dateEnd'));
             $survey->mandatory = isset($request['mandatory']);
             $survey->passwordConfirmationRequired = isset($request['passwordConfirmationRequired']);
             $survey->qualification_id = $this->ownQualificationId($request);
