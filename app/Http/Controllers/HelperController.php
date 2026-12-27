@@ -200,21 +200,39 @@ class HelperController extends Controller
 
         $changed = DB::transaction(function () use ($data) {
             $memberships = $this->lockMemberships($data['user_ids']);
-            $recommendations = (new HelperRecommendation(Auth::user()->currentclient()))->for($memberships);
+            $recommendations = $this->shownRecommendations(new HelperRecommendation(Auth::user()->currentclient()), $memberships, $data);
 
-            return $memberships->filter(function ($membership) use ($data, $recommendations) {
-                //nur was auf der Seite stand, die Empfehlung kann sich inzwischen geändert haben
+            return $memberships->whereIn('user_id', $recommendations->keys())->filter(function ($membership) use ($data, $recommendations) {
                 $recommendation = $recommendations->get($membership->user_id);
-                if (!$recommendation || $recommendation->status !== ($data['recommended'][$membership->user_id] ?? null)) {
-                    return false;
-                }
-
                 $reason = ($data['reason'] ?? null) ? $data['reason'] . ' (' . $recommendation->reason . ')' : $recommendation->reason;
                 return $membership->changeStatus($recommendation->status, $reason, Auth::user());
             })->count();
         });
 
         Session::flash('successmessage', 'Empfehlung bei ' . $changed . ' Person(en) übernommen');
+        return $this->redirectToOverview($request);
+    }
+
+    /**
+     * Lehnt die Empfehlung bei den ausgewählten Personen ab, der Status bleibt.
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function dismissRecommendations(Request $request)
+    {
+        $this->abortIfNoAdmin();
+
+        $data = $request->validate($this->selectionRules() + ['recommended' => ['nullable', 'array']], $this->messages());
+
+        $dismissed = DB::transaction(function () use ($data) {
+            $memberships = $this->lockMemberships($data['user_ids'])->keyBy('user_id');
+            $recommendation = new HelperRecommendation(Auth::user()->currentclient());
+
+            return $this->shownRecommendations($recommendation, $memberships, $data)
+                ->each(fn ($recommended, $userId) => $recommendation->dismiss($memberships[$userId], $recommended, Auth::user()))->count();
+        });
+
+        Session::flash('successmessage', 'Empfehlung bei ' . $dismissed . ' Person(en) abgelehnt');
         return $this->redirectToOverview($request);
     }
 
@@ -307,6 +325,15 @@ class HelperController extends Controller
         if (!Auth::user()->isAdmin() && !Auth::user()->isSuperAdmin()) {
             abort(402, "Nope.");
         }
+    }
+
+    /**
+     * Nur Empfehlungen, die so auf der Seite standen, sie können sich inzwischen geändert haben.
+     */
+    private function shownRecommendations(HelperRecommendation $recommendation, $memberships, array $data)
+    {
+        return $recommendation->for($memberships)
+            ->filter(fn ($recommended, $userId) => $recommended->status === ($data['recommended'][$userId] ?? null));
     }
 
     private function selectionRules()

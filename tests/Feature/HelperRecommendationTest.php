@@ -254,6 +254,60 @@ class HelperRecommendationTest extends TestCase
         $this->apply([], Client_user::STATUS_YELLOW)->assertSessionHasErrors('user_ids');
     }
 
+    private function dismiss(User $user, $status)
+    {
+        return $this->actingAs($this->admin)->post('/helper/recommendations/dismiss', ['user_ids' => [$user->id], 'recommended' => [$user->id => $status]]);
+    }
+
+    public function test_declined_recommendation_stays_away_until_another_status_is_recommended()
+    {
+        $user = $this->helper(Client_user::STATUS_RED, ['name' => 'Selten']);
+        $same = $this->helper(Client_user::STATUS_RED, ['name' => 'Ebenso']);
+        foreach ([$user, $same] as $helper) {
+            $this->serve($helper, '2026-02-01');
+        }
+
+        $this->dismiss($user, Client_user::STATUS_GREEN)->assertRedirect(); //outdated or manipulated
+        $this->assertSame(0, ActivityLog::count());
+
+        $this->dismiss($user, Client_user::STATUS_YELLOW)->assertRedirect(route('helper.index') . '#helper-open');
+        $this->assertNull($this->recommendation($user));
+        $this->assertNotNull($this->recommendation($same));
+        $this->assertSame(Client_user::STATUS_RED, $this->membership($user)->activityStatus);
+        $this->get('/helper')->assertSee('Offene Zuordnungen (1)')->assertSee('Ebenso')->assertDontSee('Selten');
+        $log = ActivityLog::sole();
+        $this->assertSame(ActivityLog::HELPER_DISMISSED, $log->action);
+        $this->assertSame('1 Dienst in dieser Saison', $log->reason);
+        $this->assertSame(['Empfohlener Status: gelegentlich aktiv'], $log->changeLines());
+
+        $this->apply([$user], Client_user::STATUS_YELLOW); //from a page that was still open
+        $this->dismiss($user, Client_user::STATUS_YELLOW);
+        $this->assertSame(Client_user::STATUS_RED, $this->membership($user)->activityStatus);
+        $this->assertSame(1, ActivityLog::count());
+
+        $this->serve($user, '2026-03-01');
+        $this->assertNull($this->recommendation($user), 'one more service, still the same status');
+        $this->serve($user, '2026-04-01');
+        $this->assertSame(Client_user::STATUS_GREEN, $this->recommendation($user)->status);
+    }
+
+    public function test_declined_recommendation_returns_in_a_new_season_or_after_a_change()
+    {
+        Carbon::setTestNow('2026-05-01');
+        $user = $this->helper(Client_user::STATUS_RED);
+        $this->serve($user, '2026-02-01');
+        $this->dismiss($user, Client_user::STATUS_YELLOW);
+        Carbon::setTestNow('2026-12-31 12:00');
+        $this->assertNull($this->recommendation($user));
+        Carbon::setTestNow('2027-01-01 12:00');
+        $this->assertSame('1 Dienst in der letzten Saison', $this->recommendation($user)->reason);
+
+        Carbon::setTestNow('2026-05-01');
+        $this->membership($user)->changeStatus(Client_user::STATUS_GREEN, 'Zurück', $this->admin);
+        Carbon::setTestNow('2026-08-15');
+        $this->assertSame(Client_user::STATUS_YELLOW, $this->recommendation($user)->status);
+    }
+
     public function test_missing_origin_and_tags_for_several_helpers()
     {
         $without = ['helperOriginType' => null, 'helperOriginName' => null];
@@ -309,6 +363,7 @@ class HelperRecommendationTest extends TestCase
         $tag = $this->tag('Intern');
         $requests = [
             '/helper/recommendations' => ['recommended' => [$user->id => 'yellow']],
+            '/helper/recommendations/dismiss' => ['recommended' => [$user->id => 'yellow']],
             '/helper/origin' => ['helperOriginType' => 'internal', 'helperOriginName' => 'OG Süd'],
             '/helper/tags' => ['tags' => [$tag->id]],
         ];
@@ -321,6 +376,7 @@ class HelperRecommendationTest extends TestCase
         $membership = $this->membership($user);
         $this->assertSame(Client_user::STATUS_GREEN, $membership->activityStatus);
         $this->assertNull($membership->helperOriginType);
+        $this->assertNull($membership->dismissedStatus);
         $this->assertSame(0, $membership->tags()->count());
 
         //a superadmin who is not admin of the client sees and sets no tags

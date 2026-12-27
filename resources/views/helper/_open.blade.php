@@ -1,4 +1,4 @@
-{{-- helpers without an origin or with a recommended status; one selection for the three actions --}}
+{{-- helpers without an origin or with a recommended status; one selection for all actions --}}
 <span class="anchor" id="helper-open"></span>
 <div class="row clearfix">
     <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
@@ -71,6 +71,7 @@
                                     <input type="text" class="form-control" id="helper-reason" name="reason" maxlength="100"
                                            value="{{old('reason', 'Empfehlung übernommen')}}" placeholder="Grund">
                                     <button type="submit" class="btn btn-primary waves-effect m-t-10 helper-action"><i class="material-icons">done_all</i> Status übernehmen</button>
+                                    <button type="submit" formaction="{{ route('helper.dismiss') }}" class="btn btn-default waves-effect m-t-10 helper-action"><i class="material-icons">close</i> Empfehlung ablehnen</button>
                                 </div>
                             @endif
                             <div class="helper-action-group" style="flex: 1 1 260px;">
@@ -101,6 +102,7 @@
                         So entsteht die Empfehlung: ab {{\App\HelperRecommendation::ACTIVE_FROM}} Teilnahmen in dieser Saison aktiv ({{$counted}}), darunter gelegentlich aktiv,
                         mehr als eine Saison ohne Teilnahme nicht aktiv. In den ersten {{\App\HelperRecommendation::SEASON_START_MONTHS}} Monaten einer Saison zählt auch die letzte.
                         Keine Empfehlung gibt es für neue Mitglieder in ihrer ersten Saison und {{\App\HelperRecommendation::QUIET_DAYS}} Tage nach einer Statusänderung.
+                        Eine abgelehnte Empfehlung kommt erst wieder, wenn ein anderer Status empfohlen wird, sich der Status ändert oder eine neue Saison beginnt.
                     </p>
                 @endif
             </div>

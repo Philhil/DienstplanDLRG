@@ -97,6 +97,9 @@ class Client_user extends Model
 
         $old = $this->statusLabel();
         $this->activityStatus = $status;
+        //a declined recommendation belonged to the old status
+        $this->dismissedStatus = null;
+        $this->dismissedSeason = null;
         $this->save();
         ActivityLog::record(ActivityLog::HELPER_STATUS, $this->client_id, $this->user,
             ['activityStatus' => ['old' => $old, 'new' => $this->statusLabel()]], $reason, $changedBy);

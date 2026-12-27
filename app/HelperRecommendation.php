@@ -123,13 +123,33 @@ class HelperRecommendation
                 return []; //was there in the last season, too early to say
             }
 
-            return $status === $membership->activityStatus ? [] : [$membership->user_id => (object) [
+            if ($status === $membership->activityStatus || $this->isDismissed($membership, $status)) {
+                return [];
+            }
+
+            return [$membership->user_id => (object) [
                 'status' => $status,
                 'reason' => $count > 0
                     ? $this->countText($counts) . ($usePrevious ? ' in der letzten Saison' : ' in dieser Saison')
                     : 'Keine Teilnahme seit ' . $this->previousFrom->format('d.m.Y'),
             ]];
         });
+    }
+
+    /** Declined stays declined until another status is recommended, the status changes or a new season starts. */
+    private function isDismissed(Client_user $membership, $status)
+    {
+        return $membership->dismissedStatus === $status && $membership->dismissedSeason === $this->from->toDateString();
+    }
+
+    /** Declines the recommended status and records it. Call it inside of a transaction. */
+    public function dismiss(Client_user $membership, $recommendation, User $dismissedBy)
+    {
+        $membership->dismissedStatus = $recommendation->status;
+        $membership->dismissedSeason = $this->from->toDateString();
+        $membership->save();
+        ActivityLog::record(ActivityLog::HELPER_DISMISSED, $membership->client_id, $membership->user,
+            ['recommendation' => ['old' => null, 'new' => Client_user::STATUS_LABELS[$recommendation->status]]], $recommendation->reason, $dismissedBy);
     }
 
     private function countText(array $counts)
