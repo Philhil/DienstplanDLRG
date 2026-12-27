@@ -5,6 +5,8 @@ namespace App\Exceptions;
 use Throwable;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Auth;
 
 class Handler extends ExceptionHandler
 {
@@ -49,7 +51,29 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable $exception)
     {
+        if ($exception instanceof TokenMismatchException && !$request->expectsJson()) {
+            return $this->expiredForm($request);
+        }
+
         return parent::render($request, $exception);
+    }
+
+    /** The web app on phones has no reload button, so nobody may be left on an error page. */
+    private function expiredForm($request)
+    {
+        $message = 'Die Seite war abgelaufen. Bitte versuche es noch einmal.';
+        $route = $request->route();
+        $needsLogin = Auth::guest() && in_array('auth', $route->gatherMiddleware());
+
+        if ($needsLogin || $request->is('login')) {
+            return redirect()->route('login')->withInput($request->only('email', 'remember'))->withErrors(['email' => $message]);
+        }
+
+        //lists in a form, e.g. the positions of a service, are not restored
+        $message .= ' Prüfe dabei deine Eingaben.';
+
+        return back()->withInput($request->except('_token', 'password', 'password_confirmation', 'captcha'))
+            ->withErrors(['email' => $message])->with('errormessage', $message);
     }
 
     public function renderForConsole($output, Throwable $exception)

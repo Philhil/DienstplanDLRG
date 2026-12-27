@@ -159,5 +159,50 @@
     <!-- Custom Js -->
     <script src="js/admin.js"></script>
 
+    <script>
+        (function () {
+            var form = document.getElementById('sign_in');
+            var button = form.querySelector('button[type=submit]');
+            var password = document.getElementById('password');
+            var loadedAt = Date.now();
+            var isSent = false;
+
+            //a second tap would send the form again with an expired token
+            form.addEventListener('submit', function (event) {
+                if (isSent) {
+                    event.preventDefault();
+                    return;
+                }
+                isSent = true;
+                button.disabled = true;
+                setTimeout(unlock, 10000); //no connection: the page stays open
+            });
+
+            function unlock() {
+                isSent = false;
+                button.disabled = false;
+            }
+
+            //the web app may show this page again after hours: get a fresh form
+            function refresh() {
+                if (document.visibilityState === 'visible' && Date.now() - loadedAt > 30 * 60 * 1000 && !password.value) {
+                    //only leave the page if the server answers, the web app has no reload button; sw.js would cache anything but text/html
+                    fetch('{{ route('login') }}', {cache: 'no-store', headers: {'Accept': 'text/html'}}).then(function (response) {
+                        if (response.ok && !isSent && !password.value) {
+                            window.location.replace('{{ route('login') }}');
+                        }
+                    }).catch(function () {});
+                }
+            }
+            document.addEventListener('visibilitychange', refresh);
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    unlock();
+                }
+                refresh();
+            });
+        })();
+    </script>
+
     </body>
 @endsection
