@@ -232,7 +232,7 @@ class ActivityLogTest extends TestCase
         foreach ($secrets as $secret) {
             ActivityLog::record(ActivityLog::USER_UPDATED, $client->id, $member, array_fill_keys(['password', 'remember_token', 'ical_token'], ['old' => $secret, 'new' => 'geheim-1234']));
         }
-        $this->assertSame(['old' => null, 'new' => 'geändert'], ActivityLog::first()->changes['password']);
+        $this->assertEquals(['old' => null, 'new' => 'geändert'], ActivityLog::first()->changes['password']); //MySQL sorts the keys of JSON
         $stored = ActivityLog::all()->toJson();
         foreach ($secrets as $secret) {
             $this->assertStringNotContainsString(trim(json_encode($secret), '"'), $stored);
