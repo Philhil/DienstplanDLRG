@@ -1,5 +1,5 @@
 #!/bin/bash
-# bash statt sh: dash verwirft Variablen mit Punkt im Namen (impressum.name, OFFER.DIENSTPLAN)
+# bash statt sh: sh ist in Debian die Shell "dash", und die verwirft Variablen mit Punkt im Namen (impressum.name, OFFER.DIENSTPLAN)
 set -e
 
 cd /var/www/html
