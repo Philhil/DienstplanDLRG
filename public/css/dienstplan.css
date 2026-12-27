@@ -44,9 +44,83 @@
 .label.tag {
     display: inline-block;
     border: 1px solid #ffffff;
+    border-radius: 4px;
     white-space: normal;
 }
 
-.tag-filter > div {
-    margin-bottom: 15px;
+.tag-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 8px;
+    border-radius: 50%;
+    vertical-align: -1px;
+}
+
+.tag-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 15px;
+    background-color: #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* already on a white card */
+.card .tag-filter {
+    padding: 0;
+    box-shadow: none;
+}
+
+.tag-filter-select {
+    flex: 1 1 220px;
+    max-width: 340px;
+}
+
+.tag-filter .bootstrap-select.form-control {
+    height: auto;
+    border: 1px solid #cccccc !important;
+    border-radius: 4px;
+}
+
+.tag-filter .bootstrap-select > .dropdown-toggle {
+    height: 36px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 12px;
+    line-height: 36px;
+    border-radius: 4px;
+}
+
+.tag-filter .bootstrap-select .filter-option {
+    top: 0;
+    margin-top: 0;
+    line-height: 36px;
+}
+
+.tag-filter .dropdown-menu {
+    margin-top: 4px !important;
+    border-radius: 4px;
+}
+
+.tag-filter .btn {
+    border-radius: 4px;
+}
+
+.tag-filter-active {
+    flex-basis: 100%;
+}
+
+.tag-filter-active a {
+    margin-left: 8px;
+}
+
+@media (max-width: 767px) {
+    .tag-filter-select {
+        flex-basis: 100%;
+        max-width: none;
+    }
 }

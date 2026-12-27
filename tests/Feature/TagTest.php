@@ -205,7 +205,9 @@ class TagTest extends TestCase
         $service = $this->makeService('Dienst', $tag);
         $this->actingAs($this->admin);
 
-        $this->get("/service/$service->id/edit")->assertOk()->assertSee('value="' . $tag->id . '" class="bg-teal"  selected', false);
+        $html = $this->get("/service/$service->id/edit")->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/value="' . $tag->id . '" data-content="[^"]*bg-teal[^"]*" +selected/', $html);
+        $this->assertDoesNotMatchRegularExpression('/value="' . $new->id . '" data-content="[^"]*" +selected/', $html);
         $this->put("/service/$service->id", $this->serviceForm())->assertRedirect();
         $this->assertSame(['Alt'], $this->names($service));
         $this->put("/service/$service->id", $this->serviceForm(['tags' => ['', $new->id]]))->assertRedirect();
@@ -368,6 +370,16 @@ class TagTest extends TestCase
         $this->member->currentclient_id = $this->client->id;
         $this->member->save();
         $this->assertSame([$own->id], $this->get('/service')->viewData('filterTags'));
+    }
+
+    public function test_name_in_the_selection_is_not_run_as_html()
+    {
+        $this->makeTag('<b>Wache</b>');
+        $html = $this->actingAs($this->member)->get('/service')->assertOk()->assertDontSee('<b>Wache</b>', false)->getContent();
+
+        //the script of the selection inserts the value of data-content as HTML
+        preg_match('/data-content="([^"]*)"/', $html, $match);
+        $this->assertSame('<span class="tag-dot bg-teal"></span>&lt;b&gt;Wache&lt;/b&gt;', html_entity_decode($match[1]));
     }
 
     public function test_filter_and_sorting_work_with_paging()
