@@ -86,7 +86,7 @@
                     </li>
                     <li class="{{active('helper.index')}}">
                         <a href="{{ action('HelperController@index') }}">
-                            <i class="material-icons">people</i>
+                            <i class="material-icons">how_to_reg</i>
                             <span>Helferübersicht</span>
                         </a>
                     </li>
@@ -119,7 +119,7 @@
                     </li>
                     <li class="{{active('training.history')}}">
                         <a href="{{ action('TrainingController@history') }}">
-                            <i class="material-icons">history_edu</i>
+                            <i class="material-icons">assignment</i>
                             <span>Fortbildung Historie</span>
                         </a>
                     </li>
