@@ -106,7 +106,6 @@ The Dockerfile imports this certificate into the container trust store.
 See [docs/docker.md](docs/docker.md) (German): first start with an existing database, updates, rollback and how the images are built. The development setup above is not suitable for production.
 
 ## Setup on Debian based Linux (Server).
-_People with other Distros like me with Gentoo should know what to do_
 
 * <code>apt-get install mariadb-server nginx php phpunit php-mysql php-mbstring php-zip php-mcrypt supervisor</code>
 
