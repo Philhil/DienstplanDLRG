@@ -155,8 +155,8 @@
                             <span>Gliederung</span>
                         </a>
                     </li>
-                    <li class="{{active('activity.index')}}">
-                        <a href="{{ route('activity.index') }}">
+                    <li class="{{active('activitylog.index')}}">
+                        <a href="{{ route('activitylog.index') }}">
                             <i class="material-icons">history</i>
                             <span>Historie</span>
                         </a>

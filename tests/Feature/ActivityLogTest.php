@@ -237,7 +237,7 @@ class ActivityLogTest extends TestCase
         foreach ($secrets as $secret) {
             $this->assertStringNotContainsString(trim(json_encode($secret), '"'), $stored);
         }
-        $this->actingAs($admin)->get('/activity')->assertOk()->assertSee('Passwort: geändert');
+        $this->actingAs($admin)->get('/activitylog')->assertOk()->assertSee('Passwort: geändert');
     }
 
     public function test_account_change_by_superadmin_is_logged_in_a_client_of_the_user()
@@ -270,12 +270,12 @@ class ActivityLogTest extends TestCase
         $this->assertSame(4, ActivityLog::count());
 
         foreach ([$ownAdmin, $superadmin] as $actor) {
-            foreach (['/activity', '/activity?person=' . $user->id] as $url) {
+            foreach (['/activitylog', '/activitylog?person=' . $user->id] as $url) {
                 $this->actingAs($actor)->get($url)->assertOk()->assertSee('Noch keine Änderungen')
                     ->assertDontSee('Fremd')->assertDontSee('alt@example.com')->assertDontSee('@example.com →')->assertDontSee('0151-');
             }
         }
-        $this->actingAs($secondAdmin)->get('/activity')->assertOk()->assertSee('neu1@example.com')->assertDontSee('neu2@example.com');
+        $this->actingAs($secondAdmin)->get('/activitylog')->assertOk()->assertSee('neu1@example.com')->assertDontSee('neu2@example.com');
 
         //a member of the client in which the superadmin is working
         $join($first);
@@ -306,7 +306,7 @@ class ActivityLogTest extends TestCase
         Client_user::create(['client_id' => $own->id, 'user_id' => $applicant->id]);
         $this->assertSame($home->id, $change($applicant, 3));
 
-        $this->actingAs($ownAdmin)->get('/activity')->assertOk()->assertSee('Noch keine Änderungen')->assertDontSee('0151-');
+        $this->actingAs($ownAdmin)->get('/activitylog')->assertOk()->assertSee('Noch keine Änderungen')->assertDontSee('0151-');
     }
 
     public function test_every_client_of_a_deleted_user_sees_the_deletion()
@@ -326,10 +326,10 @@ class ActivityLogTest extends TestCase
             $this->assertSame(['Fritz Fremd', null], [$entry->subject_label, $entry->changes]);
         }
         foreach ($clients as $client) {
-            $this->actingAs($this->makeMember($client, true))->get('/activity')->assertOk()->assertSee('Benutzer gelöscht')
+            $this->actingAs($this->makeMember($client, true))->get('/activitylog')->assertOk()->assertSee('Benutzer gelöscht')
                 ->assertSee('Fritz Fremd')->assertDontSee('fremd@example.com')->assertDontSee('0151-1');
         }
-        $this->actingAs($ownAdmin)->get('/activity')->assertOk()->assertSee('Noch keine Änderungen')
+        $this->actingAs($ownAdmin)->get('/activitylog')->assertOk()->assertSee('Noch keine Änderungen')
             ->assertDontSee('Fremd')->assertDontSee('fremd@example.com')->assertDontSee('0151-1');
 
         //without any client
@@ -337,7 +337,7 @@ class ActivityLogTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($superadmin)->delete('/user/' . $user->id)->assertRedirect();
         $this->assertSame([null], ActivityLog::pluck('client_id')->all());
-        $this->actingAs($ownAdmin)->get('/activity')->assertSee('Noch keine Änderungen');
+        $this->actingAs($ownAdmin)->get('/activitylog')->assertSee('Noch keine Änderungen');
     }
 
     public function test_admins_of_a_new_client()
@@ -382,7 +382,7 @@ class ActivityLogTest extends TestCase
         $entry = ActivityLog::aboutUser($member->id)->first();
         $this->assertSame(['user.deleted', 'Mia Muster', $client->id], [$entry->action, $entry->subject_label, $entry->client_id]);
         $this->assertSame($formerAdmin->id, ActivityLog::first()->actor_id);
-        $this->actingAs($admin)->get('/activity')->assertOk()
+        $this->actingAs($admin)->get('/activitylog')->assertOk()
             ->assertSee('Mia Muster - Gelöschter Benutzer (#' . $member->id . ')')
             ->assertSee('<td>Gelöschter Benutzer (#' . $formerAdmin->id . ')</td>', false);
         $this->actingAs($admin)->get('/user/' . $admin->id . '/edit')->assertOk()->assertSee('Gelöschter Benutzer (#' . $formerAdmin->id . ')');
@@ -414,17 +414,17 @@ class ActivityLogTest extends TestCase
         $this->makeEntry($own, $admin, $member, 'Grund-A');
         $this->makeEntry($other, $foreignAdmin, $member, 'Grund-B');
 
-        foreach (['/activity', '/activity?person=' . $member->id, '/activity?client_id=' . $other->id, '/user/' . $member->id . '/edit'] as $url) {
+        foreach (['/activitylog', '/activitylog?person=' . $member->id, '/activitylog?client_id=' . $other->id, '/user/' . $member->id . '/edit'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk()->assertSee('Grund-A')->assertDontSee('Grund-B');
             $this->actingAs($foreignAdmin)->get($url)->assertOk()->assertSee('Grund-B')->assertDontSee('Grund-A');
             $this->actingAs($superadmin)->get($url)->assertOk()->assertSee('Grund-A')->assertDontSee('Grund-B');
             $this->actingAs($member)->get($url)->assertStatus(402);
         }
         $this->actingAs($member)->get('/user/' . $member->id)->assertOk()->assertDontSee('Grund-A');
-        $this->actingAs($member)->get('/service')->assertOk()->assertDontSee(route('activity.index'));
-        $this->actingAs($admin)->get('/service')->assertOk()->assertSee(route('activity.index'));
+        $this->actingAs($member)->get('/service')->assertOk()->assertDontSee(route('activitylog.index'));
+        $this->actingAs($admin)->get('/service')->assertOk()->assertSee(route('activitylog.index'));
         \Auth::logout();
-        $this->get('/activity')->assertRedirect('/login');
+        $this->get('/activitylog')->assertRedirect('/login');
     }
 
     public function test_filter_and_pages()
@@ -439,14 +439,14 @@ class ActivityLogTest extends TestCase
         //a client may have the same id as a person
         ActivityLog::record(ActivityLog::CLIENT_MODULES, $client->id, $client, [], null, $admin);
 
-        $total = fn ($query) => $this->actingAs($admin)->get('/activity' . $query)->assertOk()->viewData('entries')->total();
+        $total = fn ($query) => $this->actingAs($admin)->get('/activitylog' . $query)->assertOk()->viewData('entries')->total();
         $this->assertSame(33, $total(''));
         $this->assertSame(31, $total('?action=member.removed&person='));
         $this->assertSame(1, $total('?person=' . $admin->id));
         $this->assertSame(0, $total('?action=member.applied&person=' . $member->id));
-        $this->actingAs($admin)->get('/activity?action=member.removed')->assertSee('action=member.removed&amp;page=2', false);
-        $this->actingAs($admin)->get('/activity?action=x')->assertSessionHasErrors('action');
-        $this->actingAs($admin)->get('/activity?person[]=1')->assertSessionHasErrors('person');
+        $this->actingAs($admin)->get('/activitylog?action=member.removed')->assertSee('action=member.removed&amp;page=2', false);
+        $this->actingAs($admin)->get('/activitylog?action=x')->assertSessionHasErrors('action');
+        $this->actingAs($admin)->get('/activitylog?person[]=1')->assertSessionHasErrors('person');
     }
 
     public function test_everything_is_escaped()
@@ -457,7 +457,7 @@ class ActivityLogTest extends TestCase
         $member = $this->makeMember($client, false, ['name' => $html]);
         ActivityLog::record(ActivityLog::USER_UPDATED, $client->id, $member, ['name' => ['old' => $html, 'new' => $html]], $html, $admin);
 
-        foreach (['/activity', '/user/' . $member->id . '/edit'] as $url) {
+        foreach (['/activitylog', '/user/' . $member->id . '/edit'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk()->assertSee('Nachname: ' . $html . ' → ' . $html)->assertDontSee($html, false);
         }
     }

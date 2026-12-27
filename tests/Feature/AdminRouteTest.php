@@ -67,8 +67,8 @@ class AdminRouteTest extends TestCase
 
         // ── History ──────────────────────────────────────────────────────────
 
-        $this->actingAs($admin)->get('/activity')
-            ->assertStatus(200)->assertViewIs('activity.index');
+        $this->actingAs($admin)->get('/activitylog')
+            ->assertStatus(200)->assertViewIs('activitylog.index');
 
         // ── Service Information ───────────────────────────────────────────────
             
