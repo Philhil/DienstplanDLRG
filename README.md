@@ -78,9 +78,14 @@ docker compose down                                 # stop
 docker compose down -v                              # stop and delete the database
 ```
 
-### Update the calendar
+### Update plugins
 
-The files of FullCalendar are part of the repository. Only for a new version: `npm install && npm run calendar`
+The JavaScript and CSS plugins are part of the repository in `public/plugins`, nothing has to be built. To update one of them:
+
+- **FullCalendar** (calendar): `npm install && npm run calendar` downloads the newest 5.x version and copies its files
+- **All other plugins**, e.g. TinyMCE (editor), Chart.js (statistics) or bootstrap-table (lists): download the new version from the project and replace the files in the folder of the plugin
+
+Afterwards raise `CACHE_VERSION` in `public/sw.js`, otherwise browsers may keep the old files, and check the pages that use the plugin.
 
 ### Corporate proxy / TLS interception (Composer curl error 60)
 
