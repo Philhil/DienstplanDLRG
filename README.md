@@ -80,12 +80,19 @@ docker compose down -v                              # stop and delete the databa
 
 ### Update plugins
 
-The JavaScript and CSS plugins are part of the repository in `public/plugins`, nothing has to be built. To update one of them:
+The JavaScript and CSS plugins are part of the repository in `public/plugins`, nothing has to be built. `package.json` lists them with exactly the version that is in that folder, so that Dependabot can warn about known vulnerabilities. It does not change the files, so always update both together:
 
-- **FullCalendar** (calendar): `npm install && npm run calendar` downloads the newest 5.x version and copies its files
-- **All other plugins**, e.g. TinyMCE (editor), Chart.js (statistics) or bootstrap-table (lists): download the new version from the project and replace the files in the folder of the plugin
+1. Update the files:
+   - **FullCalendar** (calendar): `npm install --save-exact fullcalendar@5 && npm run calendar` downloads the newest 5.x version, enters it in `package.json` and copies its files
+   - **All other plugins**, e.g. TinyMCE (editor), Chart.js (statistics) or bootstrap-table (lists): `npm install --save-exact <package>@<version>` downloads the version to `node_modules` and enters it in `package.json`, then copy its files to the folder of the plugin
+2. Raise `CACHE_VERSION` in `public/sw.js`, otherwise browsers may keep the old files.
+3. Check the pages that use the plugin.
 
-Afterwards raise `CACHE_VERSION` in `public/sw.js`, otherwise browsers may keep the old files, and check the pages that use the plugin.
+Please note:
+
+- `jquery-slimscroll` (1.3.0) and `bootstrap-material-datetimepicker` are not in `package.json`, because npm does not have the versions we use. Dependabot does not warn about them, check them by hand.
+- `bootstrap-datepicker`, `js-year-calendar` and `multi-select` differ slightly from the npm version. Compare the files before replacing them.
+- If you add or remove a plugin, add it to or remove it from `package.json` too.
 
 ### Corporate proxy / TLS interception (Composer curl error 60)
 
