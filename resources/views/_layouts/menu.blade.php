@@ -158,7 +158,7 @@
                     <li class="{{active('activitylog.index')}}">
                         <a href="{{ route('activitylog.index') }}">
                             <i class="material-icons">history</i>
-                            <span>Historie</span>
+                            <span>Änderungsprotokoll</span>
                         </a>
                     </li>
                 @endcan

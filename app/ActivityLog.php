@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Historie: wer hat wann was (alt -> neu) warum geändert. Einträge werden nur mit record() geschrieben
+ * Änderungsprotokoll: wer hat wann was (alt -> neu) warum geändert. Einträge werden nur mit record() geschrieben
  * und nie geändert.
  *
  * Eloquent has an own property $changes: inside of this class use getAttribute('changes').

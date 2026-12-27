@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 class ActivityLogController extends Controller
 {
     /**
-     * Historie der aktuellen Gliederung.
+     * Änderungsprotokoll der aktuellen Gliederung.
      *
      * @return \Illuminate\Http\Response
      */

@@ -368,7 +368,7 @@ class GenerateDemoClient extends Command
     }
 
     /**
-     * Beispielhelfer für Status, Herkunft und Änderungshistorie.
+     * Beispielhelfer für Status, Herkunft und Änderungsprotokoll.
      * Zufälliges Passwort, ein Login ist mit diesen Benutzern nicht vorgesehen.
      */
     private function createHelpers(Client $client, User $admin, array $qualifications)

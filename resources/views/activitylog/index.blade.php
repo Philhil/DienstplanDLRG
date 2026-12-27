@@ -11,7 +11,7 @@
             <div class="card">
                 <div class="header">
                     <h2>
-                        Historie - {{$client->name}}
+                        Änderungsprotokoll - {{$client->name}}
                         <small>Einträge bleiben dauerhaft erhalten.</small>
                     </h2>
                 </div>
