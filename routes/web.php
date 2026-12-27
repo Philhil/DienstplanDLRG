@@ -36,6 +36,7 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::get('/mailtest', 'HomeController@mailtest');
     Route::get('/pdf','HomeController@generatePDF');
     Route::match(['get', 'post'], '/sendServicePDF', 'HomeController@sendServicePDF');
+    Route::get('/myactivities', 'MyActivitiesController@index')->name('myactivities');
     Route::get('/userguide', 'HomeController@getUserGuide');
     Route::prefix('superadmin')->group(function () {
         Route::get('user', 'UserController@index')->name('superadmin.user');
@@ -47,11 +48,18 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::match(['get', 'post'], 'user/approve/{id}', 'UserController@approve_user');
     Route::post('user/{id}/revoke-ical-token', 'UserController@revokeIcalToken')->name('user.revokeIcalToken');
 
+    Route::get('helper', 'HelperController@index')->name('helper.index');
+    Route::post('helper/export', 'HelperController@export')->name('helper.export');
+    Route::post('helper/status', 'HelperController@updateStatus')->name('helper.status');
+    Route::put('helper/{userid}', 'HelperController@update')->name('helper.update');
+
+    Route::get('activitylog', 'ActivityLogController@index')->name('activitylog.index');
+
     Route::resource('client', 'ClientController');
     Route::get('/clientapply', 'ClientController@apply')->name('clientapply');
-    Route::any('/client/{clientid}/apply', 'ClientController@applyrequest')->name('clientapplyrequest');
-    Route::any('/client/{clientid}/apply/revert', 'ClientController@applyrevert')->name('clientapplyrevert');
-    Route::any('/client/{clientid}/removeuser/{userid}', 'ClientController@removeuser')->name('clientremoveuser');
+    Route::post('/client/{clientid}/apply', 'ClientController@applyrequest')->name('clientapplyrequest');
+    Route::post('/client/{clientid}/apply/revert', 'ClientController@applyrevert')->name('clientapplyrevert');
+    Route::delete('/client/{clientid}/removeuser/{userid}', 'ClientController@removeuser')->name('clientremoveuser');
     Route::any('/client/module', 'ClientController@module')->name('clientmodule');
     Route::get('/changeclient/{client}', 'UserController@setcurrentclient')->name('changeclient');
 

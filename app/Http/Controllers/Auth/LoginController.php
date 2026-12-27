@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\User;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
@@ -40,49 +40,53 @@ class LoginController extends Controller
         $this->middleware('guest')->except('logout');
     }
 
+    /** After this many wrong logins an address is locked for some minutes (per IP address). */
+    protected $maxAttempts = 5;
+    protected $decayMinutes = 15;
+
     protected function validateLogin(Request $request)
     {
         $this->validate($request, [
-            'email' => 'required',
-            'password' => 'required',
-        ]);
+            //the database ignores invisible characters, with them every login would get a new counter
+            'email' => ['required', 'string', User::EMAIL_CHARACTERS],
+            'password' => 'required|string',
+        ], ['email.regex' => 'E-Mail-Adresse oder Passwort ist falsch.']);
     }
 
-    public function login (Request $request)
+    public function login(Request $request)
     {
-        $this->validate($request, [
-            'email' => 'required', 'password' => 'required',
-        ]);
+        $this->validateLogin($request);
 
-        $user = \App\User::where('email', $request->get('email'))->first();
+        if ($this->hasTooManyLoginAttempts($request)) {
+            $this->fireLockoutEvent($request);
+            $minutes = (int) ceil($this->limiter()->availableIn($this->throttleKey($request)) / 60);
 
-        if (!$user){
-            return redirect('login')
-                ->withInput($request->only('email'))
-                ->withErrors([
-                    'email' => 'Diese Emailadresse kennen wir nicht.'
-                ]);
-        }
-        else if ($user->approved == false)
-        {
-            return redirect('login')
-                ->withInput($request->only('email'))
-                ->withErrors([
-                    'email' => 'Der Account wurde noch nicht freigeschaltet.'
-                ]);
+            return $this->loginFailed($request, 'Zu viele Versuche. Bitte warte ' . $minutes . ($minutes == 1 ? ' Minute.' : ' Minuten.'));
         }
 
-        $credentials = $request->only('email', 'password');
-        $credentials['approved'] = true;
+        //only who knows the password learns that the account exists but is not approved
+        $notApproved = false;
+        $approved = function ($user) use (&$notApproved) {
+            $notApproved = !$user->approved;
 
-        if (Auth::attempt($credentials, $request->has('remember'))) {
+            return !$notApproved;
+        };
+
+        if (Auth::attemptWhen($request->only('email', 'password'), $approved, $request->has('remember'))) {
+            $this->clearLoginAttempts($request);
+
             return redirect()->intended($this->redirectPath());
         }
 
-        return redirect('login')
-            ->withInput($request->only('email'))
-            ->withErrors([
-                'password' => 'Das war nicht richtig.'
-            ]);
+        $this->incrementLoginAttempts($request);
+
+        return $this->loginFailed($request, $notApproved
+            ? 'Der Account wurde noch nicht freigeschaltet.'
+            : 'E-Mail-Adresse oder Passwort ist falsch.');
+    }
+
+    private function loginFailed(Request $request, $message)
+    {
+        return redirect('login')->withInput($request->only('email'))->withErrors(['email' => $message]);
     }
 }

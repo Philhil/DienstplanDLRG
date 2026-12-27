@@ -35,14 +35,12 @@
                     <span>Dienste</span>
                 </a>
             </li>
-            @can('administration')
-            <li class="{{active('service.history')}}">
-                <a href="{{ action('ServiceController@history') }}">
-                    <i class="material-icons">assignment</i>
-                    <span>Dienst Historie</span>
+            <li class="{{active('myactivities')}}">
+                <a href="{{ route('myactivities') }}">
+                    <i class="material-icons">assignment_ind</i>
+                    <span>Meine Aktivitäten</span>
                 </a>
             </li>
-            @endcan
             @if(\Illuminate\Support\Facades\Auth::user()->currentclient()->module_training)
             <li class="{{active('training.index')}}">
                 <a href="{{ action('TrainingController@index') }}">
@@ -81,9 +79,15 @@
                 <li class="header {{active('service.edit')}}">Administration</li>
                 @can('administration')
                     <li class=@if(\Illuminate\Support\Facades\Route::current()->getPrefix() != '/superadmin') "{{active('user.*')}}" @endif>
-                        <a href="{{ action('UserController@index') }}">
+                        <a href="{{ route('user.index') }}">
                             <i class="material-icons">person</i>
                             <span>Benutzer</span>
+                        </a>
+                    </li>
+                    <li class="{{active('helper.index')}}">
+                        <a href="{{ action('HelperController@index') }}">
+                            <i class="material-icons">people</i>
+                            <span>Helferübersicht</span>
                         </a>
                     </li>
                     <li class="{{active('position.list_notAuthorized')}}">
@@ -96,6 +100,12 @@
                         <a href="{{ action('ServiceController@create') }}">
                             <i class="material-icons">note_add</i>
                             <span>Dienst anlegen</span>
+                        </a>
+                    </li>
+                    <li class="{{active('service.history')}}">
+                        <a href="{{ action('ServiceController@history') }}">
+                            <i class="material-icons">assignment</i>
+                            <span>Dienst Historie</span>
                         </a>
                     </li>
                 @endcan
@@ -141,6 +151,12 @@
                         <a href="{{action('ClientController@show', \Illuminate\Support\Facades\Auth::user()->currentclient_id)}}">
                             <i class="material-icons">group</i>
                             <span>Gliederung</span>
+                        </a>
+                    </li>
+                    <li class="{{active('activitylog.index')}}">
+                        <a href="{{ route('activitylog.index') }}">
+                            <i class="material-icons">history</i>
+                            <span>Änderungsprotokoll</span>
                         </a>
                     </li>
                 @endcan

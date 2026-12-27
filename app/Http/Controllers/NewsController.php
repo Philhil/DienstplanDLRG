@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\OnCreateNews;
 use App\News;
+use App\Qualification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -16,7 +17,7 @@ class NewsController extends Controller
      */
     public function index()
     {
-        $newss = News::where('client_id', '=', Auth::user()->currentclient_id)->orderBy('created_at', 'DESC')->with('user')->paginate(15);
+        $newss = News::where('client_id', '=', Auth::user()->currentclient_id)->orderBy('created_at', 'DESC')->with('user', 'qualification')->paginate(15);
         return view('news.index', compact('newss'));
     }
 
@@ -32,7 +33,8 @@ class NewsController extends Controller
         }
 
         $news = new News();
-        return view('news.create', compact('news'));
+        $qualifications = Auth::user()->currentclient()->Qualifications()->pluck('name', 'id');
+        return view('news.create', compact('news', 'qualifications'));
     }
 
     /**
@@ -50,6 +52,7 @@ class NewsController extends Controller
         $news = new News($request->all());
         $news['user_id'] = Auth::user()->id;
         $news['client_id'] = Auth::user()->currentclient_id;
+        $news['qualification_id'] = $this->ownQualificationId($request);
         $news->save();
 
         event(new OnCreateNews($news));
@@ -81,6 +84,7 @@ class NewsController extends Controller
         }
 
         $news = News::findOrFail($id);
+        $this->ensureCurrentClient($news->client_id);
         return view('news.edit', compact('news'));
     }
 
@@ -98,6 +102,7 @@ class NewsController extends Controller
         }
 
         $news = News::findOrFail($id);
+        $this->ensureCurrentClient($news->client_id);
         $news->title = $request->get('title');
         $news->content = $request->get('content');
         $news->save();
@@ -117,7 +122,9 @@ class NewsController extends Controller
             abort(402, "Nope.");
         }
 
-        News::findOrFail($id)->forceDelete();
+        $news = News::findOrFail($id);
+        $this->ensureCurrentClient($news->client_id);
+        $news->forceDelete();
 
         return redirect(action('NewsController@index'));
     }
@@ -125,5 +132,19 @@ class NewsController extends Controller
     public function delete($id)
     {
         return $this->destroy($id);
+    }
+
+    /** Null means everybody, so an unknown value is refused and never treated as empty. */
+    private function ownQualificationId(Request $request)
+    {
+        $request->validate(['qualification_id' => 'nullable|integer']);
+        if (!$request->filled('qualification_id')) {
+            return null;
+        }
+
+        $qualification = Qualification::findOrFail($request->input('qualification_id'));
+        $this->ensureCurrentClient($qualification->client_id);
+
+        return $qualification->id;
     }
 }

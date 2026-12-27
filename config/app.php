@@ -176,7 +176,6 @@ return [
         // App\Providers\BroadcastServiceProvider::class,
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
-        App\Providers\TelescopeServiceProvider::class,
 
         Watson\Active\ActiveServiceProvider::class,
         Spatie\Html\HtmlServiceProvider::class,
@@ -233,7 +232,7 @@ return [
         'View' => Illuminate\Support\Facades\View::class,
         'Active' => Watson\Active\Facades\Active::class,
         'Html' => Spatie\Html\Facades\Html::class,
-        'PDF' => Barryvdh\DomPDF\Facade::class,
+        'PDF' => Barryvdh\DomPDF\Facade\Pdf::class,
         'Captcha' => Mews\Captcha\Facades\Captcha::class,
     ],
 

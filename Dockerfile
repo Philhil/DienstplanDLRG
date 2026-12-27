@@ -1,4 +1,4 @@
-FROM php:8.5-fpm-bookworm
+FROM php:8.4-fpm-bookworm
 
 ARG CUSTOM_CA_CERT_B64=
 ARG HTTP_PROXY=

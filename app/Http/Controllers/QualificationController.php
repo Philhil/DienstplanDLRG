@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\ActivityLog;
 use App\Events\QualificationAssigned;
 use App\Http\Requests\StoreQualification;
 use App\Qualification;
 use App\Qualification_user;
+use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Validator;
 
 class QualificationController extends Controller
@@ -125,13 +128,29 @@ class QualificationController extends Controller
             abort(402, "Nope.");
         }
 
-        $quali->delete();
+        DB::transaction(function () use ($quali) {
+            foreach ($quali->users()->distinct()->get() as $user) {
+                $this->log(ActivityLog::QUALIFICATION_REMOVED, $user, $quali);
+            }
+            $quali->delete();
+        });
         return redirect(action('QualificationController@index'));
     }
 
     public function createQualification_User(Request $request)
     {
-        $qualuser = Qualification_user::create($request->all());
+        //check and store the same values: query string and body may differ
+        $ids = ['qualification_id' => $request->input('qualification_id'), 'user_id' => $request->input('user_id')];
+        $this->ensureOwnClient($ids['qualification_id'], $ids['user_id']);
+
+        $qualuser = DB::transaction(function () use ($ids) {
+            $isNew = !Qualification_user::where($ids)->exists();
+            $qualuser = Qualification_user::create($ids);
+            if ($isNew) {
+                $this->log(ActivityLog::QUALIFICATION_ASSIGNED, $qualuser->user, $qualuser->qualification);
+            }
+            return $qualuser;
+        });
 
         event(new QualificationAssigned($qualuser, Auth::user()));
         return "true";
@@ -139,7 +158,36 @@ class QualificationController extends Controller
 
     public function deleteQualification_User(Request $request, $user_id, $qualification_id)
     {
-        Qualification_user::where(['user_id' => $user_id, 'qualification_id' => $qualification_id])->delete();
+        $this->ensureOwnClient($qualification_id, $user_id);
+
+        DB::transaction(function () use ($user_id, $qualification_id) {
+            if (Qualification_user::where(['user_id' => $user_id, 'qualification_id' => $qualification_id])->delete() > 0) {
+                $this->log(ActivityLog::QUALIFICATION_REMOVED, User::find($user_id), Qualification::find($qualification_id));
+            }
+        });
         return "true";
+    }
+
+    private function log($action, User $user, Qualification $qualification)
+    {
+        $isAssigned = $action === ActivityLog::QUALIFICATION_ASSIGNED;
+        //a superadmin may assign qualifications of another client
+        ActivityLog::record($action, $qualification->client_id, $user, ['qualification' => [
+            'old' => $isAssigned ? null : $qualification->name,
+            'new' => $isAssigned ? $qualification->name : null,
+        ]]);
+    }
+
+    /** Admins assign qualifications of the current client, and only to its users. */
+    private function ensureOwnClient($qualification_id, $user_id)
+    {
+        if (Auth::user()->isSuperAdmin()) {
+            return;
+        }
+
+        $client_id = Auth::user()->currentclient_id;
+        if (Qualification::findOrFail($qualification_id)->client_id != $client_id || !User::findOrFail($user_id)->isApprovedMemberOfClient($client_id)) {
+            abort(402, "Nope.");
+        }
     }
 }

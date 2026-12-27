@@ -4,9 +4,8 @@ namespace App\Console\Commands;
 
 use App\Client;
 use App\Mail\WachplanToMail;
-use App\Service;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 class SendServicePDF extends Command
@@ -46,14 +45,14 @@ class SendServicePDF extends Command
         {
             if ($client->weeklyServiceviewEmail)
             {
-                $services_count = Service::where(['client_id' => $client->id, ['date','>=', DB::raw('CURDATE()')], ['date', '<=', \Carbon\Carbon::today()->addWeek(2)]])->orderBy('date')->with('positions.qualification')->count();
+                $content = $client->weeklyServiceviewContent;
 
-                if($services_count > 0) {
+                if($client->servicesForMail(Carbon::today()->addWeek(2), $content)->exists()) {
                     if ($client->isMailinglistCommunication) {
-                        Mail::to($client->mailinglistAddress)->queue(new WachplanToMail($client));
+                        Mail::to($client->mailinglistAddress)->queue(new WachplanToMail($client, $content));
                     } else {
                         foreach ($client->user()->get() as $user) {
-                            Mail::to($user->email)->queue(new WachplanToMail($client));
+                            Mail::to($user->email)->queue(new WachplanToMail($client, $content));
                         }
                     }
                 }

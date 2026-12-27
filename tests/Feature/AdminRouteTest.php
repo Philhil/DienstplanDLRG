@@ -60,6 +60,18 @@ class AdminRouteTest extends TestCase
         $this->actingAs($admin)->get('/user/'.$user->id.'/edit')
             ->assertStatus(200)->assertViewIs('user.edit');
 
+        // ── Helper list ──────────────────────────────────────────────────────
+
+        $this->actingAs($admin)->get('/helper')
+            ->assertStatus(200)->assertViewIs('helper.index')
+            ->assertSee('Helferübersicht - ')->assertSee('<span>Helferübersicht</span>', false);
+
+        // ── History ──────────────────────────────────────────────────────────
+
+        $this->actingAs($admin)->get('/activitylog')
+            ->assertStatus(200)->assertViewIs('activitylog.index')
+            ->assertSee('Änderungsprotokoll - ')->assertSee('<span>Änderungsprotokoll</span>', false);
+
         // ── Service Information ───────────────────────────────────────────────
             
             $this->actingAs($admin)->get('/service/'.$service->id.'/inform')
@@ -71,7 +83,7 @@ class AdminRouteTest extends TestCase
             ->assertStatus(200)->assertViewIs('service.create');
 
         $this->actingAs($admin)->get('/servicehistory')
-            ->assertStatus(200);
+            ->assertStatus(200)->assertSeeInOrder(['Administration', 'Dienst anlegen', 'Dienst Historie']);
 
         $this->actingAs($admin)->get('/service/'.$service->id.'/edit')
             ->assertStatus(200)->assertViewIs('service.edit');

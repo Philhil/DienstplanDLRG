@@ -323,8 +323,9 @@ class StatisticController extends Controller
     private function getTotalStat()
     {
         $stat = collect();
-        //Anz User
-        $users_count = \Auth::user()->currentclient()->user()->count();
+        //Anz aktive Helfer
+        $clientId = Auth::user()->currentclient_id;
+        $users_count = User::activeInClient($clientId)->count();
         $stat->put('users', $users_count);
 
         //Anz Dienste
@@ -346,8 +347,10 @@ class StatisticController extends Controller
             ->select(\DB::raw('DATEDIFF(services.date, positions.updated_at) AS datediff'))->get()->avg('datediff');
         $stat->put('service_avg_inDays', $service_avg);
 
-        //Count Users with qualification
-        $qualifications = \Auth::user()->currentclient()->Qualifications()->withCount('users')->get();
+        //Count active Users with qualification
+        $qualifications = \Auth::user()->currentclient()->Qualifications()->withCount(['users' => function ($query) use ($clientId) {
+            $query->activeInClient($clientId);
+        }])->get();
         $stat->put('qualifications_users_count', $qualifications);
 
         return $stat;

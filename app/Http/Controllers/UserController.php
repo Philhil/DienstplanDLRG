@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Events\UserApproved;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -42,8 +44,10 @@ class UserController extends Controller
 
         $qualifications = Auth::user()->currentclient()->Qualifications()->get();
         $authuser = Auth::user();
+        //Status + Herkunft gelten je Gliederung und sind daher in der Superadmin Ansicht nicht eindeutig
+        $showHelperStatus = !(Auth::user()->isSuperAdmin() && Route::current()->getPrefix() == '/superadmin');
 
-        return view('user.index', compact('users', 'authuser', 'qualifications'));
+        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus'));
 
     }
 
@@ -78,6 +82,9 @@ class UserController extends Controller
     {
         if (Auth::user()->isSuperAdmin() || Auth::user()->isAdmin()) {
             $user = User::findOrFail($id);
+            if ($user->id != Auth::user()->id && !Auth::user()->isSuperAdmin() && !$user->isApprovedMemberOfClient(Auth::user()->currentclient_id)) {
+                abort(402, "Nope.");
+            }
         }
         else
         {
@@ -148,7 +155,15 @@ class UserController extends Controller
         $user = User::findorFail($id);
         $qualifications_assigned = $user->qualifications()->get();
         $qualifications_notassigned = $user->qualificationsNotAssignedToUser()->get();
-        return view('user.edit', compact('user', 'qualifications_assigned', 'qualifications_notassigned'));
+
+        //null, wenn ein Superadmin einen Benutzer außerhalb der aktuellen Gliederung bearbeitet
+        $client_user = $user->clientUserOf(Auth::user()->currentclient_id);
+        $activity_logs = ActivityLog::ofClient(Auth::user()->currentclient_id)->aboutUser($user->id)
+            ->with('actor')->newestFirst()->get();
+        $origin_names = Client_user::originNames(Auth::user()->currentclient_id);
+
+        return view('user.edit', compact('user', 'qualifications_assigned', 'qualifications_notassigned',
+            'client_user', 'activity_logs', 'origin_names'));
     }
 
     /**
@@ -164,31 +179,73 @@ class UserController extends Controller
             abort(402, "Not allowed in Demo Mode.");
         }
 
-        if (Auth::user()->isSuperAdmin() && Auth::user()->id != $id)
-        {
-            $user = User::findorFail($id);
-            $user->fill($request->except(['id', '_token', 'ical_token']));
-            $user->save();
-
-            return redirect(action('UserController@index'));
-        }
-        else if (Auth::user()->isAdmin() && Auth::user()->id != $id)
-        {
-            $user = User::findorFail($id);
-            $user->fill($request->except(['id', '_token', 'approved', 'role', 'ical_token']));
-            $user->save();
-
-            return redirect(action('UserController@index'));
-        }
-        else
-        {
-            $user = Auth::user();
-            $user->fill($request->except(['id', '_token', 'approved', 'role', 'ical_token']));
-            $user->save();
-
-            return redirect(action('HomeController@index'));
+        $user = User::findOrFail($id);
+        if (!Auth::user()->canChangeUser($user)) {
+            abort(402, "Nope.");
         }
 
+        $request->validate(
+            ['email' => ['sometimes', 'required', 'string', 'email', User::EMAIL_CHARACTERS, 'max:255', Rule::unique('users')->ignore($user->id)]],
+            ['email.*' => 'Diese E-Mail-Adresse kann nicht verwendet werden.']
+        );
+
+        $isSelf = Auth::user()->id == $user->id;
+        //the client is changed by setcurrentclient, which checks the approval; the password only by the reset mail
+        $protected = ['id', '_token', 'ical_token', 'currentclient_id', 'password', 'remember_token'];
+        if ($isSelf || !Auth::user()->isSuperAdmin()) {
+            array_push($protected, 'approved', 'role');
+        }
+
+        $wasApproved = $user->approved;
+        $old = $this->loggedFields($user);
+        $user->fill($request->except($protected));
+
+        DB::transaction(function () use ($user, $isSelf, $wasApproved, $old) {
+            $user->save();
+
+            //only changes by others are logged
+            $changes = $isSelf ? [] : ActivityLog::diff($old, $this->loggedFields($user));
+            if (!empty($changes)) {
+                ActivityLog::record(ActivityLog::USER_UPDATED, $this->clientForLog($user), $user, $changes);
+            }
+
+            //a superadmin who releases an account also releases it for the client it registered for
+            if (!$isSelf && Auth::user()->isSuperAdmin() && !$wasApproved && $user->approved) {
+                $released = Client_user::where(['user_id' => $user->id, 'client_id' => $user->currentclient_id, 'approved' => false])
+                    ->update(['approved' => true]);
+                if ($released > 0) {
+                    ActivityLog::record(ActivityLog::MEMBER_APPROVED, $user->currentclient_id, $user,
+                        ['member_approved' => ['old' => false, 'new' => true]]);
+                }
+            }
+        });
+
+        return redirect($isSelf ? action('HomeController@index') : action('UserController@index'));
+    }
+
+    /** Account data for the history. */
+    private function loggedFields(User $user)
+    {
+        return ['approved' => (bool) $user->approved]
+            + $user->only(['name', 'first_name', 'email', 'mobilenumber', 'role']);
+    }
+
+    /**
+     * The client whose admins see a change of the account: always one of the user, because the entry contains
+     * contact data. Without any client nobody sees it.
+     */
+    private function clientForLog(User $user)
+    {
+        $memberships = Client_user::where('user_id', $user->id)->orderBy('id')->get();
+        //an application alone shows no contact data; only applications: the client the user registered for
+        $approved = $memberships->where('approved', true);
+        $clientIds = ($approved->isEmpty() ? $memberships : $approved)->pluck('client_id');
+        foreach ($approved->isEmpty() ? [$user->currentclient_id] : [Auth::user()->currentclient_id, $user->currentclient_id] as $clientId) {
+            if ($clientIds->contains($clientId)) {
+                return $clientId;
+            }
+        }
+        return $clientIds->first();
     }
 
     /**
@@ -207,7 +264,19 @@ class UserController extends Controller
             abort(402, "Not allowed in Demo Mode.");
         }
 
-        User::findorFail($id)->delete();
+        $user = User::findOrFail($id);
+        if (!Auth::user()->canChangeUser($user)) {
+            abort(402, "Nope.");
+        }
+
+        DB::transaction(function () use ($user) {
+            $clientIds = Client_user::where('user_id', $user->id)->distinct()->pluck('client_id');
+            $user->delete();
+            //every client of the user sees the deletion
+            foreach ($clientIds->isEmpty() ? [null] : $clientIds as $clientId) {
+                ActivityLog::record(ActivityLog::USER_DELETED, $clientId, $user);
+            }
+        });
 
         Session::flash('successmessage', 'User erfolgreich gelöscht');
         return redirect(route('superadmin.user'));
@@ -219,13 +288,28 @@ class UserController extends Controller
             abort(402, "Nope.");
         }
 
-        $user = User::find($id);
-        $user->approved = true;
-        $user->save();
-
+        $user = User::findOrFail($id);
         $client_user = Client_user::where(['user_id' => $id, 'client_id' => Auth::user()->currentclient_id])->first();
-        $client_user->approved = true;
-        $client_user->save();
+        if (empty($client_user)) { //only users of the own client
+            abort(402, "Nope.");
+        }
+
+        $changes = ActivityLog::diff(
+            ['member_approved' => (bool) $client_user->approved, 'approved' => (bool) $user->approved],
+            ['member_approved' => true, 'approved' => true]
+        );
+
+        DB::transaction(function () use ($user, $client_user, $changes) {
+            $user->approved = true;
+            $user->save();
+
+            $client_user->approved = true;
+            $client_user->save();
+
+            if (!empty($changes)) {
+                ActivityLog::record(ActivityLog::MEMBER_APPROVED, $client_user->client_id, $user, $changes);
+            }
+        });
 
         $user = User::findorFail($id);
         event(new UserApproved($user, Client::find(Auth::user()->currentclient_id), Auth::user()));

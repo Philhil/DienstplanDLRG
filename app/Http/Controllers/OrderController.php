@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Events\ClientRegistered;
 use App\Events\UserRegistered;
 use App\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class OrderController extends Controller
@@ -63,13 +65,13 @@ class OrderController extends Controller
         return Validator::make($data, [
             'first_name' => 'required|string|max:255',
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => ['required', 'string', 'email', User::EMAIL_CHARACTERS, 'max:255', 'unique:users'],
             'password' => 'required|string|min:8|confirmed',
             'client_name' => 'required|string|min:4|unique:clients,name',
             'client_billing' => 'required|string|email|min:9|max:255|regex:/(.*)dlrg\.de$/i',
             'client_billing_address' => 'required|string',
             'captcha' => 'required|captcha',
-        ]);
+        ], ['email.regex' => 'Die E-Mail-Adresse darf keine Umlaute oder Sonderzeichen enthalten.']);
     }
 
     /**
@@ -88,45 +90,51 @@ class OrderController extends Controller
                 ->withInput();
         }
 
-        $client = Client::create([
-            'name' => $request->get('client_name'),
-            'seasonStart' => "2000-01-01",
-            'isMailinglistCommunication' => false,
-            'weeklyServiceviewEmail' => true,
-            'mailinglistAddress' => null,
-            'mailSenderName' => "Dienstplan",
-            'mailReplyAddress' => $request->get('email'),
-            'module_training' => $request->has('module_training') ? true : false,
-            'module_training_credit' => $request->has('module_training') ? true : false
-        ]);
-
-        $user = User::create([
-            'name' => $request->get('name'),
-            'first_name' => $request->get('first_name'),
-            'email' => $request->get('email'),
-            'password' => bcrypt($request->get('password')),
-            'currentclient_id' => $client->id
-        ]);
-
-        //add all superadmins as user
-        $portalAdmins = User::where(['role' => 'admin', 'approved' => true])->get();
-        foreach ($portalAdmins as $admin)
-        {
-            $client_user = Client_user::create([
-                'client_id' => $client->id,
-                'user_id' => $admin->id,
-                'isAdmin' => 1
+        [$client, $user] = DB::transaction(function () use ($request) {
+            $client = Client::create([
+                'name' => $request->get('client_name'),
+                'seasonStart' => "2000-01-01",
+                'isMailinglistCommunication' => false,
+                'weeklyServiceviewEmail' => true,
+                'mailinglistAddress' => null,
+                'mailSenderName' => "Dienstplan",
+                'mailReplyAddress' => $request->get('email'),
+                'module_training' => $request->has('module_training') ? true : false,
+                'module_training_credit' => $request->has('module_training') ? true : false
             ]);
-            $client_user->approved = true;
-            $client_user->save();
-        }
 
-        Client_user::create([
-            'client_id' => $client->id,
-            'user_id' => $user->id,
-            'isAdmin' => 1,
-            'approved' => 0
-        ]);
+            $user = User::create([
+                'name' => $request->get('name'),
+                'first_name' => $request->get('first_name'),
+                'email' => $request->get('email'),
+                'password' => bcrypt($request->get('password')),
+                'currentclient_id' => $client->id
+            ]);
+
+            //add all superadmins as user
+            $portalAdmins = User::where(['role' => 'admin', 'approved' => true])->get();
+            foreach ($portalAdmins as $admin)
+            {
+                $client_user = Client_user::create([
+                    'client_id' => $client->id,
+                    'user_id' => $admin->id,
+                    'isAdmin' => 1
+                ]);
+                $client_user->approved = true;
+                $client_user->save();
+                ActivityLog::record(ActivityLog::MEMBER_RIGHTS, $client->id, $admin, ['isAdmin' => ['old' => false, 'new' => true]]);
+            }
+
+            Client_user::create([
+                'client_id' => $client->id,
+                'user_id' => $user->id,
+                'isAdmin' => 1,
+                'approved' => 0
+            ]);
+            ActivityLog::record(ActivityLog::MEMBER_RIGHTS, $client->id, $user, ['isAdmin' => ['old' => false, 'new' => true]]);
+
+            return [$client, $user];
+        });
 
         $order = $request->except('_token', 'captcha', 'zip', 'street', 'password', 'password_confirmation');
         $order["package"] = $package;
