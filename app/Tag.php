@@ -68,6 +68,25 @@ class Tag extends Model
         return array_values(array_unique(array_filter(array_map('intval', (array) $input))));
     }
 
+    /** The filter of the service list is kept for each user and client, whatever the user can not see any more is left out. */
+    public static function rememberedServiceFilter()
+    {
+        return self::selectable()->whereIn('id', DB::table('service_filter_tags')
+            ->where('user_id', Auth::id())->select('tag_id'))->pluck('id')->all();
+    }
+
+    public static function rememberServiceFilter(array $ids)
+    {
+        DB::transaction(function () use ($ids) {
+            DB::table('service_filter_tags')->where('user_id', Auth::id())
+                ->whereIn('tag_id', self::where('client_id', Auth::user()->currentclient_id)->select('id'))->delete();
+            //ignore: a double tap sends the form twice
+            DB::table('service_filter_tags')->insertOrIgnore(array_map(function ($id) {
+                return ['user_id' => Auth::id(), 'tag_id' => $id];
+            }, $ids));
+        });
+    }
+
     /** Objects may only have tags of their own client. */
     public static function ensureOfClient(array $ids, $client_id)
     {

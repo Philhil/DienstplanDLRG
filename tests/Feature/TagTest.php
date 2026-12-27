@@ -283,11 +283,68 @@ class TagTest extends TestCase
             $this->get("/service?tags[]=$red->id")->assertSee('NurWache')->assertSee('Beides')->assertDontSee('NurBoot')->assertDontSee('Ohne');
             $both = $this->get("/service?tags[]=$red->id&tags[]=$blue->id")->assertSee('NurWache')->assertSee('NurBoot')->assertDontSee('Ohne');
             $this->assertCount(3, $both->viewData('services'));
-            $this->get('/service')->assertSee('Ohne'); //not remembered
+            $this->get('/service')->assertSee('Ohne'); //a plain link is not remembered
             $this->get("/service?tags[]=$foreign->id")->assertOk()->assertSee('Ohne');
             $this->get('/service?tags[][]=x&tags[]=y')->assertOk()->assertSee('Ohne');
             $this->get('/service?tags=' . $blue->id)->assertOk()->assertDontSee('Ohne');
         }
+    }
+
+    public function test_service_list_remembers_the_filter_of_each_user()
+    {
+        $watch = $this->makeTag('SanDienst');
+        $boat = $this->makeTag('Boot');
+        $this->makeService('MitSan', $watch);
+        $this->makeService('MitBoot', $boat);
+        $foreign = $this->makeTag('Fremd', $this->other);
+
+        $this->actingAs($this->member)->get('/service')->assertDontSee('Gefiltert nach');
+        $this->get("/service?filter=1&tags[]=$watch->id&tags[]=$foreign->id")->assertRedirect('/service');
+        $this->get('/service')->assertOk()->assertSee('Gefiltert nach')->assertSee('MitSan')->assertDontSee('MitBoot');
+        $this->get("/service?tags[]=$boat->id")->assertSee('MitBoot')->assertDontSee('MitSan');
+        $this->get('/service')->assertSee('MitSan')->assertDontSee('MitBoot');
+        $this->assertSame(1, DB::table('service_filter_tags')->count());
+        $this->actingAs($this->admin)->get('/service')->assertSee('MitSan')->assertSee('MitBoot'); //only for the own list
+
+        $this->actingAs($this->member)->get("/service?filter=1&tags[]=$boat->id");
+        $this->get('/service')->assertSee('MitBoot')->assertDontSee('MitSan');
+        $this->get('/service?filter=1')->assertRedirect('/service');
+        $this->get('/service')->assertSee('MitSan')->assertSee('MitBoot')->assertDontSee('Gefiltert nach');
+    }
+
+    public function test_remembered_filter_never_hides_services_without_a_reason()
+    {
+        $tag = $this->makeTag('SanDienst');
+        $this->makeService('Ohne');
+        $this->actingAs($this->member)->get("/service?filter=1&tags[]=$tag->id");
+        $this->get('/service')->assertDontSee('Ohne')->assertSee('Aktuell keine Dienste mit diesen Tags');
+
+        $tag->update(['internal' => true]);
+        $this->get('/service')->assertSee('Ohne')->assertDontSee('SanDienst');
+
+        $tag->update(['internal' => false]);
+        $tag->delete();
+        $this->get('/service')->assertSee('Ohne');
+        $this->assertSame(0, DB::table('service_filter_tags')->count());
+    }
+
+    public function test_remembered_filter_is_kept_for_each_client()
+    {
+        $own = $this->makeTag('SanDienst');
+        $foreign = $this->makeTag('Fremd', $this->other);
+        $membership = new Client_user(['client_id' => $this->other->id, 'user_id' => $this->member->id]);
+        $membership->approved = true;
+        $membership->save();
+
+        $this->actingAs($this->member)->get("/service?filter=1&tags[]=$own->id");
+        $this->member->currentclient_id = $this->other->id;
+        $this->member->save();
+        $this->assertSame([], $this->get('/service')->assertOk()->viewData('filterTags'));
+        $this->get("/service?filter=1&tags[]=$foreign->id");
+        $this->get('/service?filter=1');
+        $this->member->currentclient_id = $this->client->id;
+        $this->member->save();
+        $this->assertSame([$own->id], $this->get('/service')->viewData('filterTags'));
     }
 
     public function test_filter_and_sorting_work_with_paging()

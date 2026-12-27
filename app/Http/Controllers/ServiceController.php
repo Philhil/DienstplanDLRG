@@ -10,6 +10,7 @@ use App\Position;
 use App\PositionCandidature;
 use App\Qualification;
 use App\Service;
+use App\Tag;
 use App\ServiceInformation;
 use App\Training;
 use App\User;
@@ -28,7 +29,12 @@ class ServiceController extends Controller
      */
     public function index(Request $request)
     {
-        $filterTags = $this->filterTags($request);
+        //sent by the form and by the reset link, a plain link with tags changes nothing
+        if ($request->has('filter')) {
+            Tag::rememberServiceFilter($this->filterTags($request));
+            return redirect(action('ServiceController@index'));
+        }
+        $filterTags = $request->has('tags') ? $this->filterTags($request) : Tag::rememberedServiceFilter();
 
         if(Auth::user()->isAdmin())
         {

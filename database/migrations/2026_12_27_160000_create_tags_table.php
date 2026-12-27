@@ -35,6 +35,16 @@ return new class extends Migration
             $table->index(['taggable_type', 'taggable_id']);
             $table->foreign('tag_id')->references('id')->on('tags')->onDelete('cascade');
         });
+
+        //the filter of the service list each user has chosen
+        Schema::create('service_filter_tags', function (Blueprint $table) {
+            $table->integer('user_id')->unsigned();
+            $table->integer('tag_id')->unsigned();
+
+            $table->primary(['user_id', 'tag_id']);
+            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
+            $table->foreign('tag_id')->references('id')->on('tags')->onDelete('cascade');
+        });
     }
 
     /**
@@ -44,6 +54,7 @@ return new class extends Migration
      */
     public function down()
     {
+        Schema::dropIfExists('service_filter_tags');
         Schema::dropIfExists('taggables');
         Schema::dropIfExists('tags');
     }
