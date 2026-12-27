@@ -77,6 +77,7 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::post('service/{service}/inform/store', 'ServiceController@storeServiceInformation')->name('service.storeServiceInformation');
 
     Route::resource('training', 'TrainingController');
+    Route::get('traininghistory', 'TrainingController@history')->name('training.history');
     Route::get('training/{training}/delete', 'TrainingController@destroy')->name('training.delete');
     Route::any('/training/training_user/{training_userid}/delete/', 'TrainingController@delete_training_user')->name('delete_training_user');
 
