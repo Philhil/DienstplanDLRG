@@ -3,10 +3,11 @@
 return [
 
     /*
-     * MCP server, lets admins create services with an AI assistant (see docs/mcp.md).
+     * MCP server, lets admins create and change services with an AI assistant (see docs/mcp.md).
+     * Never on in the demo, everybody knows the password of its admin.
      * If it is off, there are no MCP and no OAuth routes. After a change run route:cache again, if you use it.
      */
-    'enabled' => env('MCP_ENABLED', false),
+    'enabled' => env('MCP_ENABLED', false) && !env('IS_DEMO', false),
 
     /* The assistant gets a new access token by itself. The connection ends if it is not used for refresh_token_days. */
     'access_token_minutes' => 60,

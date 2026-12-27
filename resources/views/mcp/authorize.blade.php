@@ -22,8 +22,8 @@
 
                     <p>Die Anwendung darf mit deinen Rechten als Admin:</p>
                     <ul>
-                        <li>Dienste, Positionen und Qualifikationen lesen, ohne Namen und Kontaktdaten der Helfer</li>
-                        <li>Dienste anlegen und Positionen ergänzen</li>
+                        <li>Dienste, Positionen, Qualifikationen und Tags lesen, ohne Personen, Bemerkungen und Orte</li>
+                        <li>Dienste anlegen, Positionen ergänzen und ändern</li>
                     </ul>
                     <p>Sie kann nichts löschen und niemanden einteilen. Wechselst du im Dienstplan die Gliederung, gilt der Zugriff für die neue.</p>
 

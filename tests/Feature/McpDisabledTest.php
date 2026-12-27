@@ -27,6 +27,19 @@ class McpDisabledTest extends TestCase
         $this->get('/service')->assertOk()->assertDontSee('KI-Assistent');
     }
 
+    public function test_never_on_in_the_demo()
+    {
+        $_SERVER['MCP_ENABLED'] = 'true';
+        try {
+            foreach (['true' => false, 'false' => true] as $demo => $enabled) {
+                $_SERVER['IS_DEMO'] = $demo;
+                $this->assertSame($enabled, (require config_path('mcp.php'))['enabled']);
+            }
+        } finally {
+            unset($_SERVER['MCP_ENABLED']);
+        }
+    }
+
     public function test_menu_works_if_the_route_cache_is_older_than_the_switch()
     {
         config(['mcp.enabled' => true]); //the routes do not exist

@@ -29,6 +29,7 @@ class ActivityLog extends Model
     const USER_UPDATED = 'user.updated';
     const USER_DELETED = 'user.deleted';
     const CLIENT_MODULES = 'client.modules';
+    const ASSISTANT_SERVICE = 'assistant.service';
 
     const ACTION_LABELS = [
         self::HELPER_STATUS => 'Einsatzstatus geändert',
@@ -45,6 +46,7 @@ class ActivityLog extends Model
         self::USER_UPDATED => 'Benutzerdaten geändert',
         self::USER_DELETED => 'Benutzer gelöscht',
         self::CLIENT_MODULES => 'Module geändert',
+        self::ASSISTANT_SERVICE => 'Dienst mit KI-Assistent bearbeitet',
     ];
 
     const FIELD_LABELS = [
@@ -68,6 +70,8 @@ class ActivityLog extends Model
         'module_training_credit' => 'Modul Fortbildungspunkte',
         'module_statistic' => 'Modul Statistik',
         'module_survey' => 'Modul Abfragen',
+        'service' => 'Dienst',
+        'service_change' => 'Änderung',
     ];
 
     const SUBJECT_TYPES = [

@@ -9,11 +9,12 @@ trait EnablesMcp
 
     public function createApplication()
     {
-        $_SERVER['MCP_ENABLED'] = 'true';
+        $before = $_SERVER;
+        $_SERVER = ['MCP_ENABLED' => 'true', 'IS_DEMO' => 'false'] + $_SERVER;
         try {
             $app = parent::createApplication();
         } finally {
-            unset($_SERVER['MCP_ENABLED']);
+            $_SERVER = $before;
         }
 
         if (!self::$keys) {

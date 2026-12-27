@@ -1,44 +1,71 @@
 # KI-Assistent (MCP-Server)
 
 Admins können einen KI-Assistenten wie Claude mit dem Dienstplan verbinden. Der Assistent liest eine Liste
-(Excel, CSV, Text) und legt daraus einen Dienst mit vielen Positionen an, oder er übernimmt einen früheren Dienst
-für ein neues Datum. Die Funktion ist ausgeschaltet, bis der Betreiber sie einschaltet.
+(Excel, CSV, Text) und legt daraus einen Dienst mit vielen Positionen an, übernimmt einen früheren Dienst für ein neues
+Datum oder ändert viele Positionen auf einmal. Die Funktion ist ausgeschaltet, bis der Betreiber sie einschaltet. In der
+Demo (`IS_DEMO=true`) bleibt sie immer aus.
 
 ## Für Admins
 
-Im Menü unter *Administration* steht **KI-Assistent** mit der Adresse, der Anleitung und den eigenen Verbindungen.
-Dort lässt sich jede Verbindung sofort trennen.
+1. Im Menü unter *Administration* **KI-Assistent** öffnen. Dort stehen die Adresse und die Anleitung.
+2. Die Adresse im Assistenten als Konnektor eintragen, sich im Dienstplan anmelden und den Zugriff erlauben.
+3. Dem Assistenten sagen, was er tun soll, die Vorschau prüfen und zustimmen.
+4. Den Dienst über den Link öffnen und prüfen.
+
+Auf der Seite *KI-Assistent* lässt sich jede eigene Verbindung sofort trennen.
 
 | Werkzeug | Zweck |
 |---|---|
-| `list_qualifications` | Qualifikationen mit ID |
-| `list_services` | kommende oder vergangene Dienste, seitenweise |
-| `get_service` | ein Dienst mit Positionen, nur „frei“ oder „besetzt“ |
-| `create_service` | Dienst mit Positionen anlegen, mit `dry_run` nur Vorschau |
-| `copy_service` | Dienst mit neuem Datum übernehmen, ohne Personen, mit `dry_run` nur Vorschau |
+| `list_options` | Qualifikationen und Tags mit ID |
+| `list_services` | Dienste in einem Zeitraum, auch nach Tags, seitenweise |
+| `get_service` | ein Dienst mit seinen Positionen, nur „frei“ oder „eingeteilt“ |
+| `create_service` | Dienst mit Positionen anlegen |
+| `copy_service` | Dienst mit neuem Datum übernehmen, ohne Personen |
 | `add_positions` | Positionen zu einem Dienst ab heute ergänzen |
+| `change_positions` | Qualifikation, Pflicht oder Bemerkung vieler Positionen eines Dienstes ab heute ändern |
+
+Grenzen:
 
 - Es gelten die Rechte des Admins in der gerade ausgewählten Gliederung. Sie werden bei jedem Aufruf geprüft.
-- Löschen und Einteilen ist nicht möglich, es gehen keine Mails an Helfer.
-- Pro Aufruf sind höchstens 200 Positionen möglich, pro Dienst 500. Dienste dürfen höchstens 3 Jahre in der Zukunft
-  liegen und 31 Tage dauern. Bei einem Fehler wird nichts angelegt.
+- Die vier schreibenden Werkzeuge liefern nur eine Vorschau, solange der Assistent nicht ausdrücklich `dry_run = false`
+  sendet. Ob er vorher fragt, entscheidet aber der Assistent: Werkzeuge dort nicht auf „immer erlauben“ stellen.
+- Pro Liste sind höchstens 200 Positionen möglich, pro Dienst 500. Dienste dürfen höchstens 3 Jahre in der Zukunft
+  liegen und 31 Tage dauern. Bei einem Fehler wird nichts gespeichert.
+- Löschen und Einteilen ist nicht möglich, es gehen keine Mails an Helfer. Die Qualifikation lässt sich nur bei freien
+  Positionen ohne Bewerbung ändern.
+- Es gibt kein Rückgängig. Überschriebene Bemerkungen sind weg, die Vorschau nennt ihre Zahl.
+- Jede Änderung steht im Änderungsprotokoll.
 - Wer sein Passwort zurücksetzt, trennt damit alle seine Verbindungen.
-- Namen und Kontaktdaten der Helfer werden nicht ausgegeben. Bemerkungen, Kommentare und Orte schon: Was dort an
-  persönlichen Daten eingetragen ist, geht an den Anbieter des Assistenten.
+
+## Welche Daten den Dienstplan verlassen
+
+| Der Anbieter des Assistenten erhält | Er erhält nicht |
+|---|---|
+| Name der Gliederung | Namen, Mailadressen, Telefonnummern, Status und IDs von Personen |
+| Namen der Qualifikationen und Tags, auch der internen | wer eingeteilt ist oder sich beworben hat |
+| Dienste: ID, Link, Beginn, Ende, Freigabe nötig | Bemerkung und Ort von Diensten, nur ob etwas eingetragen ist |
+| Positionen: ID, Qualifikation, Pflicht, frei oder eingeteilt | Bemerkungen von Positionen, nur ob etwas eingetragen ist |
+
+- Bemerkungen und Orte sind freie Texte und können Namen enthalten. `copy_service` übernimmt sie, ohne sie auszugeben.
+- Alles, was der Admin dem Assistenten schreibt oder hochlädt, erhält der Anbieter direkt. Listen vorher von Namen befreien.
+  Deshalb auch keine Personennamen in Qualifikationen und Tags verwenden.
+- Beim Verbinden erhält die Anwendung ein Zugriffstoken. Darin steht die interne Nummer des Admins, der sie verbindet,
+  sonst nichts über ihn.
 
 ## Für Betreiber
 
 1. **HTTPS** ist Pflicht, und der Server muss aus dem Internet erreichbar sein.
-2. **Tabellen anlegen:** `php artisan migrate`
+2. **Pakete und Tabellen:** `composer install --no-dev` und `php artisan migrate`, wie bei jedem Update
 3. **Schlüssel erzeugen:** `php artisan passport:keys`. Das legt `storage/oauth-private.key` und
    `storage/oauth-public.key` an. Beide müssen dem Benutzer des Webservers gehören und die Rechte 600 haben:
    ```bash
    chown www-data:www-data storage/oauth-*.key
    chmod 600 storage/oauth-*.key
    ```
-   Die Schlüssel gehören nicht ins Git und müssen Updates überstehen (bei Docker ein Volume verwenden). Alternativ
-   stehen sie in `PASSPORT_PRIVATE_KEY` und `PASSPORT_PUBLIC_KEY` in der `.env`. Mit neuen Schlüsseln werden die
-   ausgegebenen Zugriffstoken ungültig.
+   Die Schlüssel gehören nicht ins Git und müssen Updates überstehen. Mit Docker (siehe [docker.md](docker.md)) liegt
+   `storage` auf dem Server, dort den Befehl im Container ausführen. Alternativ stehen die Schlüssel in
+   `PASSPORT_PRIVATE_KEY` und `PASSPORT_PUBLIC_KEY` in der `.env`. Mit neuen Schlüsseln werden die ausgegebenen
+   Zugriffstoken ungültig.
 4. **Einschalten** in der `.env`:
    ```bash
    APP_URL=https://dienstplan.example.de
@@ -51,17 +78,15 @@ Dort lässt sich jede Verbindung sofort trennen.
    beginnen. Hinter einem Reverse Proxy muss dafür `TRUSTED_PROXIES` in der `.env` gesetzt sein, sonst steht dort `http://`
    und die Verbindung schlägt fehl. Ohne diese Einstellung zählt außerdem die Begrenzung der Anfragen alle Besucher zusammen.
 7. **Cronjob** (`schedule:run`, siehe README) löscht täglich abgelaufene Token und Anwendungen, die sich vor mehr als
-   7 Tagen angemeldet haben und keine Verbindung mehr haben. Schlägt das Verbinden danach fehl, den Konnektor in Claude
+   7 Tagen angemeldet haben und keine Verbindung mehr haben. Schlägt das Verbinden danach fehl, den Konnektor im Assistenten
    entfernen und neu hinzufügen.
-
-Datenschutz: Der Anbieter des Assistenten erhält die Daten, die der Admin abfragt oder hochlädt. Das gehört gegebenenfalls
-in die Datenschutzerklärung.
+8. **Datenschutzerklärung** prüfen: Der Anbieter des Assistenten erhält die oben genannten Daten.
 
 ### Einstellungen
 
 `config/mcp.php`: Zugriffstoken gelten 60 Minuten. Eine Verbindung endet, wenn sie 30 Tage nicht benutzt wird.
 `MCP_REDIRECT_DOMAINS` legt fest, zu welchen Adressen (Anfang der URL) die Anmeldung zurückführen darf, Standard:
-`https://claude.ai/api/mcp,https://claude.com/api/mcp,http://localhost`.
+`https://claude.ai/api/mcp,https://claude.com/api/mcp,http://localhost`. Für andere Assistenten deren Adresse ergänzen.
 
 ### Ausschalten
 

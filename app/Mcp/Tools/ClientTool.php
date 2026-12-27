@@ -2,24 +2,37 @@
 
 namespace App\Mcp\Tools;
 
+use App\ActivityLog;
 use App\Qualification;
 use App\Service;
+use App\Tag;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
 
-/** Base of all tools: only for admins and only for objects of their current client. */
+/**
+ * Base of all tools: only for admins and only for objects of their current client.
+ *
+ * No tool may return personal data. Texts typed in by people (comment, location) can contain names, so they are never
+ * returned, only whether there is one. Always use serviceData() and groupPositions() for the answers.
+ */
 abstract class ClientTool extends Tool
 {
-    /** Upper limit of positions that can be created with one call. */
+    /** Upper limit of positions in one list, for a call that creates or changes them. */
     const MAX_POSITIONS = 200;
 
     /** Upper limit of positions in one service, however often add_positions is called. */
     const MAX_POSITIONS_OF_SERVICE = 500;
 
     const DATE_FORMAT = 'Y-m-d H:i';
+
+    const PREVIEW_HINT = 'Without dry_run = false it only returns a preview: show it to the user and wait for the agreement.';
+
+    const PREVIEW_RESULT = 'Preview only, nothing was saved. Show it to the user and ask for the agreement, then call the tool again with dry_run = false.';
 
     /** @return array the answer for the assistant */
     abstract protected function run(Request $request): array;
@@ -31,12 +44,31 @@ abstract class ClientTool extends Tool
             return Response::error('Not allowed: the user is not an approved admin of the current client (Gliederung) in the Dienstplan.');
         }
 
-        return Response::structured(['client' => Auth::user()->currentclient()->name] + $this->run($request));
+        try {
+            return Response::structured(['client' => Auth::user()->currentclient()->name] + $this->run($request));
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            //the message can contain data of the database, in debug mode it would be sent
+            report($e);
+
+            return Response::error('An internal error occurred. Nothing was saved.');
+        }
     }
 
     protected function qualifications()
     {
         return Qualification::where('client_id', Auth::user()->currentclient_id)->orderBy('name')->get();
+    }
+
+    protected function ensureQualifications(array $ids)
+    {
+        $qualifications = $this->qualifications()->pluck('name', 'id');
+        $unknown = array_diff($ids, $qualifications->keys()->all());
+        if ($unknown) {
+            $this->fail('Unknown qualification id: ' . implode(', ', array_unique($unknown)) . '. Nothing was saved. Valid ids: '
+                . ($qualifications->map(fn ($name, $id) => $id . ' = ' . $name)->implode(', ') ?: 'none, the client has no qualifications yet') . '.');
+        }
     }
 
     protected function findService($id): Service
@@ -49,42 +81,87 @@ abstract class ClientTool extends Tool
         return $service;
     }
 
+    /** Changes at the same time have to wait, so that they cannot exceed the limits together. */
+    protected function lockService(Service $service, \Closure $change): array
+    {
+        if ($service->date->isBefore(today()) || $service->finalized_at) {
+            $this->fail('The service is in the past or already closed, its positions cannot be changed.');
+        }
+
+        return DB::transaction(function () use ($service, $change) {
+            Service::whereKey($service->id)->lockForUpdate()->first();
+
+            return $change();
+        });
+    }
+
     protected function fail($message)
     {
         throw ValidationException::withMessages(['error' => $message]);
     }
 
+    protected function dryRunSchema(JsonSchema $schema)
+    {
+        return $schema->boolean()->default(true)->description('true: only check the data and return a preview. false: save it, only after the user has agreed to the preview.');
+    }
+
+    protected function tagRules(): array
+    {
+        return ['tag_ids' => 'nullable|array|list|max:50', 'tag_ids.*' => 'integer'];
+    }
+
+    /** @return array the ids of tags in the input */
+    protected function readTags(array $input): array
+    {
+        $ids = array_values(array_unique($input['tag_ids'] ?? []));
+        $unknown = array_diff($ids, Tag::selectable()->pluck('id')->all());
+        if ($unknown) {
+            $this->fail('Unknown tag id: ' . implode(', ', $unknown) . '. Nothing was saved. Use list_options to find the tags.');
+        }
+
+        return $ids;
+    }
+
+    /** Services in the history are listed under the client, without the texts. */
+    protected function log(Service $service, $change)
+    {
+        ActivityLog::record(ActivityLog::ASSISTANT_SERVICE, $service->client_id, Auth::user()->currentclient(), [
+            'service' => ['old' => null, 'new' => $service->date->format('d.m.Y H:i') . ' (#' . $service->id . ')'],
+            'service_change' => ['old' => null, 'new' => $change],
+        ]);
+    }
+
     protected function serviceData(Service $service): array
     {
-        return [
-            'id' => $service->id,
+        return ($service->exists ? ['id' => $service->id, 'link' => route('service.edit', $service->id)] : []) + [
             'date' => $service->date->format(self::DATE_FORMAT),
             'end' => $service->dateEnd?->format(self::DATE_FORMAT),
-            'location' => $service->location,
-            'comment' => $service->comment,
+            'has_location' => (string) $service->location !== '',
+            'has_comment' => (string) $service->comment !== '',
             'hastoauthorize' => (bool) $service->hastoauthorize,
-            'link' => route('service.edit', $service->id),
+            'tags' => $service->tags->pluck('name')->all(),
         ];
     }
 
     /**
-     * Equal positions as one line with their count.
+     * Equal positions as one line with their count. Different comments give different lines.
      *
-     * @param  array  $positions  as for App\Actions\CreateService
+     * @param  iterable  $positions  models or arrays as for App\Actions\CreateService
      */
-    protected function groupPositions(array $positions): array
+    protected function groupPositions(iterable $positions): array
     {
         $names = $this->qualifications()->pluck('name', 'id');
 
         return collect($positions)
-            ->groupBy(fn ($position) => json_encode([$position['qualification_id'], $position['requiredposition'], $position['comment']]))
+            ->groupBy(fn ($position) => json_encode([$position['qualification_id'], (bool) $position['requiredposition'], $position['user_id'] === null, (string) $position['comment']]))
             ->map(fn ($group) => [
                 'qualification_id' => $group[0]['qualification_id'],
-                'qualification' => $names[$group[0]['qualification_id']],
+                'qualification' => $names[$group[0]['qualification_id']] ?? null,
                 'count' => $group->count(),
                 'required' => (bool) $group[0]['requiredposition'],
-                'comment' => $group[0]['comment'],
-            ])->values()->all();
+                'status' => $group[0]['user_id'] === null ? 'free' : 'assigned',
+                'has_comment' => (string) $group[0]['comment'] !== '',
+            ] + (isset($group[0]['id']) ? ['position_ids' => $group->pluck('id')->all()] : []))->values()->all();
     }
 
     /**

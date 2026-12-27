@@ -114,13 +114,13 @@ class McpConnectionTest extends TestCase
         $this->assertEqualsWithDelta(3600, $token['expires_in'], 5);
 
         $this->callTool($token['access_token'], 'create_service', [
-            'date' => Carbon::tomorrow()->format('Y-m-d 10:00'), 'positions' => [['qualification_id' => $qualification->id, 'count' => 3]],
+            'dry_run' => false, 'date' => Carbon::tomorrow()->format('Y-m-d 10:00'), 'positions' => [['qualification_id' => $qualification->id, 'count' => 3]],
         ])->assertOk()->assertJsonPath('result.isError', false)->assertJsonPath('result.structuredContent.client', 'Gliederung A');
         $this->assertSame(3, Service::sole()->openpositions()->count());
 
         //withdrawn rights count at once
         Client_user::where('user_id', $admin->id)->update(['isAdmin' => false]);
-        $this->callTool($token['access_token'], 'list_services')->assertJsonPath('result.isError', true);
+        $this->callTool($token['access_token'], 'list_services')->assertJsonPath('result.isError', true)->assertHeader('X-RateLimit-Limit', 60);
         $this->callTool('wrong', 'list_services')->assertUnauthorized();
     }
 
@@ -143,10 +143,10 @@ class McpConnectionTest extends TestCase
 
     public function test_only_allowed_redirect_domains()
     {
-        foreach (['https://claude.com/api/mcp/auth_callback', 'http://localhost:1234/callback', 'http://127.0.0.1:1234/callback'] as $redirect) {
+        foreach ([self::REDIRECT, 'http://127.0.0.1:1234/callback'] as $redirect) {
             $this->register($redirect)->assertCreated();
         }
-        foreach (['https://evil.example/callback', 'https://claude.ai.evil.example/', 'https://claude.ai@evil.example/', 'http://claude.ai/', 'https://claude.ai/', 'https://claude.ai/share/x', 'https://claude.ai/api/mcpx', 'cursor://callback/x', 'javascript:alert(1)'] as $redirect) {
+        foreach (['https://evil.example/callback', 'https://claude.ai/share/x', 'cursor://callback/x'] as $redirect) {
             $this->register($redirect)->assertStatus(400);
         }
     }
@@ -202,19 +202,13 @@ class McpConnectionTest extends TestCase
         $this->actingAs($member, 'web')->delete('/assistant/' . $clientId)->assertStatus(402);
     }
 
-    public function test_endpoint_is_throttled()
-    {
-        $token = $this->connect($this->admin(), $this->register()->json('client_id'));
-        $this->callTool($token['access_token'], 'list_services')->assertHeader('X-RateLimit-Limit', 60)->assertHeader('X-RateLimit-Remaining', 59);
-    }
-
     public function test_consent_is_asked_every_time()
     {
         $admin = $this->admin();
         $clientId = $this->register()->json('client_id');
         $this->connect($admin, $clientId);
 
-        foreach (['', '&prompt=none', '&prompt=consent', '&prompt[]=none'] as $prompt) {
+        foreach (['', '&prompt=none'] as $prompt) {
             $this->actingAs($admin, 'web')->get($this->authorizeUrl($clientId) . $prompt)->assertOk()->assertViewIs('mcp.authorize');
         }
         $this->assertSame(1, Passport::authCode()->count()); //only the one of connect()

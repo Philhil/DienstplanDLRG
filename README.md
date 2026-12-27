@@ -189,7 +189,7 @@ $user = \App\User::create(['name' => 'LastName','first_name' => 'FirstName','ema
 ```
 
 #### AI assistant (MCP server, optional)
-Admins can create services with an AI assistant. It is off by default, setup see [docs/mcp.md](docs/mcp.md) (German).
+Admins can create and change services with an AI assistant. It is off by default, setup see [docs/mcp.md](docs/mcp.md) (German).
 
 #### Cron and Autostart
 <code>crontab -e</code> and paste:

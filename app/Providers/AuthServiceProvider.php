@@ -55,7 +55,7 @@ class AuthServiceProvider extends ServiceProvider
             return $user->isStatisticEditor();
         });
 
-        Passport::tokensCan([Registrar::OAUTH_SCOPE => 'Dienste und Qualifikationen der Gliederung lesen, Dienste und Positionen anlegen']);
+        Passport::tokensCan([Registrar::OAUTH_SCOPE => 'Dienste und Qualifikationen der Gliederung lesen, Dienste anlegen, Positionen anlegen und ändern']);
         Passport::defaultScopes(Registrar::OAUTH_SCOPE);
         Passport::tokensExpireIn(CarbonInterval::minutes(config('mcp.access_token_minutes')));
         Passport::refreshTokensExpireIn(CarbonInterval::days(config('mcp.refresh_token_days')));

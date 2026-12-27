@@ -10,10 +10,10 @@ trait ReadsPositions
     protected function positionsSchema(JsonSchema $schema)
     {
         return $schema->array()->min(1)->max(self::MAX_POSITIONS)->items($schema->object([
-            'qualification_id' => $schema->integer()->required()->description('Id from list_qualifications.'),
+            'qualification_id' => $schema->integer()->required()->description('Id from list_options.'),
             'count' => $schema->integer()->min(1)->max(self::MAX_POSITIONS)->default(1)->description('How many equal positions to create.'),
             'required' => $schema->boolean()->description('true: must be filled for the service, false: optional. Default: the setting of the qualification.'),
-            'comment' => $schema->string()->max(190)->description('Plain text shown at each of these positions, for example the task or the place.'),
+            'comment' => $schema->string()->max(190)->description('Plain text shown at each of these positions, for example the task or the place, without names or contact data of persons.'),
         ]))->required()->description('The positions to create, at most ' . self::MAX_POSITIONS . ' in total per call (sum of all counts).');
     }
 
@@ -37,13 +37,8 @@ trait ReadsPositions
             $this->fail('These are ' . $total . ' positions, at most ' . self::MAX_POSITIONS . ' are possible per call. Nothing was created.');
         }
 
+        $this->ensureQualifications(array_column($lines, 'qualification_id'));
         $qualifications = $this->qualifications()->keyBy('id');
-        $unknown = array_diff(array_column($lines, 'qualification_id'), $qualifications->keys()->all());
-        if ($unknown) {
-            $this->fail('Unknown qualification id: ' . implode(', ', array_unique($unknown)) . '. Nothing was created. Valid ids: '
-                . ($qualifications->map(fn ($qualification) => $qualification->id . ' = ' . $qualification->name)->implode(', ') ?: 'none, the client has no qualifications yet') . '.');
-        }
-
         $positions = [];
         foreach ($lines as $line) {
             $position = [

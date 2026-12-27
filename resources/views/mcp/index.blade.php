@@ -6,7 +6,7 @@
             <div class="header">
                 <h2>
                     KI-Assistent verbinden
-                    <small>Große Dienste aus einer Liste anlegen lassen oder vom letzten Jahr übernehmen.</small>
+                    <small>Große Dienste aus einer Liste anlegen, vom letzten Jahr übernehmen oder viele Positionen auf einmal ändern.</small>
                 </h2>
             </div>
             <div class="body">
@@ -26,16 +26,17 @@
                     <li>Auf „Verbinden“ klicken, hier im Dienstplan anmelden und den Zugriff erlauben.</li>
                     <li>Im Chat die Liste (Excel, CSV oder Text) hochladen und zum Beispiel schreiben:
                         <em>„Lege aus dieser Liste einen Dienst am 12.07. von 9 bis 18 Uhr an.“</em> oder
-                        <em>„Übernimm den Dienst vom Seefest letztes Jahr für den 12.07.“</em></li>
-                    <li>Die Vorschau prüfen. Erst nach deiner Zustimmung soll der Assistent den Dienst anlegen.</li>
+                        <em>„Übernimm den Dienst vom 13.07. letzten Jahres für den 12.07.“</em></li>
+                    <li>Die Vorschau prüfen. Erst nach deiner Zustimmung soll der Assistent speichern. Danach den Dienst über den Link öffnen und prüfen.</li>
                 </ol>
 
                 <h5>Gut zu wissen</h5>
                 <ul>
                     <li>Der Assistent arbeitet in der Gliederung, die gerade im Dienstplan ausgewählt ist: <b>{{ Auth::user()->currentclient()->name }}</b>.</li>
-                    <li>Er kann Dienste und Qualifikationen lesen, Dienste anlegen und Positionen ergänzen. Er kann nichts löschen und niemanden einteilen.</li>
-                    <li>Namen und Kontaktdaten der Helfer gibt der Dienstplan nicht heraus. Bemerkungen und Kommentare werden aber übertragen, ebenso alles, was du selbst hochlädst.
-                        Entferne persönliche Daten deshalb vorher aus der Liste.</li>
+                    <li>Er kann Dienste, Qualifikationen und Tags lesen, Dienste anlegen, Positionen ergänzen und bei Positionen Qualifikation, Pflicht und Bemerkung ändern. Er kann nichts löschen und niemanden einteilen.</li>
+                    <li>Der Dienstplan gibt keine Personen heraus. Auch Bemerkungen und Orte bleiben hier, weil Namen darin stehen können: Der Assistent erkennt Dienste nur an Datum und Tags.
+                        Alles, was du selbst schreibst oder hochlädst, erhält aber der Anbieter des Assistenten. Entferne persönliche Daten deshalb vorher aus der Liste.</li>
+                    <li>Jede Änderung steht im <a href="{{ route('activitylog.index') }}">Änderungsprotokoll</a>.</li>
                 </ul>
             </div>
         </div>

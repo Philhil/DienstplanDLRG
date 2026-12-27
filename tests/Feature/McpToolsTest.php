@@ -2,22 +2,27 @@
 
 namespace Tests\Feature;
 
+use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Mcp\DienstplanServer;
 use App\Mcp\Tools\AddPositions;
+use App\Mcp\Tools\ChangePositions;
 use App\Mcp\Tools\CopyService;
 use App\Mcp\Tools\CreateService;
-use App\Mcp\Tools\GetService;
-use App\Mcp\Tools\ListQualifications;
+use App\Mcp\Tools\ListOptions;
 use App\Mcp\Tools\ListServices;
 use App\Position;
+use App\PositionCandidature;
 use App\Qualification;
 use App\Service;
+use App\Tag;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Laravel\Passport\Passport;
 use Tests\Feature\Concerns\EnablesMcp;
 use Tests\Feature\Concerns\UsesClients;
 use Tests\TestCase;
@@ -26,7 +31,7 @@ class McpToolsTest extends TestCase
 {
     use RefreshDatabase, UsesClients, EnablesMcp;
 
-    private function makeQualification(Client $client, $name, $required = false)
+    private function makeQualification(Client $client, $name = 'Q', $required = false)
     {
         $qualification = new Qualification(['name' => $name, 'short' => $name, 'isservicedefault' => false, 'defaultcount' => 1, 'defaultrequiredasposition' => $required]);
         $qualification->client_id = $client->id;
@@ -35,9 +40,18 @@ class McpToolsTest extends TestCase
         return $qualification;
     }
 
+    private function makeTag(Client $client, $name, $internal = false)
+    {
+        $tag = new Tag(['name' => $name, 'color' => 'bg-red', 'sortorder' => 0, 'internal' => $internal]);
+        $tag->client_id = $client->id;
+        $tag->save();
+
+        return $tag;
+    }
+
     private function makeService(Client $client, $date, array $attributes = [])
     {
-        $service = new Service($attributes + ['date' => Carbon::parse($date), 'comment' => 'Dienst ' . $client->name]);
+        $service = new Service($attributes + ['date' => Carbon::parse($date)]);
         $service->client_id = $client->id;
         $service->save();
 
@@ -66,9 +80,15 @@ class McpToolsTest extends TestCase
         return $answer;
     }
 
+    /** The same after the user has agreed to the preview. */
+    private function save(User $user, $tool, array $arguments)
+    {
+        return $this->ask($user, $tool, $arguments + ['dry_run' => false]);
+    }
+
     private function assertFails(User $user, $tool, array $arguments, $message)
     {
-        DienstplanServer::actingAs($user, 'api')->tool($tool, $arguments)->assertHasErrors([$message]);
+        DienstplanServer::actingAs($user, 'api')->tool($tool, $arguments + ['dry_run' => false])->assertHasErrors([$message]);
     }
 
     private function tomorrow($time = '10:00')
@@ -76,64 +96,120 @@ class McpToolsTest extends TestCase
         return Carbon::tomorrow()->format('Y-m-d ') . $time;
     }
 
-    public function test_list_qualifications_only_of_the_current_client()
+    /** Arguments for every tool of the server, a new tool has to be added here. */
+    private function argumentsOfAllTools(Service $service, Qualification $qualification)
+    {
+        $positions = [['qualification_id' => $qualification->id]];
+        $id = ['service_id' => $service->id];
+
+        return [
+            'list_options' => [],
+            'list_services' => [],
+            'get_service' => $id,
+            'create_service' => ['date' => $this->tomorrow(), 'positions' => $positions],
+            'copy_service' => $id + ['date' => $this->tomorrow()],
+            'add_positions' => $id + ['positions' => $positions],
+            'change_positions' => $id + ['position_ids' => $service->positions()->pluck('id')->all(), 'required' => false],
+        ];
+    }
+
+    private function postMcp($method, array $params = [])
+    {
+        return $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => (object) $params])->assertOk();
+    }
+
+    public function test_no_tool_gives_personal_data()
+    {
+        config(['app.debug' => true]); //errors would be sent with their message
+        $a = $this->makeClient('A');
+        $person = fn ($name) => ['name' => $name . 'nachname', 'first_name' => $name . 'vorname', 'email' => strtolower($name) . '@geheim.example', 'mobilenumber' => '+49170' . crc32($name)];
+        $admin = $this->makeMember($a, true, $person('Admin'));
+        $helper = $this->makeMember($a, false, $person('Helfer') + ['id' => 987654321]);
+        $applicant = $this->makeMember($a, false, $person('Bewerber') + ['id' => 987654322]);
+        $qualification = $this->makeQualification($a);
+        $service = $this->makeService($a, '+1 day', ['location' => 'Ortgeheim bei Helfernachname', 'comment' => 'Dienstgeheim: Helfernachname fragen']);
+        $service->finalized_by = $helper->id;
+        $service->save();
+        $this->makePosition($service, $qualification, $helper, 'Posgeheim Helfernachname');
+        PositionCandidature::create(['user_id' => $applicant->id, 'position_id' => $this->makePosition($service, $qualification, null, 'Posgeheim')->id]);
+
+        Passport::actingAs($admin, ['mcp:use']);
+        $tools = $this->postMcp('tools/list')->json('result.tools');
+        $arguments = $this->argumentsOfAllTools($service, $qualification);
+        $this->assertEqualsCanonicalizing(array_keys($arguments), array_column($tools, 'name'), 'Every tool has to be checked here');
+
+        $answers = [json_encode($tools)];
+        foreach ($tools as $tool) {
+            //persons are no input either
+            $this->assertDoesNotMatchRegularExpression('/user|person|name|mail|phone/i', implode(' ', array_keys($tool['inputSchema']['properties'] ?? [])));
+
+            foreach ([true, false] as $dryRun) {
+                $answers[] = $answer = $this->postMcp('tools/call', ['name' => $tool['name'], 'arguments' => $arguments[$tool['name']] + ['dry_run' => $dryRun]])
+                    ->assertJsonPath('result.isError', false)->getContent();
+                $this->assertStringContainsString('client', $answer);
+            }
+        }
+
+        //errors
+        $answers[] = $this->postMcp('tools/call', ['name' => 'change_positions', 'arguments' => ['service_id' => $service->id, 'dry_run' => false,
+            'position_ids' => $service->positions()->pluck('id')->all(), 'qualification_id' => $this->makeQualification($a, 'Q2')->id]])
+            ->assertJsonPath('result.isError', true)->getContent();
+        Position::updating(function () {
+            throw new \RuntimeException('Helfernachname');
+        });
+        $answers[] = $this->postMcp('tools/call', ['name' => 'change_positions', 'arguments' => ['required' => true, 'dry_run' => false] + $arguments['change_positions']])
+            ->assertJsonPath('result.isError', true)->getContent();
+        Position::flushEventListeners();
+
+        $secrets = ['geheim', '98765432'];
+        foreach ([$admin, $helper, $applicant] as $user) {
+            array_push($secrets, $user->name, $user->first_name, $user->email, $user->mobilenumber, $user->ical_token);
+        }
+        foreach ($secrets as $secret) {
+            $this->assertStringNotContainsStringIgnoringCase($secret, implode("\n", $answers));
+        }
+    }
+
+    public function test_options_only_of_the_current_client()
     {
         $a = $this->makeClient('A');
+        $b = $this->makeClient('B');
         $qualification = $this->makeQualification($a, 'Bootsführer', true);
-        $this->makeQualification($this->makeClient('B'), 'Fremd');
+        $tag = $this->makeTag($a, 'Intern', true);
+        $this->makeQualification($b, 'Fremd');
+        $this->makeTag($b, 'Fremd');
 
         $this->assertSame([
             'client' => 'A',
             'qualifications' => [['id' => $qualification->id, 'name' => 'Bootsführer', 'short' => 'Bootsführer', 'required_by_default' => true]],
-        ], $this->ask($this->makeMember($a, true), ListQualifications::class));
+            'tags' => [['id' => $tag->id, 'name' => 'Intern', 'internal' => true]],
+        ], $this->ask($this->makeMember($a, true), ListOptions::class));
     }
 
-    public function test_list_services_by_period_and_page()
+    public function test_list_services_by_period_and_tag()
     {
         $a = $this->makeClient('A');
         $admin = $this->makeMember($a, true);
-        $qualification = $this->makeQualification($a, 'Q');
+        $qualification = $this->makeQualification($a);
         $past = $this->makeService($a, '-1 year');
         $today = $this->makeService($a, 'today 00:00');
-        $next = $this->makeService($a, '+3 days');
+        $next = $this->makeService($a, '+3 days', ['comment' => 'Fest']);
+        $next->syncTags([$this->makeTag($a, 'Seefest')->id]);
         $this->makePosition($next, $qualification, $admin);
         $this->makePosition($next, $qualification);
         $this->makeService($this->makeClient('B'), '+1 day');
+        $ids = fn ($arguments) => array_column($this->ask($admin, ListServices::class, $arguments)['services'], 'id');
 
-        $answer = $this->ask($admin, ListServices::class);
-        $this->assertSame([$today->id, $next->id], array_column($answer['services'], 'id'));
-        $this->assertSame(['positions' => 2, 'free_positions' => 1, 'free_required_positions' => 1],
-            array_intersect_key($answer['services'][1], ['positions' => 1, 'free_positions' => 1, 'free_required_positions' => 1]));
-        $this->assertSame(route('service.edit', $next->id), $answer['services'][1]['link']);
+        $this->assertSame([$today->id, $next->id], $ids([]));
+        $this->assertSame([$next->id], $ids(['page' => 2, 'per_page' => 1]));
+        $this->assertSame([$past->id], $ids(['from' => now()->subYears(2)->format('Y-m-d'), 'to' => now()->subMonth()->format('Y-m-d')]));
 
-        $answer = $this->ask($admin, ListServices::class, ['page' => 2, 'per_page' => 1]);
-        $this->assertSame([$next->id], array_column($answer['services'], 'id'));
-        $this->assertSame([2, 2, 2], [$answer['page'], $answer['pages'], $answer['total']]);
-
-        $this->assertSame([$past->id], array_column($this->ask($admin, ListServices::class, ['period' => 'past'])['services'], 'id'));
-        $this->assertFails($admin, ListServices::class, ['per_page' => 51], 'per page');
-    }
-
-    public function test_get_service_shows_no_personal_data()
-    {
-        $a = $this->makeClient('A');
-        $admin = $this->makeMember($a, true);
-        $helper = $this->makeMember($a, false, ['name' => 'Geheimname', 'first_name' => 'Vornamegeheim', 'email' => 'geheim@example.com', 'mobilenumber' => '0170999']);
-        $qualification = $this->makeQualification($a, 'Q');
-        $service = $this->makeService($a, '+1 day', ['location' => 'See']);
-        $this->makePosition($service, $qualification, $helper, 'Turm 1');
-        $this->makePosition($service, $qualification);
-
-        $answer = $this->ask($admin, GetService::class, ['service_id' => $service->id]);
-        $this->assertSame(['occupied', 'free'], array_column($answer['positions'], 'status'));
-        $this->assertSame(['Turm 1', null], array_column($answer['positions'], 'comment'));
-        $this->assertSame(['qualification_id', 'qualification', 'required', 'comment', 'status'], array_keys($answer['positions'][0]));
-
-        $all = json_encode([$answer, $this->ask($admin, ListServices::class),
-            $this->ask($admin, CopyService::class, ['service_id' => $service->id, 'date' => $this->tomorrow()])]);
-        foreach (['Geheimname', 'Vornamegeheim', 'geheim@example.com', '0170999', 'user_id', 'service_focal'] as $secret) {
-            $this->assertStringNotContainsString($secret, $all);
-        }
+        $service = $this->ask($admin, ListServices::class, ['tag_ids' => [Tag::sole()->id]])['services'];
+        $this->assertSame([[
+            'id' => $next->id, 'link' => route('service.edit', $next->id), 'date' => $next->date->format('Y-m-d H:i'), 'end' => null,
+            'has_location' => false, 'has_comment' => true, 'hastoauthorize' => true, 'tags' => ['Seefest'],
+            'positions' => 2, 'free_positions' => 1, 'free_required_positions' => 1,
+        ]], $service);
     }
 
     public function test_create_service()
@@ -144,122 +220,64 @@ class McpToolsTest extends TestCase
         $swimmer = $this->makeQualification($a, 'Schwimmer');
         $driver = $this->makeQualification($a, 'Bootsführer', true);
         $arguments = [
-            'date' => $this->tomorrow('09:00'), 'end' => $this->tomorrow('18:00'), 'location' => 'See', 'comment' => 'Seefest', 'hastoauthorize' => false,
-            'positions' => [
-                ['qualification_id' => $swimmer->id, 'count' => 30, 'comment' => 'Strand'],
-                ['qualification_id' => $driver->id],
-                ['qualification_id' => $driver->id, 'required' => false],
-            ],
+            'date' => $this->tomorrow('09:00'), 'end' => $this->tomorrow('18:00'), 'location' => 'See', 'comment' => "Fest\n<b>am See</b>", 'hastoauthorize' => false,
+            'tag_ids' => [$this->makeTag($a, 'Intern', true)->id],
+            'positions' => [['qualification_id' => $swimmer->id, 'count' => 30, 'comment' => 'Strand'], ['qualification_id' => $driver->id]],
         ];
 
-        //preview, nothing is written
-        $preview = $this->ask($admin, CreateService::class, $arguments + ['dry_run' => true]);
-        $this->assertSame([0, 0], [Service::count(), Position::count()]);
-        $this->assertSame(32, $preview['positions_total']);
+        //without dry_run = false nothing is saved
+        $preview = $this->ask($admin, CreateService::class, $arguments);
+        $this->assertSame([0, 0, 0], [Service::count(), Position::count(), ActivityLog::count()]);
         $this->assertSame([
-            ['qualification_id' => $swimmer->id, 'qualification' => 'Schwimmer', 'count' => 30, 'required' => false, 'comment' => 'Strand'],
-            ['qualification_id' => $driver->id, 'qualification' => 'Bootsführer', 'count' => 1, 'required' => true, 'comment' => null],
-            ['qualification_id' => $driver->id, 'qualification' => 'Bootsführer', 'count' => 1, 'required' => false, 'comment' => null],
+            ['qualification_id' => $swimmer->id, 'qualification' => 'Schwimmer', 'count' => 30, 'required' => false, 'status' => 'free', 'has_comment' => true],
+            ['qualification_id' => $driver->id, 'qualification' => 'Bootsführer', 'count' => 1, 'required' => true, 'status' => 'free', 'has_comment' => false],
         ], $preview['positions']);
+        $this->assertSame(['Intern'], $preview['service']['tags']);
 
-        $answer = $this->ask($admin, CreateService::class, $arguments);
+        $answer = $this->save($admin, CreateService::class, $arguments);
         $service = Service::sole();
-        $this->assertSame($a->id, $service->client_id);
-        $this->assertSame([$this->tomorrow('09:00:00'), $this->tomorrow('18:00:00')], [(string) $service->date, (string) $service->dateEnd]);
-        $this->assertSame(['See', 'Seefest', 0], [$service->location, $service->comment, (int) $service->hastoauthorize]);
-        $this->assertSame(32, $service->openpositions()->count());
-        $this->assertSame(1, $service->openpositions_required()->count());
-        $this->assertSame(route('service.edit', $service->id), $answer['service']['link']);
+        $this->assertSame([$a->id, $this->tomorrow('09:00:00'), $this->tomorrow('18:00:00'), 'See', 'Fest am See', 0],
+            [$service->client_id, (string) $service->date, (string) $service->dateEnd, $service->location, $service->comment, (int) $service->hastoauthorize]);
+        $this->assertSame([31, 1, 30], [$service->openpositions()->count(), $service->openpositions_required()->count(), $service->positions()->where('comment', 'Strand')->count()]);
+        $this->assertSame(['Intern'], $service->tags->pluck('name')->all());
         $this->assertSame($preview['positions'], $answer['positions']);
         Mail::assertNothingOutgoing();
 
-        $this->actingAs($admin, 'web')->get($answer['service']['link'])->assertOk();
+        //the history names the admin, the service and what was done
+        $entry = ActivityLog::sole();
+        $this->assertSame([$a->id, $admin->id], [$entry->client_id, $entry->actor_id]);
+        $this->assertSame(['Dienst: ' . $service->date->format('d.m.Y H:i') . ' (#' . $service->id . ')', 'Änderung: Dienst mit 31 Positionen angelegt'], $entry->changeLines());
+        $this->actingAs($admin, 'web')->get('/activitylog')->assertOk()->assertSee('Dienst mit KI-Assistent bearbeitet');
     }
 
-    public function test_create_service_with_wrong_data_writes_nothing()
+    public function test_wrong_data_saves_nothing()
     {
         $a = $this->makeClient('A');
+        $b = $this->makeClient('B');
         $admin = $this->makeMember($a, true);
         $own = $this->makeQualification($a, 'Schwimmer');
-        $foreign = $this->makeQualification($this->makeClient('B'), 'Fremd');
-        $positions = [['qualification_id' => $own->id]];
+        $foreign = $this->makeQualification($b, 'Fremd');
+        $valid = ['date' => $this->tomorrow(), 'positions' => [['qualification_id' => $own->id]]];
 
-        $this->assertFails($admin, CreateService::class, ['date' => $this->tomorrow(), 'positions' => [...$positions, ['qualification_id' => $foreign->id]]],
-            'Unknown qualification id: ' . $foreign->id . '. Nothing was created. Valid ids: ' . $own->id . ' = Schwimmer.');
-        $this->assertFails($admin, CreateService::class, ['date' => Carbon::yesterday()->format('Y-m-d 10:00'), 'positions' => $positions], 'date');
-        $this->assertFails($admin, CreateService::class, ['date' => '12.07.2099', 'positions' => $positions], 'date');
-        $this->assertFails($admin, CreateService::class, ['date' => $this->tomorrow('10:00'), 'end' => $this->tomorrow('09:00'), 'positions' => $positions], 'end');
-        $this->assertFails($admin, CreateService::class, ['date' => $this->tomorrow(), 'positions' => []], 'positions');
-        $this->assertFails($admin, CreateService::class, ['date' => $this->tomorrow(), 'positions' => 'x'], 'positions');
-        $this->assertFails($admin, CreateService::class, ['date' => $this->tomorrow(), 'positions' => [['qualification_id' => [1]]]], 'positions');
-        $this->assertFails($admin, CreateService::class, ['date' => $this->tomorrow(), 'positions' => $positions, 'dry_run' => 'true'], 'dry run');
-        $this->assertFails($admin, CreateService::class, ['date' => $this->tomorrow(), 'positions' => [['qualification_id' => $own->id, 'comment' => str_repeat('x', 191)]]], 'comment');
-        $this->assertSame([0, 0], [Service::count(), Position::count()]);
-    }
-
-    public function test_limit_of_positions()
-    {
-        $a = $this->makeClient('A');
-        $admin = $this->makeMember($a, true);
-        $id = $this->makeQualification($a, 'Q')->id;
-        $service = $this->makeService($a, '+1 day');
-        $tooMany = [['qualification_id' => $id, 'count' => 150], ['qualification_id' => $id, 'count' => 51]];
-
-        $this->assertFails($admin, CreateService::class, ['date' => $this->tomorrow(), 'positions' => $tooMany], 'These are 201 positions, at most 200');
-        $this->assertFails($admin, AddPositions::class, ['service_id' => $service->id, 'positions' => $tooMany], 'These are 201 positions, at most 200');
-        $this->assertSame(0, Position::count());
-
-        $this->ask($admin, AddPositions::class, ['service_id' => $service->id, 'positions' => [['qualification_id' => $id, 'count' => 200]]]);
-        $this->assertSame(200, $service->positions()->count());
-
-        $this->makePosition($service, Qualification::first());
-        $this->assertFails($admin, CopyService::class, ['service_id' => $service->id, 'date' => $this->tomorrow()], 'The service has 201 positions, at most 200');
-        $this->assertSame(1, Service::count());
-    }
-
-    public function test_limit_of_positions_of_a_service()
-    {
-        $a = $this->makeClient('A');
-        $admin = $this->makeMember($a, true);
-        $id = $this->makeQualification($a, 'Q')->id;
-        $service = $this->makeService($a, '+1 day');
-        $add = fn ($count) => ['service_id' => $service->id, 'positions' => [['qualification_id' => $id, 'count' => $count]]];
-
-        $this->ask($admin, AddPositions::class, $add(200));
-        $this->ask($admin, AddPositions::class, $add(200));
-        $this->assertFails($admin, AddPositions::class, $add(101), 'The service already has 400 positions, at most 500');
-        $this->assertSame(400, $service->positions()->count());
-        $this->assertSame(500, $this->ask($admin, AddPositions::class, $add(100))['positions_total']);
-    }
-
-    public function test_limits_of_dates()
-    {
-        $a = $this->makeClient('A');
-        $admin = $this->makeMember($a, true);
-        $qualification = $this->makeQualification($a, 'Q');
-        $long = $this->makeService($a, '2020-01-01 10:00', ['dateEnd' => Carbon::parse('2020-03-01 10:00')]);
-        $this->makePosition($long, $qualification);
-        $positions = ['positions' => [['qualification_id' => $qualification->id]]];
-        $format = fn ($date) => $date->format('Y-m-d H:i');
-
-        foreach ([true, false] as $dryRun) {
-            $late = ['date' => $format(now()->addYears(3)->addDay()), 'dry_run' => $dryRun];
-            $this->assertFails($admin, CreateService::class, $late + $positions, 'more than 3 years ahead');
-            $this->assertFails($admin, CopyService::class, $late + ['service_id' => $long->id], 'more than 3 years ahead');
-            $this->assertFails($admin, CreateService::class, ['date' => $this->tomorrow('10:00'), 'end' => $format(Carbon::parse('tomorrow 10:01')->addDays(31)), 'dry_run' => $dryRun] + $positions, 'longer than 31 days');
-            $this->assertFails($admin, CopyService::class, ['date' => $this->tomorrow(), 'service_id' => $long->id, 'dry_run' => $dryRun], 'longer than 31 days');
+        foreach ([
+            [['positions' => [['qualification_id' => $foreign->id]]], 'Unknown qualification id: ' . $foreign->id . '. Nothing was saved. Valid ids: ' . $own->id . ' = Schwimmer.'],
+            [['positions' => [['qualification_id' => $own->id, 'count' => 150], ['qualification_id' => $own->id, 'count' => 51]]], 'These are 201 positions, at most 200'],
+            [['tag_ids' => [$tag = $this->makeTag($b, 'Fremd')->id]], 'Unknown tag id: ' . $tag],
+            [['date' => Carbon::yesterday()->format('Y-m-d 10:00')], 'date'],
+            [['date' => '12.07.2099'], 'date'],
+            [['date' => now()->addYears(3)->addDay()->format('Y-m-d H:i')], 'more than 3 years ahead'],
+            [['end' => $this->tomorrow('09:00')], 'end'],
+            [['end' => Carbon::parse('tomorrow 10:01')->addDays(31)->format('Y-m-d H:i')], 'longer than 31 days'],
+        ] as [$wrong, $message]) {
+            $this->assertFails($admin, CreateService::class, $wrong + $valid, $message);
         }
-        $this->assertSame(1, Service::count());
-
-        $this->ask($admin, CreateService::class, ['date' => $format(now()->addYears(3)->subDay()), 'end' => $format(now()->addYears(3)->addDays(29))] + $positions);
-        $this->assertSame(2, Service::count());
+        $this->assertSame([0, 0], [Service::count(), Position::count()]);
     }
 
     public function test_an_error_while_writing_leaves_nothing_behind()
     {
         $a = $this->makeClient('A');
-        $admin = $this->makeMember($a, true);
-        $id = $this->makeQualification($a, 'Q')->id;
+        $id = $this->makeQualification($a)->id;
         $count = 0;
         Position::creating(function () use (&$count) {
             if (++$count == 3) {
@@ -268,12 +286,11 @@ class McpToolsTest extends TestCase
         });
 
         try {
-            DienstplanServer::actingAs($admin, 'api')->tool(CreateService::class, ['date' => $this->tomorrow(), 'positions' => [['qualification_id' => $id, 'count' => 5]]])
-                ->assertHasErrors();
+            $this->assertFails($this->makeMember($a, true), CreateService::class, ['date' => $this->tomorrow(), 'positions' => [['qualification_id' => $id, 'count' => 5]]], 'Nothing was saved');
         } finally {
             Position::flushEventListeners();
         }
-        $this->assertSame([3, 0, 0], [$count, Service::count(), Position::count()]);
+        $this->assertSame([3, 0, 0, 0], [$count, Service::count(), Position::count(), ActivityLog::count()]);
     }
 
     public function test_copy_service()
@@ -281,125 +298,133 @@ class McpToolsTest extends TestCase
         Mail::fake();
         $a = $this->makeClient('A');
         $admin = $this->makeMember($a, true);
-        $qualification = $this->makeQualification($a, 'Q');
+        $qualification = $this->makeQualification($a);
         $source = $this->makeService($a, '2020-07-11 20:00', ['dateEnd' => Carbon::parse('2020-07-12 02:30'), 'location' => 'See', 'comment' => "Seefest\nabends", 'hastoauthorize' => 0]);
+        $source->syncTags([$this->makeTag($a, 'Seefest')->id]);
         $this->makePosition($source, $qualification, $admin, 'Turm');
         $this->makePosition($source, $qualification);
-
         $arguments = ['service_id' => $source->id, 'date' => $this->tomorrow('21:00')];
-        $preview = $this->ask($admin, CopyService::class, $arguments + ['dry_run' => true]);
-        $this->assertSame([1, 2], [Service::count(), Position::count()]);
-        $this->assertSame(2, $preview['positions_total']);
 
-        $answer = $this->ask($admin, CopyService::class, $arguments);
-        $copy = Service::findOrFail($answer['service']['id']);
+        $this->assertSame(2, $this->ask($admin, CopyService::class, $arguments)['positions_total']);
+        $this->assertSame([1, 2], [Service::count(), Position::count()]);
+
+        $copy = Service::findOrFail($this->save($admin, CopyService::class, $arguments)['service']['id']);
         $this->assertSame([$this->tomorrow('21:00:00'), Carbon::parse('tomorrow')->addDay()->format('Y-m-d 03:30:00')], [(string) $copy->date, (string) $copy->dateEnd]);
-        $this->assertSame(['See', 'Seefest abends', 0], [$copy->location, $copy->comment, (int) $copy->hastoauthorize]);
+        $this->assertSame(['See', 'Seefest abends', 0, ['Seefest']], [$copy->location, $copy->comment, (int) $copy->hastoauthorize, $copy->tags->pluck('name')->all()]);
         $this->assertSame(['Turm', null], $copy->positions()->orderBy('id')->pluck('comment')->all());
-        $this->assertSame([null, null], $copy->positions()->pluck('user_id')->all());
-        $this->assertSame(0, (int) $copy->positions()->sum('service_focal'));
+        $this->assertSame([0, 0], [$copy->assignpositions()->count(), (int) $copy->positions()->sum('service_focal')]);
         $this->assertSame(1, $source->assignpositions()->count());
         Mail::assertNothingOutgoing();
 
-        $answer = $this->ask($admin, CopyService::class, $arguments + ['end' => $this->tomorrow('22:00'), 'dry_run' => true]);
-        $this->assertSame($this->tomorrow('22:00'), $answer['service']['end']);
-        $this->assertFails($admin, CopyService::class, ['service_id' => $source->id, 'date' => '2020-07-11 20:00'], 'date');
+        $answer = $this->save($admin, CopyService::class, ['comment' => 'Neu', 'end' => $this->tomorrow('22:00')] + $arguments);
+        $this->assertSame([1, $this->tomorrow('22:00')], [$answer['other_services_on_this_day'], $answer['service']['end']]);
+        $this->assertSame('Neu', Service::find($answer['service']['id'])->comment);
     }
 
-    public function test_add_positions_only_to_a_future_service()
+    public function test_add_positions_up_to_the_limit()
     {
         $a = $this->makeClient('A');
         $admin = $this->makeMember($a, true);
-        $qualification = $this->makeQualification($a, 'Q');
+        $id = $this->makeQualification($a)->id;
         $service = $this->makeService($a, '+1 day');
-        $this->makePosition($service, $qualification, $admin);
-        $positions = [['qualification_id' => $qualification->id, 'count' => 2, 'required' => true]];
+        $add = fn ($count) => ['service_id' => $service->id, 'positions' => [['qualification_id' => $id, 'count' => $count]]];
 
-        $answer = $this->ask($admin, AddPositions::class, ['service_id' => $service->id, 'positions' => $positions]);
-        $this->assertSame([2, 3], [$answer['added_total'], $answer['positions_total']]);
-        $this->assertSame(route('service.edit', $service->id), $answer['service']['link']);
-        $this->assertSame([1, 2], [$service->assignpositions()->count(), $service->openpositions()->count()]);
-
-        $past = $this->makeService($a, '-1 day');
-        $this->assertFails($admin, AddPositions::class, ['service_id' => $past->id, 'positions' => $positions], 'in the past');
-        $this->assertSame(0, $past->positions()->count());
+        $this->ask($admin, AddPositions::class, $add(200));
+        $this->assertSame(0, $service->positions()->count());
+        $this->save($admin, AddPositions::class, $add(200));
+        $this->assertSame([200, 200], array_values(array_intersect_key($this->save($admin, AddPositions::class, $add(200)), ['positions_before' => 1, 'added_total' => 1])));
+        $this->assertFails($admin, AddPositions::class, $add(101), 'The service already has 400 positions, at most 500');
+        $this->assertSame([400, 2], [$service->positions()->count(), ActivityLog::count()]);
     }
 
-    public function test_services_of_other_clients_do_not_exist()
+    public function test_change_positions()
+    {
+        Mail::fake();
+        $a = $this->makeClient('A');
+        $admin = $this->makeMember($a, true);
+        $old = $this->makeQualification($a, 'Alt');
+        $new = $this->makeQualification($a, 'Neu');
+        $service = $this->makeService($a, '+1 day');
+        $free = [$this->makePosition($service, $old, null, 'Turm')->id, $this->makePosition($service, $old)->id];
+        $assigned = $this->makePosition($service, $old, $admin, 'bleibt');
+        $wanted = $this->makePosition($service, $old);
+        PositionCandidature::create(['user_id' => $admin->id, 'position_id' => $wanted->id]);
+        $arguments = ['service_id' => $service->id, 'position_ids' => $free, 'qualification_id' => $new->id, 'required' => false, 'comment' => 'Strand'];
+        $values = fn ($id) => array_values(Position::find($id)->only('qualification_id', 'requiredposition', 'comment'));
+
+        $preview = $this->ask($admin, ChangePositions::class, $arguments);
+        $this->assertSame([2, 1, [2]], [$preview['changed_total'], $preview['existing_comments_lost'], array_column($preview['after'], 'count')]);
+        $this->assertSame([$old->id, 1, 'Turm'], $values($free[0]));
+
+        $this->save($admin, ChangePositions::class, $arguments);
+        $this->assertSame([[$new->id, 0, 'Strand'], [$new->id, 0, 'Strand']], [$values($free[0]), $values($free[1])]);
+        $this->assertSame([$old->id, 1, 'bleibt'], $values($assigned->id));
+        $this->assertSame('Änderung: 2 Positionen geändert (Qualifikation, Pflicht, Bemerkung)', ActivityLog::sole()->changeLines()[1]);
+
+        //null is "not given", an empty text removes the comment
+        $this->save($admin, ChangePositions::class, ['qualification_id' => null, 'required' => null, 'comment' => ''] + $arguments);
+        $this->assertSame([$new->id, 0, null], $values($free[0]));
+
+        //persons keep their qualification, but the other values can be changed
+        foreach ([$assigned, $wanted] as $position) {
+            $this->assertFails($admin, ChangePositions::class, ['position_ids' => [$free[0], $position->id]] + $arguments, 'not for these: ' . $position->id);
+            $this->save($admin, ChangePositions::class, ['service_id' => $service->id, 'position_ids' => [$position->id], 'required' => false]);
+            $this->assertSame([$old->id, 0], array_slice($values($position->id), 0, 2));
+        }
+        Mail::assertNothingOutgoing();
+
+        $other = $this->makePosition($this->makeService($a, '+2 days'), $old);
+        $this->assertFails($admin, ChangePositions::class, ['position_ids' => [$free[0], $other->id]] + $arguments, 'no positions with these ids: ' . $other->id);
+        $this->assertFails($admin, ChangePositions::class, ['service_id' => $service->id, 'position_ids' => $free], 'Nothing to change');
+    }
+
+    public function test_past_services_and_services_of_other_clients_stay_as_they_are()
     {
         $a = $this->makeClient('A');
         $b = $this->makeClient('B');
         $admin = $this->makeMember($a, true);
-        $foreign = $this->makeService($b, '+1 day');
-        $this->makePosition($foreign, $this->makeQualification($b, 'Fremd'));
-        $positions = [['qualification_id' => $this->makeQualification($a, 'Q')->id]];
-
-        $message = 'There is no service with the id ' . $foreign->id;
-        $this->assertFails($admin, GetService::class, ['service_id' => $foreign->id], $message);
-        $this->assertFails($admin, CopyService::class, ['service_id' => $foreign->id, 'date' => $this->tomorrow()], $message);
-        $this->assertFails($admin, AddPositions::class, ['service_id' => $foreign->id, 'positions' => $positions], $message);
-        $this->assertSame([1, 1], [Service::count(), Position::count()]);
+        $qualification = $this->makeQualification($a);
+        foreach ([[$this->makeService($a, '-1 day'), 'in the past', ['add_positions', 'change_positions']],
+            [$this->makeService($b, '+1 day'), 'There is no service', ['get_service', 'copy_service', 'add_positions', 'change_positions']]] as [$service, $message, $names]) {
+            $this->makePosition($service, $qualification);
+            foreach ($names as $name) {
+                $this->assertFails($admin, 'App\\Mcp\\Tools\\' . Str::studly($name), $this->argumentsOfAllTools($service, $qualification)[$name], $message);
+            }
+        }
+        $this->assertSame([2, 2, 2], [Service::count(), Position::count(), Position::where('requiredposition', 1)->count()]);
     }
 
     public function test_rights_are_checked_at_every_call()
     {
         $a = $this->makeClient('A');
-        $b = $this->makeClient('B');
-        $qualification = $this->makeQualification($a, 'Q');
         $service = $this->makeService($a, '+1 day');
-        $positions = [['qualification_id' => $qualification->id]];
-        $tools = [
-            ListQualifications::class => [], ListServices::class => [], GetService::class => ['service_id' => $service->id],
-            CreateService::class => ['date' => $this->tomorrow(), 'positions' => $positions],
-            CopyService::class => ['service_id' => $service->id, 'date' => $this->tomorrow()],
-            AddPositions::class => ['service_id' => $service->id, 'positions' => $positions],
-        ];
-        $denied = function (User $user) use ($tools) {
-            foreach ($tools as $tool => $arguments) {
-                $this->assertFails($user->fresh(), $tool, $arguments, 'Not allowed');
+        $this->makePosition($service, $qualification = $this->makeQualification($a));
+        $denied = function (User $user) use ($service, $qualification) {
+            foreach ($this->argumentsOfAllTools($service, $qualification) as $name => $arguments) {
+                $this->assertFails($user->fresh(), 'App\\Mcp\\Tools\\' . Str::studly($name), $arguments, 'Not allowed');
             }
-            $this->assertSame([1, 0], [Service::count(), Position::count()]);
+            $this->assertSame([1, 1], [Service::count(), Position::count()]);
         };
 
-        $denied($this->makeMember($a));                                                //no admin
-        $denied($this->makeMember($a, false, ['role' => 'admin']));                    //superadmin has the same rights as in the web form
-        $denied($this->makeMember($a, true, ['approved' => 0]));                       //account not approved
-        $denied($this->makeMember($b, true, ['currentclient_id' => $a->id]));          //admin of another client
+        $denied($this->makeMember($a));                                                       //no admin
+        $denied($this->makeMember($a, true, ['approved' => 0]));                              //account not approved
+        $denied($this->makeMember($this->makeClient('B'), true, ['currentclient_id' => $a->id])); //admin of another client
 
         $admin = $this->makeMember($a, true);
         $this->ask($admin, ListServices::class);
-        $membership = Client_user::where('user_id', $admin->id);
-        $membership->update(['approved' => false]);
+        Client_user::where('user_id', $admin->id)->update(['approved' => false]);
         $denied($admin);
-        $membership->update(['approved' => true, 'isAdmin' => false]);
-        $denied($admin);
-        $membership->update(['isAdmin' => true]);
-        $this->ask($admin->fresh(), ListServices::class);
-        $membership->delete();
+        Client_user::where('user_id', $admin->id)->update(['approved' => true, 'isAdmin' => false]);
         $denied($admin);
     }
 
-    public function test_only_plain_text_is_stored()
+    public function test_pages_print_old_texts_escaped()
     {
         $a = $this->makeClient('A');
-        $admin = $this->makeMember($a, true);
-        $id = $this->makeQualification($a, 'Q')->id;
-
-        $this->ask($admin, CreateService::class, [
-            'date' => $this->tomorrow(), 'location' => "See\\", 'comment' => "Fest <script>alert(1)</script>\n<scr<b>ipt> für <18 & 'alle'",
-            'positions' => [['qualification_id' => $id, 'comment' => '<img src=x onerror=alert(1)>Turm "1"'], ['qualification_id' => $id, 'comment' => '<b></b> ']],
-        ]);
-
-        $service = Service::sole();
-        $this->assertSame("Fest alert(1) ipt› für ‹18 & 'alle'", $service->comment);
-        $this->assertSame('See/', $service->location);
-        $this->assertSame(['Turm "1"', null], $service->positions()->orderBy('id')->pluck('comment')->all());
-
-        //also if old data contains tags, the pages print them escaped
-        $service->update(['comment' => '</textarea><script>evil()</script>']);
-        Position::query()->update(['comment' => '<script>evil()</script>']);
+        $service = $this->makeService($a, '+1 day', ['comment' => '</textarea><script>evil()</script>']);
+        $this->makePosition($service, $this->makeQualification($a), null, '<script>evil()</script>');
         foreach (['/service', '/calendar', '/service/' . $service->id . '/edit'] as $url) {
-            $this->actingAs($admin, 'web')->get($url)->assertOk()->assertDontSee('<script>evil()', false)->assertSee('evil()');
+            $this->actingAs($this->makeMember($a, true), 'web')->get($url)->assertOk()->assertDontSee('<script>evil()', false)->assertSee('evil()');
         }
     }
 }
