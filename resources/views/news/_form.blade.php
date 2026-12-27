@@ -8,7 +8,7 @@
 
     <div class="row clearfix">
         <div class="col-sm-10">
-            <div class="form-group {{ $errors->has('comment') ? 'has-error' : ''}}">
+            <div class="form-group {{ $errors->has('title') ? 'has-error' : ''}}">
                 <div class="form-line">
                     {{ html()->label('Titel:', 'title') }}
                     {{ html()->text('title')->class('form-control no-resize')->placeholder("Titel...") }}
