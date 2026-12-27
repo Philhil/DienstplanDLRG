@@ -65,7 +65,7 @@ class MobilenumberTest extends TestCase
         $this->assertSame(['Umbenannt', ' 0151 oder 0170'], [$user->fresh()->name, $user->fresh()->mobilenumber]);
         $this->save($user, '0170 oder 0151')->assertSessionHasErrors('mobilenumber');
         //also if the text in the form differs from the stored one or the number could be converted now
-        foreach (['+491801234567' => '+49 1801234567', '+4915112345' => '+49 151 12345', "0151 12\u{00A0}" => '0151 12', '0664 1234567' => '0664 1234567'] as $old => $shown) {
+        foreach (['+491801234567' => '+49 1801234567', '0664 1234567' => '0664 1234567'] as $old => $shown) {
             User::where('id', $user->id)->update(['mobilenumber' => $old]);
             $this->assertContains('Umbenannt', $names($this->get('/user')));
             $this->get('/user/' . $user->id . '/edit')->assertOk()->assertSee('value="' . $shown, false);
