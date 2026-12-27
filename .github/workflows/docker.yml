@@ -1,0 +1,129 @@
+name: Docker images
+
+# Builds the runtime images (docs/docker.md). Do not make it a required status check:
+# for pull requests it only runs if one of the paths below has changed.
+on:
+  push:
+    # The branch that publishes images, this is the only place to change it
+    branches: [ &image_branch master ]
+    paths: &image_paths
+      - Dockerfile
+      - .dockerignore
+      - docker/**
+      - docker-compose.production.yaml
+      - .github/workflows/docker.yml
+  pull_request:
+    branches: [ *image_branch ]
+    paths: *image_paths
+  # Weekly security updates of Debian, PHP and nginx
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+env:
+  IMAGE_BRANCH: *image_branch
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set image name
+      run: echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Metadata of the production image
+      id: production
+      uses: docker/metadata-action@v6
+      with:
+        images: ${{ env.IMAGE_NAME }}
+        flavor: latest=false
+        tags: |
+          type=raw,value=latest
+          type=raw,value={{date 'YYYYMMDD-HHmm'}}
+
+    - name: Metadata of the dev image
+      id: dev
+      uses: docker/metadata-action@v6
+      with:
+        images: ${{ env.IMAGE_NAME }}
+        flavor: latest=false
+        tags: |
+          type=raw,value=dev
+          type=raw,value=dev-{{date 'YYYYMMDD-HHmm'}}
+
+    # No cache of earlier runs on purpose: every run fetches the current base image and packages.
+    # "load" keeps the images on the runner, they are pushed after the tests.
+    - name: Build production image
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        target: production
+        pull: true
+        load: true
+        tags: ${{ steps.production.outputs.tags }}
+        labels: ${{ steps.production.outputs.labels }}
+
+    - name: Build dev image
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        target: dev
+        load: true
+        tags: ${{ steps.dev.outputs.tags }}
+        labels: ${{ steps.dev.outputs.labels }}
+
+    # Runs directly on the host, as in production
+    - name: Start database
+      run: |
+        docker run -d --name database --network host \
+          -e MARIADB_ROOT_PASSWORD=root -e MARIADB_DATABASE=dlrgdienstplan-dev \
+          -e MARIADB_USER=dlrgdienstplan-dev -e MARIADB_PASSWORD=password mariadb:11.8
+        timeout 90 sh -c 'until docker exec database healthcheck.sh --connect --innodb_initialized; do sleep 2; done'
+
+    - name: Run the tests of the application in the dev image
+      run: |
+        cp .env.testing .env
+        docker run --rm --network host --user "$(id -u):$(id -g)" -v "$PWD:/var/www/html" \
+          -e DB_HOST=127.0.0.1 "$IMAGE_NAME:dev" vendor/bin/phpunit
+
+    - name: Start the production setup
+      run: |
+        sed -e "s|^APP_UID=.*|APP_UID=$(id -u)|" -e "s|^APP_GID=.*|APP_GID=$(id -g)|" \
+          -e "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" \
+          -e "s|^DB_DATABASE=.*|DB_DATABASE=dlrgdienstplan-dev|" \
+          -e "s|^DB_USERNAME=.*|DB_USERNAME=dlrgdienstplan-dev|" \
+          -e "s|^DB_PASSWORD=.*|DB_PASSWORD=password|" .env.production.example > .env
+        docker compose run --rm composer install --no-dev --no-interaction
+        docker compose run --rm app php artisan migrate --force
+        docker compose up -d --wait
+        curl -fsS http://127.0.0.1:8080/login | grep -q '<form'
+        curl -fsS http://127.0.0.1:8080/impressum | grep -q 'Maria Mustermann'
+
+    - name: Show logs
+      if: failure()
+      run: |
+        docker logs database || true
+        docker compose logs || true
+
+    - name: Login to GitHub Container Registry
+      if: github.event_name != 'pull_request' && github.ref_name == env.IMAGE_BRANCH
+      uses: docker/login-action@v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Push the tested images
+      if: github.event_name != 'pull_request' && github.ref_name == env.IMAGE_BRANCH
+      run: docker push --all-tags "$IMAGE_NAME"
