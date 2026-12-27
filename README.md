@@ -78,6 +78,10 @@ docker compose down                                 # stop
 docker compose down -v                              # stop and delete the database
 ```
 
+### Update the calendar
+
+The files of FullCalendar are part of the repository. Only for a new version: `npm install && npm run calendar`
+
 ### Corporate proxy / TLS interception (Composer curl error 60)
 
 If the start fails with an SSL certificate error while Composer downloads packages from GitHub, your network likely uses a company proxy with TLS interception.
