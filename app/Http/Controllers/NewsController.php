@@ -54,6 +54,7 @@ class NewsController extends Controller
             abort(402, "Nope.");
         }
 
+        $this->validateNews($request);
         $tags = $this->requestedTags($request);
         $qualification_ids = $this->ownQualificationIds($request);
 
@@ -114,6 +115,7 @@ class NewsController extends Controller
 
         $news = News::findOrFail($id);
         $this->ensureCurrentClient($news->client_id);
+        $this->validateNews($request);
         $tags = $this->requestedTags($request);
         $news->title = $request->get('title');
         $news->content = $request->get('content');
@@ -145,6 +147,25 @@ class NewsController extends Controller
     public function delete($id)
     {
         return $this->destroy($id);
+    }
+
+    /** News without a title or a visible text make no sense. The editor also sends markup like <p>&nbsp;</p> for an empty text. */
+    private function validateNews(Request $request)
+    {
+        $request->validate([
+            'title' => 'bail|required|string|max:255',
+            'content' => ['bail', 'required', 'string', function ($attribute, $value, $fail) {
+                $visible = strip_tags($value, ['img', 'iframe', 'video', 'audio', 'object', 'embed', 'script']);
+                //\p{Z} and \p{C}: also non-breaking and invisible spaces
+                if (preg_replace('/[\s\p{Z}\p{C}]+/u', '', html_entity_decode($visible)) === '') {
+                    $fail('Bitte einen Text eingeben.');
+                }
+            }],
+        ], [
+            'title.required' => 'Bitte einen Titel eingeben.',
+            'title.max' => 'Der Titel darf höchstens 255 Zeichen lang sein.',
+            'content.required' => 'Bitte einen Text eingeben.',
+        ]);
     }
 
     /** No qualification means everybody, so an unknown value is refused and never left out. */
