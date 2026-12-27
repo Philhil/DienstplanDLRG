@@ -6,15 +6,20 @@ on:
   push:
     # The branch that publishes images, this is the only place to change it
     branches: [ &image_branch master ]
-    paths: &image_paths
+    # Only what ends up in the image
+    paths:
+      - Dockerfile
+      - docker/**
+      - '!docker/check-updates.sh'
+  # Builds and tests, but never publishes
+  pull_request:
+    branches: [ *image_branch ]
+    paths:
       - Dockerfile
       - .dockerignore
       - docker/**
       - docker-compose.production.yaml
       - .github/workflows/docker.yml
-  pull_request:
-    branches: [ *image_branch ]
-    paths: *image_paths
   # Looks for updates of Debian, nginx, PHP and Composer every evening, only builds if there are any
   schedule:
     # not on the hour, GitHub starts late or not at all then
@@ -24,6 +29,11 @@ on:
 
 env:
   IMAGE_BRANCH: *image_branch
+
+# A new push to a pull request replaces the run of the push before, publishing is never interrupted
+concurrency:
+  group: docker-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
