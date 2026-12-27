@@ -165,7 +165,7 @@ docker compose pull && docker compose up -d
 `.github/workflows/docker.yml` baut:
 
 - wenn sich auf `master` eine der Docker-Dateien ändert
-- wenn es etwas Neues gibt. Jede Nacht vergleicht `docker/check-updates.sh` das veröffentlichte Image mit den aktuellen Versionen von Debian-Paketen (auch nginx), PHP und Composer. Ist alles aktuell, wird nichts gebaut und nichts veröffentlicht. Der Grund für einen Bau steht in der Zusammenfassung des Laufs.
+- wenn es etwas Neues gibt. Jeden Abend um 21:07 Uhr vergleicht `docker/check-updates.sh` das veröffentlichte Image mit den aktuellen Versionen von Debian-Paketen (auch nginx), PHP und Composer. Ist alles aktuell, wird nichts gebaut und nichts veröffentlicht. Der Grund für einen Bau steht in der Zusammenfassung des Laufs.
 - von Hand (GitHub → Actions → „Docker images“ → „Run workflow“)
 
 Ein Bau bei jedem Merge brächte nichts, weil der Code nicht im Image steckt.
