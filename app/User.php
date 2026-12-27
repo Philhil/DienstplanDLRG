@@ -201,7 +201,7 @@ class User extends Authenticatable
         });
     }
 
-    //Aktive Helfer (Grün)
+    //Aktive Helfer
     public function scopeActiveInClient($query, $clientId)
     {
         return $query->approvedInClient($clientId, [Client_user::STATUS_GREEN]);
