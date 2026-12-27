@@ -13,12 +13,15 @@
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
             <span class="anchor" id="training{{$training->id}}"></span>
             <div class="card">
-                <div class="header @if(in_array($training->id, $trainingsHoliday)) bg-grey @else bg-blue-grey @endif ">
+                <div class="header header-with-tags @if(in_array($training->id, $trainingsHoliday)) bg-grey @else bg-blue-grey @endif ">
                     <h2 data-toggle="collapse" data-target="#card_{{$training->id}}">
                         <span class="glyphicon glyphicon-collapse-up float-left"></span>
                         {{$training->date->isoFormat('ddd  DD.MM.YY H:mm')}} Uhr <small>{{$training->title}}</small>
-                        @include('tag._labels', ['tags' => $training->tags])
                     </h2>
+                    {{-- narrow: below the date, wide: next to the menu. With holiday icon and menu more room is needed --}}
+                    @if($training->tags->isNotEmpty())
+                        <div class="header-tags @if(in_array($training->id, $trainingsHoliday) && ($isAdmin || $isTrainingEditor)) header-tags-two-icons @endif">@include('tag._labels', ['tags' => $training->tags])</div>
+                    @endif
 
                     <ul class="header-dropdown m-r--5">
                         @if(in_array($training->id, $trainingsHoliday))

@@ -124,3 +124,39 @@
         max-width: none;
     }
 }
+
+.header-tags {
+    margin-top: 5px;
+}
+
+@media (min-width: 992px) {
+    .header-with-tags {
+        display: flex;
+        align-items: flex-start;
+    }
+
+    .header-with-tags h2 {
+        flex: 1 1 60%;
+    }
+
+    /* the menu is placed absolutely in the corner */
+    .header-tags {
+        flex: 0 1 auto;
+        margin-top: 0;
+        margin-right: 30px;
+        text-align: right;
+    }
+
+    .header-tags-two-icons {
+        margin-right: 55px;
+    }
+}
+
+.header-tags .label.tag {
+    font-size: 13px;
+}
+
+/* below the fixed bar at the top */
+#tags {
+    scroll-margin-top: 90px;
+}

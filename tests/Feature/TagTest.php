@@ -51,6 +51,11 @@ class TagTest extends TestCase
         return $tag;
     }
 
+    private function tagList()
+    {
+        return '/client/' . $this->client->id . '#tags';
+    }
+
     private function makeInternalTag($name, ?Client $client = null)
     {
         return $this->makeTag($name, $client, 0, true);
@@ -142,15 +147,15 @@ class TagTest extends TestCase
             $this->actingAs($user)->put("/tag/$tag->id", $data)->assertStatus(402);
             $this->actingAs($user)->delete("/tag/$tag->id")->assertStatus(402);
         }
-        $this->actingAs($this->foreignAdmin)->get('/tag')->assertOk()->assertDontSee('Bestand');
+        $this->actingAs($this->foreignAdmin)->get('/client/' . $this->other->id)->assertOk()->assertSee('Mit Tags können')->assertDontSee('Bestand');
         $this->assertSame(['Bestand'], Tag::pluck('name')->all());
 
         $this->actingAs($this->admin)->get('/tag/create')->assertOk();
-        $this->actingAs($this->admin)->post('/tag', $data + ['client_id' => $this->other->id])->assertRedirect('/tag');
+        $this->actingAs($this->admin)->post('/tag', $data + ['client_id' => $this->other->id])->assertRedirect($this->tagList());
         $new = Tag::where('name', 'Neu')->firstOrFail();
         $this->assertEquals($this->client->id, $new->client_id);
         $this->actingAs($this->admin)->get("/tag/$new->id/edit")->assertOk()->assertSee('Neu');
-        $this->actingAs($this->admin)->put("/tag/$new->id", ['name' => 'Anders', 'color' => 'bg-blue', 'sortorder' => 7])->assertRedirect('/tag');
+        $this->actingAs($this->admin)->put("/tag/$new->id", ['name' => 'Anders', 'color' => 'bg-blue', 'sortorder' => 7])->assertRedirect($this->tagList());
         $this->assertSame(['Anders', 'bg-blue', 7], array_values($new->fresh()->only('name', 'color', 'sortorder')));
     }
 
@@ -169,15 +174,32 @@ class TagTest extends TestCase
         $this->assertSame(3, Tag::count());
     }
 
+    public function test_list_is_on_the_page_of_the_current_client()
+    {
+        $this->makeTag('Eigener');
+        $this->makeTag('Fremder', $this->other);
+
+        $this->actingAs($this->admin)->get('/tag')->assertRedirect($this->tagList());
+        $this->get('/client/' . $this->client->id)->assertOk()->assertSee('Eigener')->assertDontSee('Fremder');
+        $this->get('/client/' . $this->other->id)->assertStatus(402);
+        $this->actingAs($this->member)->get('/client/' . $this->client->id)->assertStatus(402);
+
+        //a superadmin sees the page of every client, but tags are managed in the current client by its admins
+        $superadmin = $this->makeMember($this->client, false, ['role' => 'admin']);
+        foreach ([$this->client, $this->other] as $client) {
+            $this->actingAs($superadmin)->get('/client/' . $client->id)->assertOk()->assertDontSee('Mit Tags können');
+        }
+    }
+
     public function test_deleting_a_tag_shows_its_use_and_leaves_no_orphans()
     {
         $tag = $this->makeTag('Weg');
         $service = $this->makeService('Dienst', $tag);
         $this->makeNews('Nachricht', $tag);
 
-        $this->actingAs($this->admin)->get('/tag')->assertOk()->assertSee('bei 2 Einträgen verwendet');
+        $this->actingAs($this->admin)->get($this->tagList())->assertOk()->assertSee('bei 2 Einträgen verwendet');
         $this->get("/tag/$tag->id/delete")->assertNotFound();
-        $this->delete("/tag/$tag->id")->assertRedirect('/tag');
+        $this->delete("/tag/$tag->id")->assertRedirect($this->tagList());
         $this->assertSame(0, DB::table('taggables')->count());
         $this->assertNotNull($service->fresh());
     }
@@ -650,7 +672,7 @@ class TagTest extends TestCase
         $this->makeService('Dienst', $tag);
         $this->actingAs($this->admin);
 
-        foreach (['/service', '/tag', '/service/create', "/tag/$tag->id/edit"] as $page) {
+        foreach (['/service', $this->tagList(), '/service/create', "/tag/$tag->id/edit"] as $page) {
             $this->get($page)->assertOk()->assertSee('<b>"fett"</b>')->assertDontSee('<b>"fett"', false);
         }
     }
@@ -658,7 +680,7 @@ class TagTest extends TestCase
     public function test_number_of_queries_does_not_grow_with_the_list()
     {
         $tag = $this->makeTag('Tag');
-        $lists = ['/service', '/training', '/news', '/qualification', '/user', '/tag'];
+        $lists = ['/service', '/training', '/news', '/qualification', '/user', $this->tagList()];
         $create = function () use ($tag) {
             $this->makeService('Dienst', $tag);
             $this->makeTraining('Fortbildung', $tag);
