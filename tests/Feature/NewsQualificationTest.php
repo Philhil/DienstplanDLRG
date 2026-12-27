@@ -134,6 +134,7 @@ class NewsQualificationTest extends TestCase
         $news = News::first();
         $other = $this->makeMember($this->client);
         $this->actingAs($other)->get('/news')->assertOk()->assertSee('Titel')->assertSee('an: <b>Wachführer</b>');
+        $this->actingAs($other)->get('/home')->assertOk()->assertSee('Titel')->assertSee('an: <b>Wachführer</b>');
 
         Mail::fake();
         $this->actingAs($this->admin)->get('/news/' . $news->id . '/edit')->assertOk()->assertSee('<b>Wachführer</b>');
