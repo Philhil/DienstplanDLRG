@@ -38,8 +38,15 @@ class MyActivitiesController extends Controller
         $season = in_array($request->input('season'), array_map('strval', [...array_keys($seasons), 'all']), true)
             ? $request->input('season') : array_key_first($seasons);
 
+        //all tags of the own activities, so a tag can also be switched off in a season without it
+        $tags = $entries->pluck('tags')->flatten()->unique('id')->sortBy([['sortorder', 'asc'], ['name', 'asc']])->values();
+        $filterTags = array_values(array_intersect($this->filterTags($request), $tags->pluck('id')->all()));
+
         if ($type != 'all') {
             $entries = $entries->where('type', $type);
+        }
+        if ($filterTags) {
+            $entries = $entries->filter(fn ($entry) => $entry['tags']->whereIn('id', $filterTags)->isNotEmpty());
         }
 
         //the season only filters the past: planned services may already belong to the next season
@@ -54,18 +61,18 @@ class MyActivitiesController extends Controller
 
         $page = LengthAwarePaginator::resolveCurrentPage();
         $past = (new LengthAwarePaginator($past->forPage($page, self::PER_PAGE), $past->count(), self::PER_PAGE, $page, ['path' => route('myactivities')]))
-            ->appends(['season' => $season, 'type' => $type]);
+            ->appends(['season' => $season, 'type' => $type, 'tags' => $filterTags]);
 
         $showCredits = $client->module_training && $client->module_training_credit;
 
-        return view('myactivities.index', compact('types', 'type', 'seasons', 'season', 'upcoming', 'past', 'totals', 'showCredits'));
+        return view('myactivities.index', compact('types', 'type', 'tags', 'filterTags', 'seasons', 'season', 'upcoming', 'past', 'totals', 'showCredits'));
     }
 
     private function services(Client $client)
     {
         return Position::where('user_id', Auth::user()->id)
             ->whereHas('service', fn ($query) => $query->where('client_id', $client->id))
-            ->with('service', 'qualification')->get()
+            ->with(['service' => fn ($query) => $query->withVisibleTags(), 'qualification'])->get()
             ->map(fn ($position) => $this->entry('service', $position->service, $position->service->comment, $position));
     }
 
@@ -74,7 +81,8 @@ class MyActivitiesController extends Controller
         //the content of a training can be large and is not shown
         return Training_user::where('user_id', Auth::user()->id)
             ->whereHas('training', fn ($query) => $query->where('client_id', $client->id))
-            ->with('training:id,title,date,dateEnd,location', 'position.qualification', 'position.getCredit')->get()
+            ->with(['training' => fn ($query) => $query->select('id', 'title', 'date', 'dateEnd', 'location')->withVisibleTags(),
+                'position.qualification', 'position.getCredit'])->get()
             ->map(fn ($training_user) => $this->entry('training', $training_user->training, $training_user->training->title,
                 $training_user->position, $training_user->position?->getCredit?->points));
     }
@@ -88,6 +96,7 @@ class MyActivitiesController extends Controller
             'dateEnd' => $event->dateEnd,
             'title' => $title,
             'location' => $event->location,
+            'tags' => $event->tags,
             'qualification' => $position?->qualification?->name,
             'credits' => $credits,
         ];
