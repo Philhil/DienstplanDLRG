@@ -66,6 +66,15 @@
 </div>
 
 <div class="col-md-12">
+    <b>{{ html()->label('Inhalt der wöchentlichen Mail', 'weeklyServiceviewContent') }}</b>
+    <div class="form-group {{ $errors->has('weeklyServiceviewContent') ? 'has-error' : ''}}">
+        {{ html()->select('weeklyServiceviewContent', \App\Client::WEEKLY_CONTENTS)->class('form-control') }}
+        {!! $errors->first('weeklyServiceviewContent', '<p class="help-block">:message</p>') !!}
+        <p class="help-block">Gibt es in den nächsten zwei Wochen keinen passenden Dienst, wird keine Mail versendet.</p>
+    </div>
+</div>
+
+<div class="col-md-12">
     <b>{{ html()->label('E-Mail Verteiler über Mailingliste (News und Wachpläne)', 'isMailinglistCommunication') }}</b>
     <div class="input-group {{ $errors->has('isMailinglistCommunication') || $errors->has('mailinglistAddress')  ? 'has-error' : ''}}">
         <span class="input-group-addon">
