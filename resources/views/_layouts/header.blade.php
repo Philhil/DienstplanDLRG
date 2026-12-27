@@ -27,7 +27,7 @@
         <div class="collapse navbar-collapse" id="navbar-collapse">
             <ul class="nav navbar-nav navbar-right">
 
-                <li><a href="{{ action('ClientController@apply') }}" class="" data-close="true" role="button"><i class="material-icons">group_add</i></a></li>
+                <li><a href="{{ action('ClientController@apply') }}" class="" data-close="true" role="button"><i class="material-icons">domain_add</i></a></li>
 
                 <!-- Notifications -->
                 <li class="dropdown">
@@ -92,7 +92,7 @@
                 <!-- #END# MyQualifications-->
                 <li><a href="{{action('UserController@show', \Illuminate\Support\Facades\Auth::user()->id) }}"><i class="material-icons">person</i></a></li>
                 @can('administration')
-                    <li><a href="{{action('ClientController@show', \Illuminate\Support\Facades\Auth::user()->currentclient_id) }}"><i class="material-icons">group</i></a></li>
+                    <li><a href="{{action('ClientController@show', \Illuminate\Support\Facades\Auth::user()->currentclient_id) }}"><i class="material-icons">domain</i></a></li>
                 @endcan
                 <li class="pull-right"><a href="{{ route('logout') }}" class="js-right-sidebar" data-close="true"><i class="material-icons">input</i></a></li>
             </ul>

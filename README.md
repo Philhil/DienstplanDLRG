@@ -1,4 +1,5 @@
 [![Actions Status](https://github.com/philhil/DienstplanDLRG/workflows/Unit-Tests/badge.svg)](https://github.com/philhil/DienstplanDLRG/actions)
+[![Docker images](https://github.com/Philhil/DienstplanDLRG/actions/workflows/docker.yml/badge.svg?branch=master)](https://github.com/Philhil/DienstplanDLRG/actions/workflows/docker.yml)
 
 # DienstplanDLRG
 This Project is a Laravel based web application to manage volunteer services at the German Life Saving Society (DLRG) of Stuttgart.
@@ -7,11 +8,11 @@ A production version could be found here https://dlrgdienstplan.de. If you want 
 ## Demo 
 A Demo Application is provided here: https://demo.dlrgdienstplan.de. 
 
-Login as a Admin with 
+Login as a User with 
 >user: user.demodienstplan@philhil.de 
 >password: user 
 
-or as a User with 
+or as an Admin with 
 
 >user: admin.demodienstplan@philhil.de 
 >password: admin
@@ -104,8 +105,7 @@ The Dockerfile imports this certificate into the container trust store.
 
 See [docs/docker.md](docs/docker.md) (German): first start with an existing database, updates, rollback and how the images are built. The development setup above is not suitable for production.
 
-## Setup on Debian based Linux (Server).
-_People with other Distros like me with Gentoo should know what to do_
+## Run it natively on your machine (Debian based Linux)
 
 * <code>apt-get install mariadb-server nginx php phpunit php-mysql php-mbstring php-zip php-mcrypt supervisor</code>
 

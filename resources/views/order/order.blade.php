@@ -113,7 +113,7 @@
                                 <div class="col-sm-12">
                                     <div class="input-group form-group{{ $errors->has('client_name') ? ' has-error' : '' }}">
                                     <span class="input-group-addon">
-                                        <i class="material-icons">group</i>
+                                        <i class="material-icons">domain</i>
                                     </span>
                                         <div class="form-line">
                                             <input type="text" id="client_name" class="form-control" name="client_name" value="{{ old('client_name') }}" minlength="4" placeholder="Gliederungs Name (wird als Gliederungsname in den Ansichten angezeigt)" required autofocus>

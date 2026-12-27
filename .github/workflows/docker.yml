@@ -15,9 +15,11 @@ on:
   pull_request:
     branches: [ *image_branch ]
     paths: *image_paths
-  # Looks for updates of Debian, nginx, PHP and Composer every day, only builds if there are any
+  # Looks for updates of Debian, nginx, PHP and Composer every evening, only builds if there are any
   schedule:
-    - cron: '17 4 * * *'
+    # not on the hour, GitHub starts late or not at all then
+    - cron: '7 21 * * *'
+      timezone: Europe/Berlin
   workflow_dispatch:
 
 env:
