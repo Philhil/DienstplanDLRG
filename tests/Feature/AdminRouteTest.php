@@ -63,7 +63,8 @@ class AdminRouteTest extends TestCase
         // ── Helper list ──────────────────────────────────────────────────────
 
         $this->actingAs($admin)->get('/helper')
-            ->assertStatus(200)->assertViewIs('helper.index');
+            ->assertStatus(200)->assertViewIs('helper.index')
+            ->assertSee('Helferübersicht - ')->assertSee('<span>Helferübersicht</span>', false);
 
         // ── History ──────────────────────────────────────────────────────────
 

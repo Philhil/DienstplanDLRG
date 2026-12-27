@@ -95,7 +95,7 @@
                     <li class="{{active('helper.index')}}">
                         <a href="{{ action('HelperController@index') }}">
                             <i class="material-icons">people</i>
-                            <span>Helferliste</span>
+                            <span>Helferübersicht</span>
                         </a>
                     </li>
                     <li class="{{active('position.list_notAuthorized')}}">

@@ -20,7 +20,7 @@ class HelperController extends Controller
     const ORIGIN_FILTER_UNKNOWN = 'unknown';
 
     /**
-     * Helferliste: Auswertung der Helfer der aktuellen Gliederung.
+     * Helferübersicht: Auswertung der Helfer der aktuellen Gliederung.
      *
      * @return \Illuminate\Http\Response
      */
@@ -229,7 +229,7 @@ class HelperController extends Controller
     }
 
     /**
-     * Freigegebene Helfer der aktuellen Gliederung, eingeschränkt durch die Filter der Helferliste.
+     * Freigegebene Helfer der aktuellen Gliederung, eingeschränkt durch die Filter der Helferübersicht.
      */
     private function helperQuery($filter)
     {
