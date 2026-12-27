@@ -72,7 +72,7 @@ class MyActivitiesController extends Controller
     {
         return Position::where('user_id', Auth::user()->id)
             ->whereHas('service', fn ($query) => $query->where('client_id', $client->id))
-            ->with(['service' => fn ($query) => $query->withVisibleTags(), 'qualification'])->get()
+            ->with(['service' => fn ($query) => $query->with('client')->withVisibleTags(), 'qualification'])->get()
             ->map(fn ($position) => $this->entry('service', $position->service, $position->service->comment, $position));
     }
 
@@ -98,6 +98,7 @@ class MyActivitiesController extends Controller
             'location' => $event->location,
             'tags' => $event->tags,
             'qualification' => $position?->qualification?->name,
+            'position' => $position,
             'credits' => $credits,
         ];
     }

@@ -41,6 +41,10 @@ class EventServiceProvider extends ServiceProvider
             'App\Listeners\NewPositioncandidatureListener',
         ],
 
+        'App\Events\PositionLeft' => [
+            'App\Listeners\PositionLeftListener',
+        ],
+
         'App\Events\ClientRegistered' => [
             'App\Listeners\ClientRegisteredListener',
         ],

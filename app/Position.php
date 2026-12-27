@@ -46,6 +46,14 @@ class Position extends Model
         return $this->candidatures()->where('user_id', $user_id);
     }
 
+    /** May the user remove himself from this position? Only services, trainings have their own rule. */
+    public function canBeLeftBy(User $user)
+    {
+        return $this->user_id !== null && $this->user_id == $user->id && $this->service
+            && $this->service->client_id == $user->currentclient_id
+            && $this->service->canBeLeft();
+    }
+
     public function getCredit()
     {
         return $this->hasOne(Credit::class);

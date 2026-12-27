@@ -65,6 +65,27 @@
 </div>
 
 <div class="col-md-12">
+    <b>{{ html()->label('Austragen aus Diensten', 'leaveServiceAllowed') }}</b>
+    <div class="input-group">
+        <span class="input-group-addon pull-left">
+            {{ html()->checkbox('leaveServiceAllowed', $errors->any() ? old('leaveServiceAllowed') : $client->leaveServiceAllowed, 1)->class('filled-in')->id("leaveServiceAllowed") }}
+            {{ html()->label('Helfer dürfen sich selbst aus einem Dienst austragen', 'leaveServiceAllowed') }}
+        </span>
+    </div>
+</div>
+
+<div class="col-md-12">
+    <b>{{ html()->label('Austragen möglich bis … Tage vor dem Dienst', 'leaveServiceDays') }}</b>
+    <div class="form-group {{ $errors->has('leaveServiceDays') ? 'has-error' : ''}}">
+        <div class="form-line">
+            {{ html()->number('leaveServiceDays', null, 0, 365)->class('form-control')->required() }}
+        </div>
+        {!! $errors->first('leaveServiceDays', '<p class="help-block">:message</p>') !!}
+        <p class="help-block">0 = bis zum Beginn des Dienstes. Die Position wird wieder frei und die Administratoren bekommen eine Mail. Gilt nicht für Fortbildungen.</p>
+    </div>
+</div>
+
+<div class="col-md-12">
     <b>{{ html()->label('Automatismen', 'weeklyServiceviewEmail') }}</b>
     <div class="input-group {{ $errors->has('weeklyServiceviewEmail')  ? 'has-error' : ''}}">
         <span class="input-group-addon pull-left">

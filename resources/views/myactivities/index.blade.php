@@ -104,3 +104,12 @@
         </div>
     </div>
 @endsection
+
+@section('post_body')
+    @include('position._leave_script')
+    <script>
+        $(document).on('left', '.btn-leave', function () {
+            $(this).closest('tr').remove();
+        });
+    </script>
+@endsection

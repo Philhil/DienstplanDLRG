@@ -56,7 +56,7 @@
                     </ul>
 
                 </div>
-                <div class="body collapse @if(Browser::isDesktop() && !in_array($service->id, $servicesHoliday)) in @endif" id="card_{{$service->id}}">
+                <div class="body collapse @if(Browser::isDesktop() && !in_array($service->id, $servicesHoliday)) in @endif" id="card_{{$service->id}}" data-subscribe="{{$service->hastoauthorize ? 'Melden' : 'Eintragen'}}" @if($service->canBeLeft()) data-leave="{{$service->date->isoFormat('ddd DD.MM.YY H:mm')}}" @endif>
 
                     @if(Browser::isDesktop())
 {{-- Start Desktop --}}
@@ -100,6 +100,7 @@
                                                 @if(($isAdmin || $service->is_service_focal) && !empty($position->user->mobilenumber) && $position->user->id != $user->id )
                                                     <br><span style="color:#555; font-size:13px; padding-top:3px; display:inline-block;">{{$position->user->mobilenumberText()}}</span>
                                                 @endif
+                                                @include('position._leave')
                                                 {{-- user has a Candidature for that pos --}}
                                             @elseif($position->candidatures->contains('user', Auth::user()))
                                                 <button type="button" class="btn bg-orange waves-effect btn-unsubscribe" positionid="{{$position->id}}"><i class="material-icons">check_circle</i>
@@ -113,7 +114,7 @@
                                                     @endif
                                                 </button>
                                             @else
-                                                <button type="button" class="btn bg-deep-orange waves-effect btn-subscribe" positionid="{{$position->id}}" disabled><i class="material-icons">touch_app</i>
+                                                <button type="button" class="btn bg-deep-orange waves-effect btn-subscribe" positionid="{{$position->id}}" @if($user->qualifications->contains('id', $position->qualification->id)) data-qualified @endif disabled><i class="material-icons">touch_app</i>
                                                     @if($service->hastoauthorize) Melden
                                                     @else Eintragen
                                                     @endif
@@ -169,6 +170,7 @@
                                                 @if($isAdmin && !empty($position->user->mobilenumber))
                                                     <br><span style="color:#555; font-size:13px; padding-top:3px; display:inline-block;">{{$position->user->mobilenumberText()}}</span>
                                                 @endif
+                                                @include('position._leave')
                                                 {{-- user has a Candidature for that pos --}}
                                             @elseif($position->candidatures->contains('user', Auth::user()))
                                                 <button type="button" class="btn bg-orange waves-effect btn-unsubscribe" positionid="{{$position->id}}"><i class="material-icons">check_circle</i>
@@ -182,7 +184,7 @@
                                                     @endif
                                                 </button>
                                             @else
-                                                <button type="button" class="btn bg-deep-orange waves-effect btn-subscribe" positionid="{{$position->id}}" disabled><i class="material-icons">touch_app</i>
+                                                <button type="button" class="btn bg-deep-orange waves-effect btn-subscribe" positionid="{{$position->id}}" @if($user->qualifications->contains('id', $position->qualification->id)) data-qualified @endif disabled><i class="material-icons">touch_app</i>
                                                     @if($service->hastoauthorize) Melden
                                                     @else Eintragen
                                                     @endif
@@ -209,8 +211,26 @@
 @endsection
 
 @section('post_body')
+    <template id="own-name"><span class="badge bg-light-green">{{$user->first_name}} {{$user->name}}</span></template>
+    @include('position._leave_script')
     <script>
         $( document ).ready(function() {
+            $('.card').on('left', '.btn-leave', function () {
+                var card = $(this).closest('.collapse'), button = $(this);
+                var subscribe = $('<button type="button" class="btn bg-deep-orange waves-effect btn-subscribe" positionid="'+button.attr('positionid')+'" disabled><i class="material-icons">touch_app</i> '+card.attr('data-subscribe')+'</button>');
+                if (button.is('[data-qualified]')) {
+                    subscribe.attr('data-qualified', '');
+                }
+                //the name before the button, the comment of the position after it stays
+                button.prevAll().remove();
+                button.replaceWith(subscribe);
+
+                //no other position in this service: the user can apply again
+                if (card.find('.bg-light-green').length == 0) {
+                    card.find('.btn-subscribe[data-qualified]').prop('disabled', false);
+                }
+            });
+
             $('.card').on('click', '.btn-subscribe', function () {
                 $.ajax({
                     type: "POST",
@@ -227,8 +247,13 @@
                             tr = $(".btn-subscribe[positionid="+data.id+"]").parent();
                             $(".btn-subscribe[positionid="+data.id+"]").remove();
 
-                            if (data.user_id == "null") {
-                                $(tr).html('<span class="badge bg-light-green">{{\Illuminate\Support\Facades\Auth::user()->first_name}} {{\Illuminate\Support\Facades\Auth::user()->name}}</span>');
+                            //assigned without authorization
+                            if (data.user_id) {
+                                $(tr).html($('#own-name').html());
+                                var leave = $(tr).closest('.collapse').attr('data-leave');
+                                if (leave) {
+                                    $(tr).append(' <button type="button" class="btn btn-default waves-effect btn-leave" positionid="'+data.id+'" date="'+leave+'" data-qualified><i class="material-icons">event_busy</i> Austragen</button>');
+                                }
                             } else {
                                 $(tr).html('<button type="button" class="btn bg-orange waves-effect btn-unsubscribe" positionid="'+data.id+'"><i class="material-icons">check_circle</i>Meldung zurückziehen</button>');
                             }

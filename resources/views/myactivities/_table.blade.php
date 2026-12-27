@@ -23,7 +23,12 @@
                     @include('tag._labels', ['tags' => $entry['tags']])
                 </div>
             </td>
-            <td data-label="Position">{{$entry['qualification'] ?? '-'}}</td>
+            <td data-label="Position">
+                <div>
+                    {{$entry['qualification'] ?? '-'}}
+                    @if($entry['type'] == 'service' && $entry['date'] >= \Carbon\Carbon::today()) @include('position._leave', ['position' => $entry['position']]) @endif
+                </div>
+            </td>
             @if($showCredits)<td data-label="Punkte" @class(['hidden-xs' => !isset($entry['credits'])])>{{isset($entry['credits']) ? str_replace('.', ',', $entry['credits']) : '-'}}</td>@endif
         </tr>
     @endforeach

@@ -30,6 +30,8 @@ class Client extends Model
         'defaultServiceStart',
         'defaultServiceEnd',
         'activeFrom',
+        'leaveServiceAllowed',
+        'leaveServiceDays',
         'module_training',
         'module_training_credit',
         'module_statistic',
@@ -40,11 +42,15 @@ class Client extends Model
         'create_at' => 'datetime',
         'seasonStart' => 'datetime',
         'activeFrom' => 'integer',
+        'leaveServiceAllowed' => 'boolean',
+        'leaveServiceDays' => 'integer',
     ];
 
     protected $attributes = [
         'weeklyServiceviewContent' => 'all',
         'activeFrom' => 3,
+        'leaveServiceAllowed' => false,
+        'leaveServiceDays' => 7,
     ];
 
     public function user_all()
