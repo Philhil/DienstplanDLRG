@@ -51,7 +51,8 @@
                     <div class="row clearfix">
                         <div class="col-sm-12">
                             <div class="form-group {{ $errors->has('internal') ? 'has-error' : ''}}">
-                                {{ html()->hidden('internal', 0)->id('') }}
+                                {{-- plain, the helper would repeat the old input and internal could not be switched off --}}
+                                <input type="hidden" name="internal" value="0">
                                 {{ html()->checkbox('internal', (bool) old('internal', $tag->internal), 1)->class('filled-in')->id('internal') }}
                                 {{ html()->label('Intern (nur Admins sehen diesen Tag)', 'internal') }}
                                 <p class="help-block">Einen normalen Tag an einem Benutzer sehen der Benutzer selbst und die Admins, andere Mitglieder nicht.</p>
