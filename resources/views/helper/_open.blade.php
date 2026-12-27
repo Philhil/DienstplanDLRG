@@ -99,7 +99,7 @@
                         </div>
                     </form>
                     <p class="text-muted m-t-15">
-                        So entsteht die Empfehlung: ab {{\App\HelperRecommendation::ACTIVE_FROM}} Teilnahmen in dieser Saison aktiv ({{$counted}}), darunter gelegentlich aktiv,
+                        So entsteht die Empfehlung: ab {{$client->activeFrom}} Teilnahmen in dieser Saison aktiv ({{$counted}}), darunter gelegentlich aktiv (<a href="{{ route('client.show', $client->id) }}">für die Gliederung ändern</a>),
                         mehr als eine Saison ohne Teilnahme nicht aktiv. In den ersten {{\App\HelperRecommendation::SEASON_START_MONTHS}} Monaten einer Saison zählt auch die letzte.
                         Keine Empfehlung gibt es für neue Mitglieder in ihrer ersten Saison und {{\App\HelperRecommendation::QUIET_DAYS}} Tage nach einer Statusänderung.
                         Eine abgelehnte Empfehlung kommt erst wieder, wenn ein anderer Status empfohlen wird, sich der Status ändert oder eine neue Saison beginnt.
