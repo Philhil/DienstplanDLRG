@@ -1,6 +1,7 @@
 {{-- select for the tags the user can choose, $selected: ids of the chosen tags --}}
-<select class="form-control show-tick" name="tags[]" id="tags" multiple title="Tags auswählen..." data-size="8">
+<select class="form-control show-tick" name="tags[]" id="tags" multiple title="Tags auswählen..." data-size="8" data-selected-text-format="count > 2" data-count-selected-text="{0} Tags ausgewählt">
     @foreach(\App\Tag::selectable()->get() as $tag)
-        <option value="{{$tag->id}}" class="{{$tag->color}}" @if(in_array($tag->id, $selected)) selected @endif>{{$tag->name}}@if($tag->internal) (intern)@endif</option>
+        {{-- data-content is inserted as HTML, so the name is escaped once more in it --}}
+        <option value="{{$tag->id}}" data-content="{{'<span class="tag-dot ' . e($tag->color) . '"></span>' . e($tag->name . ($tag->internal ? ' (intern)' : ''))}}" @if(in_array($tag->id, $selected)) selected @endif>{{$tag->name}}@if($tag->internal) (intern)@endif</option>
     @endforeach
 </select>

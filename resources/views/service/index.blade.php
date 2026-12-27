@@ -12,7 +12,7 @@
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
             <span class="anchor" id="service{{$service->id}}"></span>
             <div class="card">
-                <div class="header @if(in_array($service->id, $servicesHoliday)) bg-grey @endif ">
+                <div class="header header-with-tags @if(in_array($service->id, $servicesHoliday)) bg-grey @endif ">
                     <h2 data-toggle="collapse" data-target="#card_{{$service->id}}">
                         @if(Browser::isDesktop() && !in_array($service->id, $servicesHoliday))
                             <span class="glyphicon glyphicon-collapse-up float-left"></span>
@@ -24,8 +24,11 @@
                         {{$service->date->isoFormat('ddd  DD.MM.YY H:mm')}} Uhr @if(!empty($service->dateEnd)) - {{$service->dateEnd->isoFormat('DD.MM.YY H:mm')}} Uhr @endif
                         <small>{{$service->comment}}</small>
                         @if(!empty($service->location)) <small>{{$service->location}}</small> @endif
-                        @include('tag._labels', ['tags' => $service->tags])
                     </h2>
+                    {{-- narrow: below the date, wide: next to the menu. With holiday icon and menu more room is needed --}}
+                    @if($service->tags->isNotEmpty())
+                        <div class="header-tags @if(in_array($service->id, $servicesHoliday) && $isAdmin) header-tags-two-icons @endif">@include('tag._labels', ['tags' => $service->tags])</div>
+                    @endif
 
                     <ul class="header-dropdown m-r--5">
                         @if(in_array($service->id, $servicesHoliday))
