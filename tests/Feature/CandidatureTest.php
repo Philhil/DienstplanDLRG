@@ -89,6 +89,14 @@ class CandidatureTest extends TestCase
         $this->assertNull($this->position->fresh()->user_id);
     }
 
+    public function test_admin_removes_the_candidature_of_a_user()
+    {
+        $this->prepare();
+        $this->subscribe($this->admin, $this->position);
+        $this->post('/position/' . $this->position->id . '/unsubscribe_user/' . $this->first->id)->assertOk();
+        $this->assertCandidates([$this->second, $this->admin], $this->position);
+    }
+
     public function test_no_second_position_in_the_same_service()
     {
         $this->prepare();

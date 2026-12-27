@@ -172,7 +172,7 @@ class PositionController extends Controller
                 return "false";
             }
             //Service
-            PositionCandidature::where(['position_id' => $position->id, 'user_id' =>  Auth::user()->id])->forceDelete();
+            PositionCandidature::where(['position_id' => $position->id, 'user_id' => $user_id])->forceDelete();
 
             return $position->id;
         }
