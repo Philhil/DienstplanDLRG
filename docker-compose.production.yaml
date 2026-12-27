@@ -1,0 +1,75 @@
+# Production: runs the checkout this file is in, see docs/docker.md
+# The database is not part of it, it runs directly on the server.
+name: dienstplan
+
+x-app: &app
+  image: ${IMAGE_NAME:-ghcr.io/philhil/dienstplandlrg}:${IMAGE_TAG:-latest}
+  # owner of the checkout
+  user: "${APP_UID:-1000}:${APP_GID:-1000}"
+  env_file: .env
+  environment:
+    DB_HOST: ${DB_HOST:-host.docker.internal}
+    LOG_CHANNEL: stderr
+    # the gateway of the network below: requests from the reverse proxy on the server
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.30.71.1}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - .:/var/www/html:ro
+    - ./storage:/var/www/html/storage
+  # every container has its own caches, written at the start
+  tmpfs:
+    - /var/www/html/bootstrap/cache:mode=1777
+    - /var/www/html/storage/framework/views:mode=1777
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  app:
+    <<: *app
+    ports:
+      # only reachable from the server itself, the reverse proxy adds HTTPS
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  worker:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    init: true
+    stop_grace_period: 90s
+
+  # never start a second one, e.g. a cron job on the server
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    init: true
+
+  # docker compose run --rm composer install --no-dev
+  composer:
+    <<: *app
+    profiles: ["tools"]
+    entrypoint: ["composer"]
+    volumes:
+      - .:/var/www/html
+    restart: "no"
+
+networks:
+  default:
+    ipam:
+      config:
+        # fixed, because the database user, firewall and TRUSTED_PROXIES refer to it
+        - subnet: 172.30.71.0/24
+          gateway: 172.30.71.1
