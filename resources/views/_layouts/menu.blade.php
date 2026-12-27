@@ -149,6 +149,12 @@
                             <span>Gliederung</span>
                         </a>
                     </li>
+                    <li class="{{active('activity.index')}}">
+                        <a href="{{ route('activity.index') }}">
+                            <i class="material-icons">history</i>
+                            <span>Historie</span>
+                        </a>
+                    </li>
                 @endcan
                 @canany(['administration', 'statisticeditor'])
                     @if(\Illuminate\Support\Facades\Auth::user()->currentclient()->module_statistic)

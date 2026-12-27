@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Events\UserRegistered;
@@ -9,6 +10,7 @@ use App\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Foundation\Auth\RegistersUsers;
 
@@ -74,20 +76,25 @@ class RegisterController extends Controller
             return null;
         }
 
-        $user = User::create([
-            'name' => $data['name'],
-            'first_name' => $data['first_name'],
-            'email' => $data['email'],
-            'password' => bcrypt($data['password']),
-            'currentclient_id' => $data['client'][0]
-        ]);
+        $user = DB::transaction(function () use ($data) {
+            $user = User::create([
+                'name' => $data['name'],
+                'first_name' => $data['first_name'],
+                'email' => $data['email'],
+                'password' => bcrypt($data['password']),
+                'currentclient_id' => $data['client'][0]
+            ]);
 
-        Client_user::create([
-            'client_id' => $data['client'][0],
-            'user_id' => $user->id,
-            'isAdmin' => 0,
-            'approved' => 0
-        ]);
+            Client_user::create([
+                'client_id' => $data['client'][0],
+                'user_id' => $user->id,
+                'isAdmin' => 0,
+                'approved' => 0
+            ]);
+
+            ActivityLog::record(ActivityLog::MEMBER_APPLIED, $data['client'][0], $user, [], null, $user);
+            return $user;
+        });
 
         event(new UserRegistered($user, Client::find($data['client'][0])));
         return $user;

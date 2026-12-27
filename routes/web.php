@@ -52,6 +52,8 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::post('helper/status', 'HelperController@updateStatus')->name('helper.status');
     Route::put('helper/{userid}', 'HelperController@update')->name('helper.update');
 
+    Route::get('activity', 'ActivityController@index')->name('activity.index');
+
     Route::resource('client', 'ClientController');
     Route::get('/clientapply', 'ClientController@apply')->name('clientapply');
     Route::post('/client/{clientid}/apply', 'ClientController@applyrequest')->name('clientapplyrequest');

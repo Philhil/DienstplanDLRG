@@ -18,17 +18,53 @@ class ActivityLog extends Model
     const HELPER_STATUS = 'helper.status';
     const HELPER_ORIGIN = 'helper.origin';
     const HELPER_EXPORT = 'helper.export';
+    const MEMBER_APPLIED = 'member.applied';
+    const MEMBER_WITHDRAWN = 'member.withdrawn';
+    const MEMBER_APPROVED = 'member.approved';
+    const MEMBER_RIGHTS = 'member.rights';
+    const MEMBER_REMOVED = 'member.removed';
+    const QUALIFICATION_ASSIGNED = 'qualification.assigned';
+    const QUALIFICATION_REMOVED = 'qualification.removed';
+    const USER_UPDATED = 'user.updated';
+    const USER_DELETED = 'user.deleted';
+    const CLIENT_MODULES = 'client.modules';
 
     const ACTION_LABELS = [
         self::HELPER_STATUS => 'Einsatzstatus geändert',
         self::HELPER_ORIGIN => 'Herkunft geändert',
         self::HELPER_EXPORT => 'Helferliste exportiert',
+        self::MEMBER_APPLIED => 'Aufnahme beantragt',
+        self::MEMBER_WITHDRAWN => 'Antrag zurückgezogen',
+        self::MEMBER_APPROVED => 'Benutzer freigegeben',
+        self::MEMBER_RIGHTS => 'Rechte geändert',
+        self::MEMBER_REMOVED => 'Aus Gliederung entfernt',
+        self::QUALIFICATION_ASSIGNED => 'Qualifikation zugeordnet',
+        self::QUALIFICATION_REMOVED => 'Qualifikation entfernt',
+        self::USER_UPDATED => 'Benutzerdaten geändert',
+        self::USER_DELETED => 'Benutzer gelöscht',
+        self::CLIENT_MODULES => 'Module geändert',
     ];
 
     const FIELD_LABELS = [
         'activityStatus' => 'Status',
         'origin' => 'Herkunft',
         'export' => 'Umfang',
+        'member_approved' => 'Freigabe in der Gliederung',
+        'approved' => 'Konto freigegeben',
+        'isAdmin' => 'Administrator',
+        'isTrainingEditor' => 'Fortbildungs-Editor',
+        'isStatisticEditor' => 'Statistik-Editor',
+        'qualification' => 'Qualifikation',
+        'name' => 'Nachname',
+        'first_name' => 'Vorname',
+        'email' => 'E-Mail',
+        'mobilenumber' => 'Handynummer',
+        'role' => 'Rolle',
+        'password' => 'Passwort',
+        'module_training' => 'Modul Fortbildungen',
+        'module_training_credit' => 'Modul Fortbildungspunkte',
+        'module_statistic' => 'Modul Statistik',
+        'module_survey' => 'Modul Abfragen',
     ];
 
     const SUBJECT_TYPES = [
@@ -80,6 +116,19 @@ class ActivityLog extends Model
             'changes' => $changes ?: null,
             'reason' => $reason,
         ]);
+    }
+
+    /** The fields that differ, in the format of record(). */
+    public static function diff(array $old, array $new)
+    {
+        $changes = [];
+        foreach ($new as $field => $value) {
+            //as strings: forms send "1" and "" for 1 and null
+            if ((string) $old[$field] !== (string) $value) {
+                $changes[$field] = ['old' => $old[$field], 'new' => $value];
+            }
+        }
+        return $changes;
     }
 
     public function actor()
