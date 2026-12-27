@@ -98,7 +98,7 @@
                                                     {{$position->user->first_name}} {{$position->user->name}}
                                                 </span>
                                                 @if(($isAdmin || $service->is_service_focal) && !empty($position->user->mobilenumber) && $position->user->id != $user->id )
-                                                    <br><span style="color:#555; font-size:13px; padding-top:3px; display:inline-block;">{{$position->user->mobilenumber}}</span>
+                                                    <br><span style="color:#555; font-size:13px; padding-top:3px; display:inline-block;">{{$position->user->mobilenumberText()}}</span>
                                                 @endif
                                                 {{-- user has a Candidature for that pos --}}
                                             @elseif($position->candidatures->contains('user', Auth::user()))
@@ -167,7 +167,7 @@
                                                     {{$position->user->first_name}} {{$position->user->name}}
                                                 </span>
                                                 @if($isAdmin && !empty($position->user->mobilenumber))
-                                                    <br><span style="color:#555; font-size:13px; padding-top:3px; display:inline-block;">{{$position->user->mobilenumber}}</span>
+                                                    <br><span style="color:#555; font-size:13px; padding-top:3px; display:inline-block;">{{$position->user->mobilenumberText()}}</span>
                                                 @endif
                                                 {{-- user has a Candidature for that pos --}}
                                             @elseif($position->candidatures->contains('user', Auth::user()))

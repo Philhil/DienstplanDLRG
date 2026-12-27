@@ -133,7 +133,7 @@ class HelperController extends Controller
                 $client->name,
                 $user->name,
                 $user->first_name,
-                $user->mobilenumber,
+                $user->mobilenumberText(),
                 $membership->activityStatus,
                 $membership->helperOriginType === null ? '' : $membership->originTypeLabel(),
                 $membership->helperOriginName,

@@ -24,9 +24,10 @@
     <div class="form-group {{ $errors->has('mobilenumber') ? 'has-error' : ''}}">
         <div class="form-line">
             {{ html()->label('Handynummer (zur Weitergabe an Führungskräfte): ', 'mobilenumber') }}
-            {{ html()->text('mobilenumber')->class('form-control')->placeholder('Handynummer') }}
+            {{ html()->input('tel', 'mobilenumber', $user->mobilenumberText())->class('form-control')->placeholder('z. B. 0151 12345678') }}
             {!! $errors->first('mobilenumber', '<p class="help-block">:message</p>') !!}
         </div>
+        <p class="help-block">Ausländische Nummern bitte mit Ländervorwahl, z. B. +43 664 1234567.</p>
     </div>
 </div>
 

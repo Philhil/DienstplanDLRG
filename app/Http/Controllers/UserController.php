@@ -6,6 +6,7 @@ use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Events\UserApproved;
+use App\PhoneNumber;
 use App\Position;
 use App\Qualification;
 use App\Qualification_user;
@@ -56,7 +57,12 @@ class UserController extends Controller
         //Status + Herkunft gelten je Gliederung und sind daher in der Superadmin Ansicht nicht eindeutig
         $showHelperStatus = !(Auth::user()->isSuperAdmin() && Route::current()->getPrefix() == '/superadmin');
 
-        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus', 'showTags', 'filterTags'));
+        //only those whose number the user may change; an application alone shows no contact data
+        $unclearNumbers = $users->filter(fn ($user) => $user->hasUnclearMobilenumber()
+            && (!$user->isSuperAdmin() || $user->id == $authuser->id)
+            && (!$showHelperStatus || $user->clientUserOf($authuser->currentclient_id)->approved));
+
+        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus', 'showTags', 'filterTags', 'unclearNumbers'));
 
     }
 
@@ -198,8 +204,17 @@ class UserController extends Controller
             abort(402, "Nope.");
         }
 
+        //an old number that is not clear stays as it is and must not prevent other changes
+        $isOldNumber = fn ($number) => PhoneNumber::isSame($number, $user->getOriginal('mobilenumber'));
         $request->validate(
-            ['email' => ['sometimes', 'required', 'string', 'email', User::EMAIL_CHARACTERS, 'max:255', Rule::unique('users')->ignore($user->id)]],
+            [
+                'email' => ['sometimes', 'required', 'string', 'email', User::EMAIL_CHARACTERS, 'max:255', Rule::unique('users')->ignore($user->id)],
+                'mobilenumber' => ['nullable', function ($attribute, $value, $fail) use ($isOldNumber) {
+                    if (!is_string($value) || (!$isOldNumber($value) && PhoneNumber::normalize($value) === null)) {
+                        $fail('Diese Nummer wurde nicht erkannt. Bitte mit Vorwahl angeben, zum Beispiel 0151 12345678 oder +43 664 1234567.');
+                    }
+                }],
+            ],
             ['email.*' => 'Diese E-Mail-Adresse kann nicht verwendet werden.']
         );
 
@@ -219,6 +234,10 @@ class UserController extends Controller
         $wasApproved = $user->approved;
         $old = $this->loggedFields($user);
         $user->fill($request->except($protected));
+        if ($request->filled('mobilenumber')) {
+            $number = $request->input('mobilenumber');
+            $user->mobilenumber = $isOldNumber($number) ? $user->getOriginal('mobilenumber') : PhoneNumber::normalize($number);
+        }
 
         DB::transaction(function () use ($user, $isSelf, $wasApproved, $old, $membership, $tags) {
             $user->save();

@@ -52,6 +52,17 @@ class User extends Authenticatable
         'password', 'remember_token',
     ];
 
+    public function mobilenumberText()
+    {
+        return PhoneNumber::format($this->mobilenumber);
+    }
+
+    /** A number from the time before the check that was not clear enough to be converted. */
+    public function hasUnclearMobilenumber()
+    {
+        return !empty($this->mobilenumber) && PhoneNumber::normalize($this->mobilenumber) !== $this->mobilenumber;
+    }
+
     public function isSuperAdmin()
     {
         return $this->role == "admin";
