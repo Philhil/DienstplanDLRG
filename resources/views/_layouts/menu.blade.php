@@ -152,6 +152,12 @@
                             <span>Alarmgruppen</span>
                         </a>
                     </li>
+                    <li class="{{active('whatsappgroup.*')}}">
+                        <a href="{{ route('whatsappgroup.index') }}">
+                            <i class="material-icons">chat_bubble</i>
+                            <span>WhatsApp-Gruppen</span>
+                        </a>
+                    </li>
 
                     <li class="{{active(['client.show', 'tag.*'])}}">
                         <a href="{{action('ClientController@show', \Illuminate\Support\Facades\Auth::user()->currentclient_id)}}">

@@ -51,6 +51,11 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::delete('alertgroup/{alertgroup}/members', 'AlertGroupController@removeMembers')->name('alertgroup.members.remove');
     Route::post('alertgroup/{alertgroup}/export', 'AlertGroupController@export')->name('alertgroup.export');
 
+    Route::resource('whatsappgroup', 'WhatsappGroupController');
+    Route::post('whatsappgroup/{whatsappgroup}/members', 'WhatsappGroupController@addMembers')->name('whatsappgroup.members.add');
+    Route::delete('whatsappgroup/{whatsappgroup}/members', 'WhatsappGroupController@removeMembers')->name('whatsappgroup.members.remove');
+    Route::post('whatsappgroup/{whatsappgroup}/check', 'WhatsappGroupController@check')->name('whatsappgroup.check');
+
     Route::resource('user', 'UserController');
     Route::match(['get', 'post'], 'user/approve/{id}', 'UserController@approve_user');
     Route::post('user/{id}/revoke-ical-token', 'UserController@revokeIcalToken')->name('user.revokeIcalToken');

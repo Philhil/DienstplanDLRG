@@ -113,6 +113,11 @@ class Client extends Model
         return $this->hasMany( AlertGroup::class)->orderBy('name');
     }
 
+    public function whatsappGroups()
+    {
+        return $this->hasMany( WhatsappGroup::class)->orderBy('name');
+    }
+
     public function News()
     {
         return $this->hasMany( News::class);

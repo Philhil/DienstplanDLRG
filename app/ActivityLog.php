@@ -28,6 +28,9 @@ class ActivityLog extends Model
     const ALERTGROUP_ASSIGNED = 'alertgroup.assigned';
     const ALERTGROUP_REMOVED = 'alertgroup.removed';
     const ALERTGROUP_EXPORT = 'alertgroup.export';
+    const WHATSAPPGROUP_ASSIGNED = 'whatsappgroup.assigned';
+    const WHATSAPPGROUP_REMOVED = 'whatsappgroup.removed';
+    const WHATSAPPGROUP_CHECK = 'whatsappgroup.check';
     const USER_UPDATED = 'user.updated';
     const USER_DELETED = 'user.deleted';
     const CLIENT_MODULES = 'client.modules';
@@ -46,6 +49,9 @@ class ActivityLog extends Model
         self::ALERTGROUP_ASSIGNED => 'Alarmgruppe zugeordnet',
         self::ALERTGROUP_REMOVED => 'Alarmgruppe entfernt',
         self::ALERTGROUP_EXPORT => 'Alarmgruppe exportiert',
+        self::WHATSAPPGROUP_ASSIGNED => 'WhatsApp-Gruppe zugeordnet',
+        self::WHATSAPPGROUP_REMOVED => 'WhatsApp-Gruppe entfernt',
+        self::WHATSAPPGROUP_CHECK => 'WhatsApp-Gruppe abgeglichen',
         self::USER_UPDATED => 'Benutzerdaten geändert',
         self::USER_DELETED => 'Benutzer gelöscht',
         self::CLIENT_MODULES => 'Module geändert',
@@ -62,6 +68,8 @@ class ActivityLog extends Model
         'isStatisticEditor' => 'Statistik-Editor',
         'qualification' => 'Qualifikation',
         'alertgroup' => 'Alarmgruppe',
+        'whatsappgroup' => 'WhatsApp-Gruppe',
+        'whatsapp_check' => 'Ergebnis',
         'name' => 'Nachname',
         'first_name' => 'Vorname',
         'email' => 'E-Mail',

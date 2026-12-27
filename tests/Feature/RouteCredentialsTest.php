@@ -165,6 +165,17 @@ class RouteCredentialsTest extends TestCase
         $this->post('/alertgroup/1/export', $session)->assertRedirect('/login');
         $this->delete('/alertgroup/1/members', $session)->assertRedirect('/login');
 
+        //whatsappgroup
+        foreach (['/whatsappgroup', '/whatsappgroup/create', '/whatsappgroup/1', '/whatsappgroup/1/edit'] as $url) {
+            $this->followingRedirects()->get($url)->assertStatus(200)->assertViewIs('auth.login');
+        }
+        $this->post('/whatsappgroup', $session)->assertRedirect('/login');
+        $this->put('/whatsappgroup/1', $session)->assertRedirect('/login');
+        $this->delete('/whatsappgroup/1', $session)->assertRedirect('/login');
+        $this->post('/whatsappgroup/1/members', $session)->assertRedirect('/login');
+        $this->delete('/whatsappgroup/1/members', $session)->assertRedirect('/login');
+        $this->post('/whatsappgroup/1/check', $session)->assertRedirect('/login');
+
         //user (resource)
         $this->followingRedirects()->get('/user')->assertStatus(200)->assertViewIs('auth.login');
         $this->post('/user', $session)->assertRedirect('/login');

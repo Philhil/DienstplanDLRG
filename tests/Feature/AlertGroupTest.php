@@ -9,6 +9,7 @@ use App\Client_user;
 use App\Qualification;
 use App\Qualification_user;
 use App\User;
+use App\WhatsappGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -268,6 +269,9 @@ class AlertGroupTest extends TestCase
             $this->artisan('demo:createDemoClient');
             $this->assertSame(['EE' => 3, 'WRD' => 4, 'WRZ' => 4],
                 AlertGroup::withCount('members')->orderBy('short_code')->pluck('members_count', 'short_code')->all());
+            $this->assertSame(['Wache 1' => 4, 'Wache 2' => 4, 'Wache 3' => 0],
+                WhatsappGroup::withCount('members')->orderBy('name')->pluck('members_count', 'name')->all());
+            $this->assertSame(1, WhatsappGroup::where('name', 'Wache 3')->first()->qualifications()->count());
         }
     }
 

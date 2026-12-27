@@ -18,6 +18,7 @@ use App\Tag;
 use App\Training;
 use App\Training_user;
 use App\User;
+use App\WhatsappGroup;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -372,6 +373,7 @@ class GenerateDemoClient extends Command
             ]);
 
             $this->createAlertGroups($client);
+            $this->createWhatsappGroups($client);
         }
         else
         {
@@ -475,6 +477,21 @@ class GenerateDemoClient extends Command
             $client->alertGroups()->create(compact('short_code', 'name'))
                 ->members()->attach($this->memberIds($client, $members));
         }
+    }
+
+    /**
+     * WhatsApp-Gruppen: Wache 1 und 2 mit fester Zuordnung, Wache 3 für alle Rettungsschwimmer mit Status "aktiv".
+     */
+    private function createWhatsappGroups(Client $client)
+    {
+        $client->whatsappGroups()->create(['name' => 'Wache 1', 'exceptions' => '+49 151 00000099;Wachtelefon'])
+            ->members()->attach($this->memberIds($client, ['User', 'Müller', 'Schmidt', 'Weber']));
+
+        $client->whatsappGroups()->create(['name' => 'Wache 2'])
+            ->members()->attach($this->memberIds($client, ['Yilmaz', 'Klein', 'Fischer', 'Wagner']));
+
+        $client->whatsappGroups()->create(['name' => 'Wache 3', 'mode' => WhatsappGroup::MODE_RULE, 'allow_yellow' => false])
+            ->qualifications()->attach($client->Qualifications()->where('short', 'RS')->pluck('id'));
     }
 
     private function memberIds(Client $client, array $names)
