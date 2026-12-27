@@ -147,6 +147,14 @@ jobs:
         curl -fsS http://127.0.0.1:8080/login | grep -q '<form'
         curl -fsS http://127.0.0.1:8080/impressum | grep -q 'Maria Mustermann'
 
+    # Both need more than plain PHP: image functions, fonts and writable directories
+    - name: Check captcha and PDF
+      run: |
+        curl -fsS http://127.0.0.1:8080/captcha/flat -o /tmp/captcha
+        file /tmp/captcha | tee /dev/stderr | grep -qE '(PNG|JPEG) image data'
+        docker compose exec -T app php artisan tinker \
+          --execute='echo substr(\Barryvdh\DomPDF\Facade\Pdf::loadHTML("<p>Prüfung</p>")->output(), 0, 5);' | tee /dev/stderr | grep -q '%PDF-'
+
     - name: Check the backup and the isolation
       run: |
         docker compose exec -T app php artisan backup:run --only-db --disable-notifications
