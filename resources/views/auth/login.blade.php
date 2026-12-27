@@ -159,5 +159,45 @@
     <!-- Custom Js -->
     <script src="js/admin.js"></script>
 
+    <script>
+        (function () {
+            var form = document.getElementById('sign_in');
+            var button = form.querySelector('button[type=submit]');
+            var password = document.getElementById('password');
+            var loadedAt = Date.now();
+            var isSent = false;
+
+            //a second tap would send the form again with an expired token
+            form.addEventListener('submit', function (event) {
+                if (isSent) {
+                    event.preventDefault();
+                    return;
+                }
+                isSent = true;
+                button.disabled = true;
+                setTimeout(unlock, 10000); //no connection: the page stays open
+            });
+
+            function unlock() {
+                isSent = false;
+                button.disabled = false;
+            }
+
+            //the web app may show this page again after hours: get a fresh form
+            function refresh() {
+                if (document.visibilityState === 'visible' && Date.now() - loadedAt > 30 * 60 * 1000 && !password.value) {
+                    window.location.replace('{{ route('login') }}');
+                }
+            }
+            document.addEventListener('visibilitychange', refresh);
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    unlock();
+                }
+                refresh();
+            });
+        })();
+    </script>
+
     </body>
 @endsection
