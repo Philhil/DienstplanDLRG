@@ -4,16 +4,7 @@
 @endsection
 
 @section('content')
-    @include('tag._filter', ['remember' => true])
-    @if(!empty($filterTags))
-        <p>
-            Gefiltert nach:
-            @foreach(\App\Tag::selectable()->whereIn('id', $filterTags)->get() as $tag)
-                <span class="label tag {{$tag->color}}">{{$tag->name}}</span>
-            @endforeach
-            &ndash; <a href="{{action('ServiceController@index', ['filter' => 1])}}">alle Dienste anzeigen</a>
-        </p>
-    @endif
+    @include('tag._filter', ['remember' => 'alle Dienste anzeigen'])
     @if(count($services) == 0)
         {{empty($filterTags) ? 'Aktuell keine Dienste' : 'Aktuell keine Dienste mit diesen Tags'}}
     @endif

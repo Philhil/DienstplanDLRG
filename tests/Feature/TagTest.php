@@ -303,13 +303,36 @@ class TagTest extends TestCase
         $this->get('/service')->assertOk()->assertSee('Gefiltert nach')->assertSee('MitSan')->assertDontSee('MitBoot');
         $this->get("/service?tags[]=$boat->id")->assertSee('MitBoot')->assertDontSee('MitSan');
         $this->get('/service')->assertSee('MitSan')->assertDontSee('MitBoot');
-        $this->assertSame(1, DB::table('service_filter_tags')->count());
+        $this->assertSame(1, DB::table('user_filter_tags')->count());
         $this->actingAs($this->admin)->get('/service')->assertSee('MitSan')->assertSee('MitBoot'); //only for the own list
 
         $this->actingAs($this->member)->get("/service?filter=1&tags[]=$boat->id");
         $this->get('/service')->assertSee('MitBoot')->assertDontSee('MitSan');
         $this->get('/service?filter=1')->assertRedirect('/service');
         $this->get('/service')->assertSee('MitSan')->assertSee('MitBoot')->assertDontSee('Gefiltert nach');
+    }
+
+    public function test_trainings_remember_their_own_filter()
+    {
+        $course = $this->makeTag('Kurs');
+        $watch = $this->makeTag('SanDienst');
+        $this->makeService('DienstSan', $watch);
+        $this->makeService('DienstKurs', $course);
+        $this->makeTraining('LehrgangKurs', $course);
+        $this->makeTraining('LehrgangSan', $watch);
+
+        foreach ([$this->member, $this->admin] as $user) {
+            $this->actingAs($user)->get("/training?filter=1&tags[]=$course->id&sort=tag")->assertRedirect('/training?sort=tag');
+            $this->get('/training')->assertOk()->assertSee('Gefiltert nach')->assertSee('alle Fortbildungen anzeigen')
+                ->assertSee('LehrgangKurs')->assertDontSee('LehrgangSan');
+            $this->get('/service')->assertSee('DienstSan')->assertSee('DienstKurs')->assertDontSee('Gefiltert nach');
+
+            $this->get("/service?filter=1&tags[]=$watch->id");
+            $this->get('/service?filter=1'); //resetting one list keeps the other one
+            $this->get('/training')->assertDontSee('LehrgangSan');
+            $this->get('/training?filter=1')->assertRedirect('/training');
+            $this->get('/training')->assertSee('LehrgangKurs')->assertSee('LehrgangSan')->assertDontSee('Gefiltert nach');
+        }
     }
 
     public function test_remembered_filter_never_hides_services_without_a_reason()
@@ -325,7 +348,7 @@ class TagTest extends TestCase
         $tag->update(['internal' => false]);
         $tag->delete();
         $this->get('/service')->assertSee('Ohne');
-        $this->assertSame(0, DB::table('service_filter_tags')->count());
+        $this->assertSame(0, DB::table('user_filter_tags')->count());
     }
 
     public function test_remembered_filter_is_kept_for_each_client()

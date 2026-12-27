@@ -7,6 +7,7 @@ use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -42,5 +43,17 @@ class Controller extends BaseController
     {
         return Tag::selectable()
             ->whereIn('id', Tag::ids($request->query('tags')))->pluck('id')->all();
+    }
+
+    /** Filter of a list that remembers it. A plain link with tags is used as well, but changes nothing. */
+    protected function rememberedFilterTags(Request $request, $list)
+    {
+        //sent by the form and by the reset link
+        if ($request->has('filter')) {
+            Tag::rememberFilter($list, $this->filterTags($request));
+            throw new HttpResponseException(redirect($request->fullUrlWithoutQuery(['filter', 'tags'])));
+        }
+
+        return $request->has('tags') ? $this->filterTags($request) : Tag::rememberedFilter($list);
     }
 }

@@ -29,12 +29,7 @@ class ServiceController extends Controller
      */
     public function index(Request $request)
     {
-        //sent by the form and by the reset link, a plain link with tags changes nothing
-        if ($request->has('filter')) {
-            Tag::rememberServiceFilter($this->filterTags($request));
-            return redirect(action('ServiceController@index'));
-        }
-        $filterTags = $request->has('tags') ? $this->filterTags($request) : Tag::rememberedServiceFilter();
+        $filterTags = $this->rememberedFilterTags($request, Tag::FILTER_SERVICE);
 
         if(Auth::user()->isAdmin())
         {

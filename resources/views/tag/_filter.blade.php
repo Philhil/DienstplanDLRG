@@ -1,5 +1,5 @@
 {{-- filter of a list by $filterTags; with $defaultSort (label of the normal order) it can also be sorted by tag,
-     with $remember the list keeps the chosen tags --}}
+     with $remember (label of the link to the whole list) the list keeps the chosen tags --}}
 @if(\App\Tag::selectable()->exists())
     <form method="GET" action="{{url()->current()}}" class="clearfix tag-filter">
         @isset($remember)
@@ -23,4 +23,13 @@
             @endif
         </div>
     </form>
+    @if(isset($remember) && !empty($filterTags))
+        <p>
+            Gefiltert nach:
+            @foreach(\App\Tag::selectable()->whereIn('id', $filterTags)->get() as $tag)
+                <span class="label tag {{$tag->color}}">{{$tag->name}}</span>
+            @endforeach
+            &ndash; <a href="{{url()->current()}}?filter=1">{{$remember}}</a>
+        </p>
+    @endif
 @endif
