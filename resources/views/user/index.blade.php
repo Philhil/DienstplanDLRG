@@ -40,6 +40,12 @@
                         <i class="material-icons">traffic</i> Status setzen (<strong id="status-count">0</strong>)
                     </button>
                 @endif
+                @if($unclearNumbers->isNotEmpty())
+                    <div class="alert alert-warning m-t-15" id="unclear-numbers">
+                        Handynummer nicht eindeutig, bitte prüfen und mit Ländervorwahl eintragen (z. B. +49 151 12345678):
+                        @foreach($unclearNumbers as $user)<a href="{{ route('user.edit', $user->id) }}" class="alert-link">{{$user->first_name}} {{$user->name}}</a>{{$loop->last ? '' : ', '}}@endforeach
+                    </div>
+                @endif
                 @if($showTags)
                     <div class="m-t-15">@include('tag._filter')</div>
                 @endif

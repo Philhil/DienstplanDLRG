@@ -184,13 +184,13 @@ class ActivityLogTest extends TestCase
         $admin = $this->makeMember($client, true);
         $member = $this->makeMember($client, false, ['mobilenumber' => null]);
         $old = $member->only(['name', 'first_name', 'email']);
-        $data = ['name' => 'Neu', 'first_name' => $old['first_name'], 'email' => 'neu@example.com', 'mobilenumber' => '+49 151 1'];
+        $data = ['name' => 'Neu', 'first_name' => $old['first_name'], 'email' => 'neu@example.com', 'mobilenumber' => '0151 1234567'];
 
         $this->actingAs($admin)->put('/user/' . $member->id, $data)->assertRedirect();
         $this->assertEntry('user.updated', $client, $admin, $member->fresh(), [
             'name' => ['old' => $old['name'], 'new' => 'Neu'],
             'email' => ['old' => $old['email'], 'new' => 'neu@example.com'],
-            'mobilenumber' => ['old' => null, 'new' => '+49 151 1'],
+            'mobilenumber' => ['old' => null, 'new' => '+491511234567'],
         ]);
 
         $this->actingAs($admin)->put('/user/' . $member->id, $data)->assertRedirect(); //no change
@@ -254,7 +254,7 @@ class ActivityLogTest extends TestCase
         };
         $join($second);
         $change = function ($i) use ($superadmin, $user) {
-            $this->actingAs($superadmin)->put('/user/' . $user->id, ['email' => 'neu' . $i . '@example.com', 'mobilenumber' => '0151-neu' . $i])->assertRedirect();
+            $this->actingAs($superadmin)->put('/user/' . $user->id, ['email' => 'neu' . $i . '@example.com', 'mobilenumber' => '0151 0000000' . $i])->assertRedirect();
             return ActivityLog::latest('id')->first()->client_id;
         };
 
@@ -272,7 +272,7 @@ class ActivityLogTest extends TestCase
         foreach ([$ownAdmin, $superadmin] as $actor) {
             foreach (['/activitylog', '/activitylog?person=' . $user->id] as $url) {
                 $this->actingAs($actor)->get($url)->assertOk()->assertSee('Noch keine Änderungen')
-                    ->assertDontSee('Fremd')->assertDontSee('alt@example.com')->assertDontSee('@example.com →')->assertDontSee('0151-');
+                    ->assertDontSee('Fremd')->assertDontSee('alt@example.com')->assertDontSee('@example.com →')->assertDontSee('0151-')->assertDontSee('+49 151');
             }
         }
         $this->actingAs($secondAdmin)->get('/activitylog')->assertOk()->assertSee('neu1@example.com')->assertDontSee('neu2@example.com');
@@ -291,7 +291,7 @@ class ActivityLogTest extends TestCase
         $superadmin = $this->makeMember($own, false, ['role' => 'admin']);
         $ownAdmin = $this->makeMember($own, true);
         $change = function (User $user, $i) use ($superadmin) {
-            $this->actingAs($superadmin)->put('/user/' . $user->id, ['mobilenumber' => '0151-neu' . $i])->assertRedirect();
+            $this->actingAs($superadmin)->put('/user/' . $user->id, ['mobilenumber' => '0151 0000000' . $i])->assertRedirect();
             return ActivityLog::latest('id')->first()->client_id;
         };
 
@@ -306,7 +306,7 @@ class ActivityLogTest extends TestCase
         Client_user::create(['client_id' => $own->id, 'user_id' => $applicant->id]);
         $this->assertSame($home->id, $change($applicant, 3));
 
-        $this->actingAs($ownAdmin)->get('/activitylog')->assertOk()->assertSee('Noch keine Änderungen')->assertDontSee('0151-');
+        $this->actingAs($ownAdmin)->get('/activitylog')->assertOk()->assertSee('Noch keine Änderungen')->assertDontSee('0151-')->assertDontSee('+49 151');
     }
 
     public function test_every_client_of_a_deleted_user_sees_the_deletion()

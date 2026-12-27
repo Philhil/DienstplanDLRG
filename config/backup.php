@@ -82,8 +82,7 @@ return [
              * The disk names on which the backups will be stored.
              */
             'disks' => [
-                //'local',
-                's3',
+                env('BACKUP_DISK', 's3'),
             ],
         ],
 
@@ -118,7 +117,7 @@ return [
         'notifiable' => \Spatie\Backup\Notifications\Notifiable::class,
 
         'mail' => [
-            'to' => env('MAIL_FROM_ADDRESS'),
+            'to' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
 
             'from' => [
                 'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
@@ -149,8 +148,7 @@ return [
         [
             'name' => config('app.name'),
             'disks' => [
-                //'local',
-                's3'
+                env('BACKUP_DISK', 's3')
             ],
             'health_checks' => [
                 \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays::class => 1,

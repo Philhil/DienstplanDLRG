@@ -33,33 +33,53 @@ If you run a old version follow the upgrade Guide: [https://github.com/Philhil/D
 
 ## Development Setup with Docker
 
-Use Docker Compose for a local development environment with app, MariaDB, and Redis.
+Use Docker Compose for a local test/development instance. The stack consists of:
+
+| Service   | Purpose                                                        | URL / Port              |
+|-----------|----------------------------------------------------------------|-------------------------|
+| `app`     | nginx + php-fpm + queue worker + scheduler (via supervisord)   | http://localhost:8080   |
+| `mariadb` | Database                                                       | `127.0.0.1:3306`        |
+| `redis`   | Cache, sessions, queue                                         | internal only           |
+| `mailpit` | Catches all outgoing mails                                     | http://localhost:8025   |
+
+The image only contains the runtime (PHP, nginx, Composer), your working copy is mounted into the container. Settings in
+`docker-compose.yaml` win over your `.env`. The first start installs the Composer packages and, if missing, creates `.env` with an `APP_KEY`.
+On start the container runs the migrations and (with `IS_DEMO=true` and `DEMO_DATA_ON_START=true`) creates the demo client if the database is empty.
 
 ### Requirements
 
-* Docker Desktop (or Docker Engine + Compose plugin)
-* A free local port `80` for the app and `3306` for MariaDB (or adjust in `docker-compose.yaml`)
+* Docker Engine + Compose plugin (or Docker Desktop)
+* Free local ports `8080`, `8025` and `3306` (override with `APP_PORT`, `MAILPIT_PORT`, `DB_FORWARD_PORT`)
 
-### Start the development stack
+### Start
 
 ```bash
-docker compose build --no-cache dienstplan
 docker compose up -d
 ```
 
-Open the app at `http://localhost`.
+If your user id is not 1000, run `export APP_UID=$(id -u) APP_GID=$(id -g)` first. On ARM machines add `--build`.
+
+Login with the demo accounts:
+
+* Admin: `admin.demodienstplan@philhil.de` / `admin`
+* User: `user.demodienstplan@philhil.de` / `user`
 
 ### Useful commands
 
 ```bash
-docker compose logs -f dienstplan
-docker compose exec dienstplan php artisan migrate
-docker compose down
+docker compose logs -f app                          # logs of nginx, php-fpm, queue, scheduler
+docker compose exec app php artisan migrate:status
+docker compose exec app php artisan demo:createDemoClient   # reset demo data
+docker compose exec app composer install            # after changes of composer.lock
+docker compose exec app vendor/bin/phpunit          # tests, they reset the development database
+docker compose pull && docker compose up -d         # update PHP and nginx
+docker compose down                                 # stop
+docker compose down -v                              # stop and delete the database
 ```
 
 ### Corporate proxy / TLS interception (Composer curl error 60)
 
-If build fails with an SSL certificate error while Composer downloads packages from GitHub, your network likely uses a company proxy with TLS interception.
+If the start fails with an SSL certificate error while Composer downloads packages from GitHub, your network likely uses a company proxy with TLS interception.
 
 1. Export your company root certificate (for example to `C:\cert\mycert.crt`).
 2. In the same Windows PowerShell shell where you run Docker, set proxy and certificate variables:
@@ -72,12 +92,17 @@ $env:CUSTOM_CA_CERT_B64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\
 3. Rebuild the image from that same shell:
 
 ```bash
-docker compose build --no-cache --progress=plain dienstplan
+docker compose build --no-cache --progress=plain app
+docker compose up -d
 ```
 
 Important: variables must be set in the same shell session as `docker compose build`. If not, Compose resolves `CUSTOM_CA_CERT_B64` as empty and the certificate is not imported.
 
-The Dockerfile imports this certificate into the container trust store before running Composer.
+The Dockerfile imports this certificate into the container trust store.
+
+## Production with Docker
+
+See [docs/docker.md](docs/docker.md) (German): first start with an existing database, updates, rollback and how the images are built. The development setup above is not suitable for production.
 
 ## Setup on Debian based Linux (Server).
 _People with other Distros like me with Gentoo should know what to do_

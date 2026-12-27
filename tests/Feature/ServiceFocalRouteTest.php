@@ -60,7 +60,7 @@ class ServiceFocalRouteTest extends TestCase
         $this->actingAs($focalUser)
             ->get('/service')
             ->assertStatus(200)
-            ->assertSee($regularUser->mobilenumber);
+            ->assertSee($regularUser->mobilenumberText());
     }
 
     /**
@@ -74,6 +74,6 @@ class ServiceFocalRouteTest extends TestCase
         $this->actingAs($user)
             ->get('/service')
             ->assertStatus(200)
-            ->assertDontSee($focalUser->mobilenumber);
+            ->assertDontSee($focalUser->mobilenumberText());
     }
 }

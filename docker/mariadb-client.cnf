@@ -1,0 +1,4 @@
+# For the backups. Since 11.4 the client refuses servers without a verifiable certificate,
+# the database runs on the same server and usually has none.
+[client]
+disable-ssl-verify-server-cert
