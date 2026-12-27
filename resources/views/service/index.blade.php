@@ -4,6 +4,7 @@
 @endsection
 
 @section('content')
+    @include('tag._filter')
     @if(count($services) == 0)
         Aktuell keine Dienste
     @endif
@@ -23,6 +24,7 @@
                         {{$service->date->isoFormat('ddd  DD.MM.YY H:mm')}} Uhr @if(!empty($service->dateEnd)) - {{$service->dateEnd->isoFormat('DD.MM.YY H:mm')}} Uhr @endif
                         <small>{{$service->comment}}</small>
                         @if(!empty($service->location)) <small>{{$service->location}}</small> @endif
+                        @include('tag._labels', ['tags' => $service->tags])
                     </h2>
 
                     <ul class="header-dropdown m-r--5">

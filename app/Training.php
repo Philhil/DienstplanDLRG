@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Training extends Model
 {
+    use HasTags;
+
     protected $fillable = [
         'title', 'client_id', 'content', 'date', 'dateEnd', 'location', 'sendbydatetime',
     ];

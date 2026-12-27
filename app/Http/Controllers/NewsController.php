@@ -15,10 +15,14 @@ class NewsController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $newss = News::where('client_id', '=', Auth::user()->currentclient_id)->orderBy('created_at', 'DESC')->with('user', 'qualification')->paginate(15);
-        return view('news.index', compact('newss'));
+        $filterTags = $this->filterTags($request);
+        $sortByTag = $request->query('sort') == 'tag';
+        $newss = News::where('client_id', '=', Auth::user()->currentclient_id)
+            ->withVisibleTags()->withTags($filterTags)->when($sortByTag, function ($query) { $query->orderByTag(); })
+            ->orderBy('created_at', 'DESC')->with('user', 'qualification')->paginate(15)->withQueryString();
+        return view('news.index', compact('newss', 'filterTags'));
     }
 
     /**
@@ -49,11 +53,13 @@ class NewsController extends Controller
             abort(402, "Nope.");
         }
 
+        $tags = $this->requestedTags($request);
         $news = new News($request->all());
         $news['user_id'] = Auth::user()->id;
         $news['client_id'] = Auth::user()->currentclient_id;
         $news['qualification_id'] = $this->ownQualificationId($request);
         $news->save();
+        $news->syncTags($tags);
 
         event(new OnCreateNews($news));
 
@@ -103,9 +109,11 @@ class NewsController extends Controller
 
         $news = News::findOrFail($id);
         $this->ensureCurrentClient($news->client_id);
+        $tags = $this->requestedTags($request);
         $news->title = $request->get('title');
         $news->content = $request->get('content');
         $news->save();
+        $news->syncTags($tags);
 
         return redirect(action('NewsController@index'));
     }

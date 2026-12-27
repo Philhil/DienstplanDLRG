@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Auth;
 
 class Qualification extends Model
 {
+    use HasTags;
+
     protected $fillable = [
         'name', 'short', 'isservicedefault', 'defaultcount', 'defaultrequiredasposition'
     ];

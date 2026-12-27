@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Client_user extends Model
 {
+    use HasTags;
+
     const STATUS_GREEN = 'green';
     const STATUS_YELLOW = 'yellow';
     const STATUS_RED = 'red';

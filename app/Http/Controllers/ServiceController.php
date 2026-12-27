@@ -26,12 +26,15 @@ class ServiceController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
+        $filterTags = $this->filterTags($request);
+
         if(Auth::user()->isAdmin())
         {
             $services = Service::where('date','>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
                 ->orderBy('date')->with('openpositions')->withCount('openpositions_required')
+                ->withVisibleTags()->withTags($filterTags)
                 ->with('positions.qualification')
                 ->with('positions.user')
                 ->with('positions.candidatures')
@@ -42,6 +45,7 @@ class ServiceController extends Controller
             $services = Service::where('date','>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
                 ->orderBy('date')->with('openpositions')
                 ->withCount('openpositions_required')
+                ->withVisibleTags()->withTags($filterTags)
                 ->with('positions.qualification')
                 ->with('positions.user')
                 ->with('positions.candidatures')
@@ -59,7 +63,7 @@ class ServiceController extends Controller
         $isAdmin = $user->isAdmin();
         $servicesHoliday = $user->services_inHolidayList();
 
-        return view('service.index', compact('services', 'user', 'servicesHoliday', 'isAdmin'));
+        return view('service.index', compact('services', 'user', 'servicesHoliday', 'isAdmin', 'filterTags'));
     }
 
     /**
@@ -102,6 +106,7 @@ class ServiceController extends Controller
         }
 
         $this->ensureAssignableUsers($request);
+        $tags = $this->requestedTags($request);
 
         //multi calendar_dates
         if ($request->has('calendar_dates') && $request->get('calendar_dates')) {
@@ -112,7 +117,7 @@ class ServiceController extends Controller
         $count = 0;
         DB::beginTransaction();
 
-        if($this->store_create($request)) {$count++;} else { $error = true;}
+        if($this->store_create($request, $tags)) {$count++;} else { $error = true;}
 
         //create repeated service
         if (!empty($repeatdates)){
@@ -131,7 +136,7 @@ class ServiceController extends Controller
                     }
                     $repeaterequest->merge(['date' => $date->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->format("d m Y H:i")]);
 
-                    if($this->store_create($repeaterequest)) {$count++;} else { $error = true;}
+                    if($this->store_create($repeaterequest, $tags)) {$count++;} else { $error = true;}
                 }
             }
         }
@@ -165,9 +170,10 @@ class ServiceController extends Controller
      * Store a newly created resource in storage. Helper function of store()
      *
      * @param  \Illuminate\Http\Request  $request
+     * @param  array|null  $tags
      * @return \Illuminate\Http\Response
      */
-    private function store_create(Request $request) {
+    private function store_create(Request $request, ?array $tags) {
         $service = new Service();
         $service->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
         $dateEnd =  empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
@@ -177,6 +183,7 @@ class ServiceController extends Controller
         $service->location = $request->get('location');
         $service->client_id = Auth::user()->currentclient_id;
         $service->save();
+        $service->syncTags($tags);
 
         if ($request->has('qualification') && $request->get('qualification')) {
             $qualifications = $request->get('qualification');
@@ -263,6 +270,7 @@ class ServiceController extends Controller
         $service = Service::findOrFail($id);
         $this->ensureCurrentClient($service->client_id);
         $this->ensureAssignableUsers($request, $service->positions()->pluck('user_id')->all());
+        $tags = $this->requestedTags($request);
         $service->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
         $dateEnd =  empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
         $service->dateEnd = ($dateEnd == null || $dateEnd->lessThanOrEqualTo($service->date)) ? null : $dateEnd;
@@ -270,6 +278,7 @@ class ServiceController extends Controller
         $service->location = $request->get('location');
         $service->hastoauthorize = $request->get('hastoauthorize');
         $service->save();
+        $service->syncTags($tags);
 
         //set changes and delete potential candidatures
         if ($request->has('qualification') && $request->get('qualification')) {
@@ -420,23 +429,25 @@ class ServiceController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function history()
+    public function history(Request $request)
     {
       if(!Auth::user()->isAdmin()) {
           abort(402, "Nope.");
       }
 
+      $filterTags = $this->filterTags($request);
       $services = Service::whereDate('date', '<=', Carbon::now())->where('client_id', '=', Auth::user()->currentclient_id)
           ->orderBy('date', 'desc')->with('openpositions')
           ->with('positions.qualification')
           ->with('positions.user')
-          ->paginate(30);
+          ->withVisibleTags()->withTags($filterTags)
+          ->paginate(30)->withQueryString();
 
       $user = User::where(['id' => Auth::user()->id])->with('qualifications')->first();
       $isAdmin = $user->isAdmin();
       $servicesHoliday = $user->services_inHolidayList();
 
-      return view('service.history', compact('services', 'user', 'servicesHoliday', 'isAdmin'));
+      return view('service.history', compact('services', 'user', 'servicesHoliday', 'isAdmin', 'filterTags'));
     }
 
     /**
