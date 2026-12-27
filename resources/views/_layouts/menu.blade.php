@@ -38,7 +38,7 @@
             <li class="{{active('myservices')}}">
                 <a href="{{ route('myservices') }}">
                     <i class="material-icons">assignment_ind</i>
-                    <span>Meine Dienste</span>
+                    <span>Meine Aktivitäten</span>
                 </a>
             </li>
             @can('administration')

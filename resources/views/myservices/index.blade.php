@@ -19,7 +19,7 @@
     <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
         <div class="card">
             <div class="header">
-                <h2>Meine Dienste</h2>
+                <h2>Meine Aktivitäten <small>{{isset($types['training']) ? 'Deine Dienste und Fortbildungen' : 'Deine Dienste'}}</small></h2>
             </div>
             <div class="body">
                 <form method="GET" action="{{route('myservices')}}" class="clearfix">
