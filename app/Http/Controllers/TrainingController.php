@@ -63,6 +63,22 @@ class TrainingController extends Controller
         return view('training.index', compact('trainings', 'user', 'isAdmin', 'isTrainingEditor', 'trainingsHoliday', 'filterTags'));
     }
 
+    /** Past trainings with their participants, for everybody who may edit trainings. */
+    public function history(Request $request)
+    {
+        if (!Auth::user()->isAdmin() && !Auth::user()->isTrainingEditor()) {
+            abort(402, "Nope.");
+        }
+
+        $filterTags = $this->filterTags($request);
+        $trainings = Training::where('client_id', Auth::user()->currentclient_id)->where('date', '<=', Carbon::now())
+            ->withVisibleTags()->withTags($filterTags)
+            ->with('positions.qualification', 'training_users.user')
+            ->orderBy('date', 'desc')->orderBy('id', 'desc')->paginate(30)->withQueryString();
+
+        return view('training.history', compact('trainings', 'filterTags'));
+    }
+
     /**
      * Show the form for creating a new resource.
      *

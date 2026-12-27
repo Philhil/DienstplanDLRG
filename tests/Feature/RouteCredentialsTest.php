@@ -198,6 +198,7 @@ class RouteCredentialsTest extends TestCase
         //service (resource)
         $this->followingRedirects()->get('/service')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/servicehistory')->assertStatus(200)->assertViewIs('auth.login');
+        $this->followingRedirects()->get('/traininghistory')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/service/finalize/1')->assertStatus(200)->assertViewIs('auth.login');
 
         $this->post('/service', $session)->assertRedirect('/login');
@@ -716,6 +717,7 @@ class RouteCredentialsTest extends TestCase
 
         //GET|HEAD                               | training/create
         $this->actingAs($user)->get('/training/create')->assertStatus(402);//only as admin
+        $this->actingAs($user)->get('/traininghistory')->assertStatus(402);//only as admin
 
         //GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS | training/training_user/{training_userid}/delete
         $training_user = Training_user::first();

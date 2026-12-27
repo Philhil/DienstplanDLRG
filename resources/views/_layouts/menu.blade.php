@@ -117,6 +117,12 @@
                             <span>Fortbildung anlegen</span>
                         </a>
                     </li>
+                    <li class="{{active('training.history')}}">
+                        <a href="{{ action('TrainingController@history') }}">
+                            <i class="material-icons">history_edu</i>
+                            <span>Fortbildung Historie</span>
+                        </a>
+                    </li>
                     @endif
                 @endcanany
                 @can('administration')
