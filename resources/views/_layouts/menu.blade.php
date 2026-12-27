@@ -10,7 +10,7 @@
                 <ul class="dropdown-menu pull-right">
                     <li><a href="{{action('UserController@show', \Illuminate\Support\Facades\Auth::user()->id)}}"><i class="material-icons">person</i>Profil</a></li>
                     @can('administration')
-                        <li><a href="{{action('ClientController@show', \Illuminate\Support\Facades\Auth::user()->currentclient_id)}}"><i class="material-icons">group</i>Client</a></li>
+                        <li><a href="{{action('ClientController@show', \Illuminate\Support\Facades\Auth::user()->currentclient_id)}}"><i class="material-icons">domain</i>Client</a></li>
                     @endcan
                     <li role="seperator" class="divider"></li>
                     <li><a href="{{ route('logout') }}"><i class="material-icons">input</i>Logout</a></li>
@@ -154,7 +154,7 @@
                     </li>
                     <li class="{{active(['client.show', 'tag.*'])}}">
                         <a href="{{action('ClientController@show', \Illuminate\Support\Facades\Auth::user()->currentclient_id)}}">
-                            <i class="material-icons">group</i>
+                            <i class="material-icons">domain</i>
                             <span>Gliederung</span>
                         </a>
                     </li>
@@ -189,7 +189,7 @@
 
                 <li class="{{active('client.*')}}">
                     <a href="{{ action('ClientController@index') }}">
-                        <i class="material-icons">group</i>
+                        <i class="material-icons">domain</i>
                         <span>Gliederungen</span>
                     </a>
                 </li>

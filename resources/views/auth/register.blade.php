@@ -25,7 +25,7 @@
 
                         <div class="input-group form-group{{ $errors->has('client') ? ' has-error' : '' }}">
                             <span class="input-group-addon">
-                                <i class="material-icons">group</i>
+                                <i class="material-icons">domain</i>
                             </span>
                             <div class="form-line">
 
