@@ -21,7 +21,7 @@
     "moment": "2.18.1",
     "multiselect": "0.9.12",
     "node-waves": "0.7.5",
-    "tableexport.jquery.plugin": "1.10.22",
+    "tableexport.jquery.plugin": "1.25.0",
     "tinymce": "4.4.1"
   }
 }
