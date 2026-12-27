@@ -53,6 +53,10 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::get('helper', 'HelperController@index')->name('helper.index');
     Route::post('helper/export', 'HelperController@export')->name('helper.export');
     Route::post('helper/status', 'HelperController@updateStatus')->name('helper.status');
+    Route::post('helper/recommendations', 'HelperController@applyRecommendations')->name('helper.recommendations');
+    Route::post('helper/recommendations/dismiss', 'HelperController@dismissRecommendations')->name('helper.dismiss');
+    Route::post('helper/origin', 'HelperController@updateOrigin')->name('helper.origin');
+    Route::post('helper/tags', 'HelperController@addTags')->name('helper.tags');
     Route::put('helper/{userid}', 'HelperController@update')->name('helper.update');
 
     Route::get('activitylog', 'ActivityLogController@index')->name('activitylog.index');
@@ -73,6 +77,7 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::post('service/{service}/inform/store', 'ServiceController@storeServiceInformation')->name('service.storeServiceInformation');
 
     Route::resource('training', 'TrainingController');
+    Route::get('traininghistory', 'TrainingController@history')->name('training.history');
     Route::get('training/{training}/delete', 'TrainingController@destroy')->name('training.delete');
     Route::any('/training/training_user/{training_userid}/delete/', 'TrainingController@delete_training_user')->name('delete_training_user');
 

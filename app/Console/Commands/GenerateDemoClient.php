@@ -189,6 +189,7 @@ class GenerateDemoClient extends Command
             Qualification_user::create(['qualification_id' => $prakti->id, 'user_id' => $admin->id]);
 
             $this->createHelpers($client, $admin, ['Bf' => $bf, 'RS' => $rs, 'Prakti' => $prakti]);
+            $this->createPastService($client, $focal_user, $rs, $client->fresh()->Season()['from']->copy()->subMonths(3));
 
             //create Services & Positions (in past and future)
             $service_yesterday = new Service();
@@ -393,14 +394,16 @@ class GenerateDemoClient extends Command
         $helpers = [
             ['name' => 'Müller', 'first_name' => 'Anna', 'status' => $green, 'origin' => [$internal, 'OG Nord'], 'qualifications' => ['Bf', 'RS'],
                 'history' => [[240, $green, $yellow, 'Elternzeit'], [30, $yellow, $green, 'Rückkehr nach Elternzeit']]],
-            ['name' => 'Yilmaz', 'first_name' => 'Can', 'status' => $green, 'origin' => [$internal, 'OG Süd'], 'qualifications' => ['RS']],
-            ['name' => 'Klein', 'first_name' => 'Jonas', 'status' => $green, 'origin' => [$external, 'OG Nachbarort', 'Petra Beispiel'], 'qualifications' => ['Bf']],
+            ['name' => 'Yilmaz', 'first_name' => 'Can', 'status' => $green, 'origin' => [$internal, 'OG Süd'], 'qualifications' => ['RS']], //Empfehlung: nicht aktiv
+            //Empfehlung: gelegentlich aktiv
+            ['name' => 'Klein', 'first_name' => 'Jonas', 'status' => $green, 'origin' => [$external, 'OG Nachbarort', 'Petra Beispiel'], 'qualifications' => ['Bf'], 'services' => 1],
             //ohne Herkunft und Handynummer
             ['name' => 'Wagner', 'first_name' => 'Mia', 'status' => $green, 'qualifications' => ['Prakti'], 'mobile' => false],
             ['name' => 'Schmidt', 'first_name' => 'Tom', 'status' => $yellow, 'origin' => [$external, 'OG Nachbarort', 'Petra Beispiel'], 'qualifications' => ['RS'],
                 'history' => [[60, $green, $yellow, 'Weite Anfahrt, nur bei Großschadenslagen']]],
-            ['name' => 'Fischer', 'first_name' => 'Lena', 'status' => $yellow, 'origin' => [$internal, 'OG Nord'], 'qualifications' => ['Prakti'],
-                'history' => [[90, $green, $yellow, 'Studium, nur eingeschränkt verfügbar']]],
+            //Empfehlung: aktiv
+            ['name' => 'Fischer', 'first_name' => 'Lena', 'status' => $yellow, 'origin' => [$internal, 'OG Nord'], 'qualifications' => ['Prakti'], 'services' => 5,
+                'history' => [[150, $green, $yellow, 'Studium, nur eingeschränkt verfügbar']]],
             ['name' => 'Weber', 'first_name' => 'Lisa', 'status' => $red, 'origin' => [$internal, 'OG Süd'], 'qualifications' => ['Bf', 'RS'],
                 'history' => [[120, $green, $yellow, 'Umzug geplant'], [14, $yellow, $red, 'Umzug']]],
             ['name' => 'Becker', 'first_name' => 'Paul', 'status' => $red, 'origin' => [$external, 'OG Nachbarort'], 'qualifications' => [],
@@ -428,7 +431,13 @@ class GenerateDemoClient extends Command
             $client_user->approved = $approved;
             $client_user->activityStatus = $helper['status'];
             [$client_user->helperOriginType, $client_user->helperOriginName, $client_user->helperOriginContact] = $origin;
+            $client_user->created_at = Carbon::today()->subYears(3);
             $client_user->save();
+
+            //past services, at the latest in the last season
+            for ($number = 1; $number <= ($helper['services'] ?? 0); $number++) {
+                $this->createPastService($client, $user, $qualifications[$helper['qualifications'][0]], Carbon::today()->subWeeks(2 * $number));
+            }
 
             foreach ($helper['qualifications'] as $short) {
                 Qualification_user::create(['qualification_id' => $qualifications[$short]->id, 'user_id' => $user->id]);
@@ -442,6 +451,25 @@ class GenerateDemoClient extends Command
                 $entry->forceFill(['created_at' => Carbon::today()->subDays($daysAgo)->hour(18)])->saveQuietly();
             }
         }
+    }
+
+    private function createPastService(Client $client, User $user, Qualification $qualification, Carbon $date)
+    {
+        $service = new Service();
+        $service->date = $date->copy()->hour(10);
+        $service->dateEnd = $date->copy()->hour(18);
+        $service->comment = "Wachdienst";
+        $service->hastoauthorize = true;
+        $service->client_id = $client->id;
+        $service->save();
+
+        $position = new Position();
+        $position->service_id = $service->id;
+        $position->qualification_id = $qualification->id;
+        $position->requiredposition = true;
+        $position->user_id = $user->id;
+        $position->comment = "";
+        $position->save();
     }
 
     /** Each tag: name, color, order, internal, tagged objects */

@@ -69,12 +69,14 @@ class ClientController extends Controller
             'isMailinglistCommunication' => 'boolean',
             'weeklyServiceviewEmail' => 'boolean',
             'weeklyServiceviewContent' => ['sometimes', 'required', Rule::in(array_keys(Client::WEEKLY_CONTENTS))],
+            //with 1 nobody could be "gelegentlich aktiv"
+            'activeFrom' => ['sometimes', 'required', 'integer', 'between:2,100'],
             'mailinglistAddress' => 'required_with:isMailinglistCommunication',
             'mailSenderName' => 'required|alpha_dash|max:255',
             'mailReplyAddress' => 'required|email|max:255',
             'defaultServiceStart' => 'required',
             'defaultServiceEnd' => 'required'
-        ]);
+        ], ['activeFrom.*' => 'Bitte eine ganze Zahl von 2 bis 100 angeben.']);
 
         $client = new Client($request->all());
         $client->seasonStart = Carbon::createFromFormat('d.m', $request->get("seasonStart"));
@@ -152,12 +154,14 @@ class ClientController extends Controller
             'isMailinglistCommunication' => 'boolean',
             'weeklyServiceviewEmail' => 'boolean',
             'weeklyServiceviewContent' => ['sometimes', 'required', Rule::in(array_keys(Client::WEEKLY_CONTENTS))],
+            //with 1 nobody could be "gelegentlich aktiv"
+            'activeFrom' => ['sometimes', 'required', 'integer', 'between:2,100'],
             'mailinglistAddress' => 'required_with:isMailinglistCommunication',
             'mailSenderName' => 'required|max:255',
             'mailReplyAddress' => 'required|email|max:255',
             'defaultServiceStart' => 'required',
             'defaultServiceEnd' => 'required'
-        ]);
+        ], ['activeFrom.*' => 'Bitte eine ganze Zahl von 2 bis 100 angeben.']);
         
         $client = Client::findorfail($id);
         $client->fill($request->except(['id', 'module_training', 'module_training_credit', 'module_statistic', 'module_survey']));
