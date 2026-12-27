@@ -1,0 +1,115 @@
+# Lokale Test-/Entwicklungsinstanz, Anleitung: docs/docker.md
+#   docker compose up -d
+#   App:     http://localhost:8080
+#   Mailpit: http://localhost:8025 (fängt alle ausgehenden Mails ab)
+
+services:
+  app:
+    # wird heruntergeladen, "docker compose build" baut es selbst
+    image: ghcr.io/philhil/dienstplandlrg:dev
+    build:
+      context: .
+      target: dev
+      args:
+        CUSTOM_CA_CERT_B64: ${CUSTOM_CA_CERT_B64-}
+        HTTP_PROXY: ${HTTP_PROXY-}
+        HTTPS_PROXY: ${HTTPS_PROXY-}
+        NO_PROXY: ${NO_PROXY-}
+    # Besitzer des Quellcodes auf dem eigenen Rechner (id -u, id -g)
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      APP_NAME: DLRGDienstplan
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:${APP_PORT:-8080}
+      # APP_KEY wird beim ersten Start erzeugt und in .env gespeichert.
+      LOG_CHANNEL: stderr
+      APP_LOG_LEVEL: debug
+
+      DB_CONNECTION: mysql
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_DATABASE: dlrgdienstplan-dev
+      DB_USERNAME: dlrgdienstplan-dev
+      DB_PASSWORD: password
+
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: "null"
+      CACHE_DRIVER: redis
+      SESSION_DRIVER: redis
+      QUEUE_DRIVER: redis
+
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_USERNAME: "null"
+      MAIL_PASSWORD: "null"
+      MAIL_ENCRYPTION: "null"
+      MAIL_FROM_ADDRESS: dienstplan@example.com
+      MAIL_FROM_NAME: DLRG Dienstplan
+
+      TELESCOPE_ENABLED: "false"
+      IS_DEMO: "true"
+      DEMO_DATA_ON_START: "true"
+      RUN_MIGRATIONS: "true"
+    volumes:
+      - .:/var/www/html
+    # Zwischenspeicher des Containers vom eigenen Rechner trennen
+    tmpfs:
+      - /var/www/html/bootstrap/cache:mode=1777
+      - /var/www/html/storage/framework/views:mode=1777
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      # der erste Start installiert die Abhängigkeiten
+      start_period: 5m
+    restart: unless-stopped
+
+  mariadb:
+    image: mariadb:11.8
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: dlrgdienstplan-dev
+      MARIADB_USER: dlrgdienstplan-dev
+      MARIADB_PASSWORD: password
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:${DB_FORWARD_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 20s
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    restart: unless-stopped
+
+volumes:
+  mariadb-data:

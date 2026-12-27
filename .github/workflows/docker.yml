@@ -1,0 +1,190 @@
+name: Docker images
+
+# Builds the runtime images (docs/docker.md). Do not make it a required status check:
+# for pull requests it only runs if one of the paths below has changed.
+on:
+  push:
+    # The branch that publishes images, this is the only place to change it
+    branches: [ &image_branch master ]
+    paths: &image_paths
+      - Dockerfile
+      - .dockerignore
+      - docker/**
+      - docker-compose.production.yaml
+      - .github/workflows/docker.yml
+  pull_request:
+    branches: [ *image_branch ]
+    paths: *image_paths
+  # Looks for updates of Debian, nginx, PHP and Composer every day, only builds if there are any
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+env:
+  IMAGE_BRANCH: *image_branch
+
+permissions:
+  contents: read
+
+jobs:
+  updates:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Login to GitHub Container Registry
+      if: github.event_name == 'schedule'
+      uses: docker/login-action@v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    # Everything except the daily run was started by a change or by hand and always builds
+    - name: Look for updates
+      id: check
+      run: |
+        build=true
+        image="ghcr.io/${GITHUB_REPOSITORY,,}:latest"
+        if [ "$GITHUB_EVENT_NAME" = schedule ] && docker pull -q "$image"; then
+          updates=$(docker/check-updates.sh "$image")
+          [ -n "$updates" ] || build=false
+          printf '%s\n' "${updates:-The published image is up to date.}" | tee -a "$GITHUB_STEP_SUMMARY"
+        fi
+        echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  images:
+    needs: updates
+    if: needs.updates.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set image name
+      run: echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Metadata of the production image
+      id: production
+      uses: docker/metadata-action@v6
+      with:
+        images: ${{ env.IMAGE_NAME }}
+        flavor: latest=false
+        tags: |
+          type=raw,value=latest
+          type=raw,value={{date 'YYYYMMDD-HHmm'}}
+
+    - name: Metadata of the dev image
+      id: dev
+      uses: docker/metadata-action@v6
+      with:
+        images: ${{ env.IMAGE_NAME }}
+        flavor: latest=false
+        tags: |
+          type=raw,value=dev
+          type=raw,value=dev-{{date 'YYYYMMDD-HHmm'}}
+
+    # No cache of earlier runs on purpose: every run fetches the current base image and packages.
+    # "load" keeps the images on the runner, they are pushed after the tests.
+    - name: Build production image
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        target: production
+        pull: true
+        load: true
+        tags: ${{ steps.production.outputs.tags }}
+        labels: ${{ steps.production.outputs.labels }}
+
+    - name: Build dev image
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        target: dev
+        load: true
+        tags: ${{ steps.dev.outputs.tags }}
+        labels: ${{ steps.dev.outputs.labels }}
+
+    # Runs directly on the host, as in production. Without TLS, like most existing databases.
+    - name: Start database
+      run: |
+        docker run -d --name database --network host \
+          -e MARIADB_ROOT_PASSWORD=root -e MARIADB_DATABASE=dlrgdienstplan-dev \
+          -e MARIADB_USER=dlrgdienstplan-dev -e MARIADB_PASSWORD=password mariadb:11.8 --skip-ssl
+        timeout 90 sh -c 'until docker exec database healthcheck.sh --connect --innodb_initialized; do sleep 2; done'
+
+    - name: Run the tests of the application in the dev image
+      run: |
+        cp .env.testing .env
+        docker run --rm --network host --user "$(id -u):$(id -g)" -v "$PWD:/var/www/html" \
+          -e DB_HOST=127.0.0.1 "$IMAGE_NAME:dev" vendor/bin/phpunit
+
+    - name: Start the production setup
+      run: |
+        sed -e "s|^APP_UID=.*|APP_UID=4711|" -e "s|^APP_GID=.*|APP_GID=4711|" \
+          -e "s|^CODE_UID=.*|CODE_UID=$(id -u)|" -e "s|^CODE_GID=.*|CODE_GID=$(id -g)|" \
+          -e "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" \
+          -e "s|^DB_DATABASE=.*|DB_DATABASE=dlrgdienstplan-dev|" \
+          -e "s|^DB_USERNAME=.*|DB_USERNAME=dlrgdienstplan-dev|" \
+          -e "s|^DB_PASSWORD=.*|DB_PASSWORD=password|" .env.production.example > .env
+        chmod 600 .env
+        sudo chown -R 4711:4711 storage
+        docker compose run --rm composer install --no-dev --no-interaction
+        docker compose run --rm app php artisan migrate --force
+        docker compose up -d --wait
+        curl -fsS http://127.0.0.1:8080/login | grep -q '<form'
+        curl -fsS http://127.0.0.1:8080/impressum | grep -q 'Maria Mustermann'
+
+    # Both need more than plain PHP: image functions, fonts and writable directories
+    - name: Check captcha and PDF
+      run: |
+        curl -fsS http://127.0.0.1:8080/captcha/flat -o /tmp/captcha
+        file /tmp/captcha | tee /dev/stderr | grep -qE '(PNG|JPEG) image data'
+        docker compose exec -T app php artisan tinker \
+          --execute='echo substr(\Barryvdh\DomPDF\Facade\Pdf::loadHTML("<p>Prüfung</p>")->output(), 0, 5);' | tee /dev/stderr | grep -q '%PDF-'
+
+    - name: Check the backup and the isolation
+      run: |
+        docker compose exec -T app php artisan backup:run --only-db --disable-notifications
+        sudo find storage/app -name '*.zip' -size +1k | grep -q .
+        echo '<?php echo "executed";' > public/probe.php
+        test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/probe.php)" = 404
+        test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/index.php/probe.php)" = 404
+        docker compose exec -T app sh -c 'test "$(id -u)" = 4711 && ! cat .env && ! touch /var/tmp/probe && ! touch public/probe'
+
+    # Otherwise there would be a new image every day
+    - name: Check that the new image needs no updates
+      run: |
+        updates=$(docker/check-updates.sh "$IMAGE_NAME:latest")
+        echo "${updates:-none}"
+        test -z "$updates"
+
+    - name: Show logs
+      if: failure()
+      run: |
+        docker logs database || true
+        docker compose logs || true
+
+    - name: Login to GitHub Container Registry
+      if: github.event_name != 'pull_request' && github.ref_name == env.IMAGE_BRANCH
+      uses: docker/login-action@v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Push the tested images
+      if: github.event_name != 'pull_request' && github.ref_name == env.IMAGE_BRANCH
+      run: docker push --all-tags "$IMAGE_NAME"

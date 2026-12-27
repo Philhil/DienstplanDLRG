@@ -3,3 +3,6 @@
 *.scss linguist-vendored
 *.js linguist-vendored
 CHANGELOG.md export-ignore
+# has to work in the container after a checkout on Windows
+*.sh text eol=lf
+/docker/** text eol=lf
