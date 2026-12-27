@@ -29,6 +29,7 @@ class McpDisabledTest extends TestCase
 
     public function test_never_on_in_the_demo()
     {
+        $before = $_SERVER;
         $_SERVER['MCP_ENABLED'] = 'true';
         try {
             foreach (['true' => false, 'false' => true] as $demo => $enabled) {
@@ -36,7 +37,7 @@ class McpDisabledTest extends TestCase
                 $this->assertSame($enabled, (require config_path('mcp.php'))['enabled']);
             }
         } finally {
-            unset($_SERVER['MCP_ENABLED']);
+            $_SERVER = $before;
         }
     }
 

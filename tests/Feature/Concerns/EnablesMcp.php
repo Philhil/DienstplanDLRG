@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Concerns;
 
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
+
 /** The routes are only registered if the MCP server is enabled, so it has to be set before the app starts. */
 trait EnablesMcp
 {
@@ -9,13 +12,10 @@ trait EnablesMcp
 
     public function createApplication()
     {
-        $before = $_SERVER;
-        $_SERVER = ['MCP_ENABLED' => 'true', 'IS_DEMO' => 'false'] + $_SERVER;
-        try {
-            $app = parent::createApplication();
-        } finally {
-            $_SERVER = $before;
-        }
+        //not with an environment variable, the .env of an earlier test would win
+        $app = require __DIR__ . '/../../../bootstrap/app.php';
+        $app->afterBootstrapping(LoadConfiguration::class, fn ($app) => $app['config']->set('mcp.enabled', true));
+        $app->make(Kernel::class)->bootstrap();
 
         if (!self::$keys) {
             $key = openssl_pkey_new(['private_key_bits' => 2048]);
