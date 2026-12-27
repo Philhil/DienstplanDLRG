@@ -25,6 +25,9 @@ class ActivityLog extends Model
     const MEMBER_REMOVED = 'member.removed';
     const QUALIFICATION_ASSIGNED = 'qualification.assigned';
     const QUALIFICATION_REMOVED = 'qualification.removed';
+    const ALERTGROUP_ASSIGNED = 'alertgroup.assigned';
+    const ALERTGROUP_REMOVED = 'alertgroup.removed';
+    const ALERTGROUP_EXPORT = 'alertgroup.export';
     const USER_UPDATED = 'user.updated';
     const USER_DELETED = 'user.deleted';
     const CLIENT_MODULES = 'client.modules';
@@ -40,6 +43,9 @@ class ActivityLog extends Model
         self::MEMBER_REMOVED => 'Aus Gliederung entfernt',
         self::QUALIFICATION_ASSIGNED => 'Qualifikation zugeordnet',
         self::QUALIFICATION_REMOVED => 'Qualifikation entfernt',
+        self::ALERTGROUP_ASSIGNED => 'Alarmgruppe zugeordnet',
+        self::ALERTGROUP_REMOVED => 'Alarmgruppe entfernt',
+        self::ALERTGROUP_EXPORT => 'Alarmgruppe exportiert',
         self::USER_UPDATED => 'Benutzerdaten geändert',
         self::USER_DELETED => 'Benutzer gelöscht',
         self::CLIENT_MODULES => 'Module geändert',
@@ -55,6 +61,7 @@ class ActivityLog extends Model
         'isTrainingEditor' => 'Fortbildungs-Editor',
         'isStatisticEditor' => 'Statistik-Editor',
         'qualification' => 'Qualifikation',
+        'alertgroup' => 'Alarmgruppe',
         'name' => 'Nachname',
         'first_name' => 'Vorname',
         'email' => 'E-Mail',

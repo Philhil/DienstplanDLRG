@@ -52,6 +52,22 @@ class AdminRouteTest extends TestCase
         $this->actingAs($admin)->get('/qualification/'.$qualification->id.'/edit')
             ->assertStatus(200);
 
+        // ── Alert groups ─────────────────────────────────────────────────────
+
+        $alertgroup = \App\AlertGroup::first();
+
+        $this->actingAs($admin)->get('/alertgroup')
+            ->assertStatus(200)->assertViewIs('alertgroup.index');
+
+        $this->actingAs($admin)->get('/alertgroup/create')
+            ->assertStatus(200)->assertViewIs('alertgroup.form');
+
+        $this->actingAs($admin)->get('/alertgroup/'.$alertgroup->id)
+            ->assertStatus(200)->assertViewIs('alertgroup.show');
+
+        $this->actingAs($admin)->get('/alertgroup/'.$alertgroup->id.'/edit')
+            ->assertStatus(200)->assertViewIs('alertgroup.form');
+
         // ── User management ──────────────────────────────────────────────────
 
         $this->actingAs($admin)->get('/user')

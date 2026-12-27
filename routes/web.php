@@ -46,6 +46,11 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
 
     Route::resource('tag', 'TagController')->except('show');
 
+    Route::resource('alertgroup', 'AlertGroupController')->only(['index', 'create', 'store', 'show', 'edit', 'update']);
+    Route::post('alertgroup/{alertgroup}/members', 'AlertGroupController@addMembers')->name('alertgroup.members.add');
+    Route::delete('alertgroup/{alertgroup}/members', 'AlertGroupController@removeMembers')->name('alertgroup.members.remove');
+    Route::post('alertgroup/{alertgroup}/export', 'AlertGroupController@export')->name('alertgroup.export');
+
     Route::resource('user', 'UserController');
     Route::match(['get', 'post'], 'user/approve/{id}', 'UserController@approve_user');
     Route::post('user/{id}/revoke-ical-token', 'UserController@revokeIcalToken')->name('user.revokeIcalToken');

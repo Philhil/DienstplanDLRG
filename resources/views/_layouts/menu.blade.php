@@ -146,6 +146,13 @@
                             <span>Qualifikationen</span>
                         </a>
                     </li>
+                    <li class="{{active('alertgroup.*')}}">
+                        <a href="{{ route('alertgroup.index') }}">
+                            <i class="material-icons">notifications_active</i>
+                            <span>Alarmgruppen</span>
+                        </a>
+                    </li>
+
                     <li class="{{active(['client.show', 'tag.*'])}}">
                         <a href="{{action('ClientController@show', \Illuminate\Support\Facades\Auth::user()->currentclient_id)}}">
                             <i class="material-icons">group</i>
