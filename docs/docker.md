@@ -1,6 +1,6 @@
 # Dienstplan mit Docker
 
-Die Images enthalten nur die Laufzeitumgebung: Debian, PHP 8.4, nginx und Composer. Der Quellcode, die `.env` und `storage` bleiben auf dem Rechner und werden in den Container eingebunden. So lassen sich PHP und nginx aktualisieren, ohne die Anwendung oder den Server anzufassen, und umgekehrt.
+Die Images enthalten nur die Laufzeitumgebung: Debian, PHP 8.5, nginx und Composer. Der Quellcode, die `.env` und `storage` bleiben auf dem Rechner und werden in den Container eingebunden. So lassen sich PHP und nginx aktualisieren, ohne die Anwendung oder den Server anzufassen, und umgekehrt.
 
 | | Entwicklung | Produktion |
 |---|---|---|
@@ -152,7 +152,7 @@ docker compose exec app php artisan up
 
 ## PHP, nginx und Debian aktualisieren
 
-Bei Sicherheitslücken und sonst etwa monatlich:
+Bei Sicherheitslücken und sonst etwa monatlich. Der Server holt neue Images nicht von selbst:
 
 ```bash
 docker compose pull && docker compose up -d
@@ -162,7 +162,13 @@ docker compose pull && docker compose up -d
 
 ## Wann die Images gebaut werden
 
-`.github/workflows/docker.yml` baut bei Änderungen an den Docker-Dateien auf `master`, jeden Montag und von Hand (GitHub → Actions → „Docker images“ → „Run workflow“). Ein Bau bei jedem Merge brächte nichts, weil der Code nicht im Image steckt. Sicherheitsupdates erscheinen dagegen unabhängig von unseren Änderungen, deshalb der wöchentliche Bau, der immer das aktuelle Basis-Image und aktuelle Pakete holt. Bei einer dringenden Lücke muss man nicht auf Montag warten, sondern startet ihn von Hand.
+`.github/workflows/docker.yml` baut:
+
+- wenn sich auf `master` eine der Docker-Dateien ändert
+- wenn es etwas Neues gibt. Jede Nacht vergleicht `docker/check-updates.sh` das veröffentlichte Image mit den aktuellen Versionen von Debian-Paketen (auch nginx), PHP und Composer. Ist alles aktuell, wird nichts gebaut und nichts veröffentlicht. Der Grund für einen Bau steht in der Zusammenfassung des Laufs.
+- von Hand (GitHub → Actions → „Docker images“ → „Run workflow“)
+
+Ein Bau bei jedem Merge brächte nichts, weil der Code nicht im Image steckt.
 
 Veröffentlicht wird erst, wenn die Tests der Anwendung im dev-Image bestanden sind und die Produktionsumgebung gestartet ist. Pull Requests bauen und testen nur.
 

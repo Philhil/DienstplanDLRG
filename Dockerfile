@@ -1,7 +1,7 @@
 # Runtime images: PHP, nginx and supervisor. The application itself is mounted, see docs/docker.md
 #   dev         docker-compose.yaml
 #   production  docker-compose.production.yaml
-FROM php:8.4-fpm-trixie AS base
+FROM php:8.5-fpm-trixie AS base
 
 ARG CUSTOM_CA_CERT_B64=
 ARG HTTP_PROXY=
@@ -43,7 +43,7 @@ RUN apt-get update \
 		nginx \
 		supervisor \
 	&& docker-php-ext-configure gd --with-freetype --with-jpeg \
-	&& docker-php-ext-install -j"$(nproc)" pdo_mysql mbstring zip intl gd pcntl opcache \
+	&& docker-php-ext-install -j"$(nproc)" pdo_mysql mbstring zip intl gd pcntl \
 	&& rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

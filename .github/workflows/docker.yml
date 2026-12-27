@@ -15,9 +15,9 @@ on:
   pull_request:
     branches: [ *image_branch ]
     paths: *image_paths
-  # Weekly security updates of Debian, PHP and nginx
+  # Looks for updates of Debian, nginx, PHP and Composer every day, only builds if there are any
   schedule:
-    - cron: '17 4 * * 1'
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 env:
@@ -27,7 +27,41 @@ permissions:
   contents: read
 
 jobs:
+  updates:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Login to GitHub Container Registry
+      if: github.event_name == 'schedule'
+      uses: docker/login-action@v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    # Everything except the daily run was started by a change or by hand and always builds
+    - name: Look for updates
+      id: check
+      run: |
+        build=true
+        image="ghcr.io/${GITHUB_REPOSITORY,,}:latest"
+        if [ "$GITHUB_EVENT_NAME" = schedule ] && docker pull -q "$image"; then
+          updates=$(docker/check-updates.sh "$image")
+          [ -n "$updates" ] || build=false
+          printf '%s\n' "${updates:-The published image is up to date.}" | tee -a "$GITHUB_STEP_SUMMARY"
+        fi
+        echo "build=$build" >> "$GITHUB_OUTPUT"
+
   images:
+    needs: updates
+    if: needs.updates.outputs.build == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -121,6 +155,13 @@ jobs:
         test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/probe.php)" = 404
         test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/index.php/probe.php)" = 404
         docker compose exec -T app sh -c 'test "$(id -u)" = 4711 && ! cat .env && ! touch /var/tmp/probe && ! touch public/probe'
+
+    # Otherwise there would be a new image every day
+    - name: Check that the new image needs no updates
+      run: |
+        updates=$(docker/check-updates.sh "$IMAGE_NAME:latest")
+        echo "${updates:-none}"
+        test -z "$updates"
 
     - name: Show logs
       if: failure()
