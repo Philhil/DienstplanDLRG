@@ -23,6 +23,10 @@ class Tag extends Model
         'bg-black' => 'Schwarz',
     ];
 
+    /** Lists that remember the filter of each user. */
+    const FILTER_SERVICE = 'service';
+    const FILTER_TRAINING = 'training';
+
     /** Everything that can have tags, with the short name used in the table taggables. */
     const TAGGABLES = [
         'service' => Service::class,
@@ -66,6 +70,25 @@ class Tag extends Model
     public static function ids($input)
     {
         return array_values(array_unique(array_filter(array_map('intval', (array) $input))));
+    }
+
+    /** The filter of a list (FILTER_...) is kept for each user and client, whatever the user can not see any more is left out. */
+    public static function rememberedFilter($list)
+    {
+        return self::selectable()->whereIn('id', DB::table('user_filter_tags')
+            ->where('user_id', Auth::id())->where('list', $list)->select('tag_id'))->pluck('id')->all();
+    }
+
+    public static function rememberFilter($list, array $ids)
+    {
+        DB::transaction(function () use ($list, $ids) {
+            DB::table('user_filter_tags')->where('user_id', Auth::id())->where('list', $list)
+                ->whereIn('tag_id', self::where('client_id', Auth::user()->currentclient_id)->select('id'))->delete();
+            //ignore: a double tap sends the form twice
+            DB::table('user_filter_tags')->insertOrIgnore(array_map(function ($id) use ($list) {
+                return ['user_id' => Auth::id(), 'list' => $list, 'tag_id' => $id];
+            }, $ids));
+        });
     }
 
     /** Objects may only have tags of their own client. */

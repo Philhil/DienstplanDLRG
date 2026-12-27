@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Credit;
 use App\Position;
 use App\Qualification;
+use App\Tag;
 use App\Training;
 use App\Training_user;
 use App\User;
@@ -35,7 +36,7 @@ class TrainingController extends Controller
      */
     public function index(Request $request)
     {
-        $filterTags = $this->filterTags($request);
+        $filterTags = $this->rememberedFilterTags($request, Tag::FILTER_TRAINING);
         $sortByTag = $request->query('sort') == 'tag';
         $isAdmin = Auth::user()->isAdmin();
         $isTrainingEditor = Auth::user()->isTrainingEditor();
