@@ -66,4 +66,25 @@ class TrainingParticipationTest extends TestCase
         $this->travelTo('2030-06-19 12:00:00');
         $this->assertEquals(3.5, $this->credits());
     }
+
+    public function test_mail_is_sent_once_at_the_chosen_time()
+    {
+        $this->prepare();
+        Mail::fake();
+        $foreigner = $this->makeMember($this->makeClient('B'));
+        $this->makeTraining($this->client); //without a mail
+        $this->makeTraining($this->client, ['title' => 'Vorbei', 'date' => '2030-06-15 11:30:00', 'sendbydatetime' => '2030-06-15 11:00:00']);
+        $training = $this->makeTraining($this->client, ['title' => 'Funkkurs', 'sendbydatetime' => '2030-06-15 13:00:00']);
+
+        $this->artisan('SendTrainingInfo');
+        Mail::assertNothingQueued();
+
+        $this->travelTo('2030-06-15 13:01:00');
+        $this->artisan('SendTrainingInfo');
+        $this->artisan('SendTrainingInfo');
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(TrainingToMail::class, fn ($mail) => $mail->hasTo($this->member->email) && !$mail->hasTo($foreigner->email)
+            && str_contains($mail->render(), '<h1>Funkkurs</h1>'));
+        $this->assertSame('2030-06-15 13:01:00', $training->fresh()->sended);
+    }
 }
