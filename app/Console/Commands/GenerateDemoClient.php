@@ -368,7 +368,7 @@ class GenerateDemoClient extends Command
     }
 
     /**
-     * Beispielhelfer für Status (Grün/Gelb/Rot), Herkunft und Änderungshistorie.
+     * Beispielhelfer für Status, Herkunft und Änderungsprotokoll.
      * Zufälliges Passwort, ein Login ist mit diesen Benutzern nicht vorgesehen.
      */
     private function createHelpers(Client $client, User $admin, array $qualifications)
@@ -395,7 +395,7 @@ class GenerateDemoClient extends Command
                 'history' => [[120, $green, $yellow, 'Umzug geplant'], [14, $yellow, $red, 'Umzug']]],
             ['name' => 'Becker', 'first_name' => 'Paul', 'status' => $red, 'origin' => [$external, 'OG Nachbarort'], 'qualifications' => [],
                 'history' => [[45, $green, $red, 'Austritt']]],
-            //noch nicht freigegeben, zählt daher trotz Grün nicht
+            //noch nicht freigegeben, zählt daher trotz Status "aktiv" nicht
             ['name' => 'Hoffmann', 'first_name' => 'Ben', 'status' => $green, 'qualifications' => [], 'approved' => false],
         ];
 
@@ -406,7 +406,7 @@ class GenerateDemoClient extends Command
             $user = User::create([
                 'name' => $helper['name'],
                 'first_name' => $helper['first_name'],
-                'email' => Str::ascii(Str::lower($helper['first_name'] . '.' . $helper['name'])) . '.demodienstplan@example.com',
+                'email' => Str::ascii(Str::lower($helper['first_name'] . '.' . $helper['name'])) . '.demodienstplan@philhil.de',
                 'mobilenumber' => ($helper['mobile'] ?? true) ? '+49 151 000000' . ($i + 10) : null,
                 'password' => bcrypt(Str::random(40)),
                 'currentclient_id' => $client->id

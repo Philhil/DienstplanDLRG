@@ -8,23 +8,24 @@ class Client_user extends Model
 {
     use HasTags;
 
+    //Farben der Ampel, angezeigt werden die Begriffe aus STATUS_LABELS
     const STATUS_GREEN = 'green';
     const STATUS_YELLOW = 'yellow';
     const STATUS_RED = 'red';
 
     const STATUS_LABELS = [
-        self::STATUS_GREEN => 'Grün',
-        self::STATUS_YELLOW => 'Gelb',
-        self::STATUS_RED => 'Rot',
+        self::STATUS_GREEN => 'aktiv',
+        self::STATUS_YELLOW => 'gelegentlich aktiv',
+        self::STATUS_RED => 'nicht aktiv',
     ];
 
     const STATUS_DESCRIPTIONS = [
-        self::STATUS_GREEN => 'aktiv, kommt zu Diensten, Einsätzen und Übungen',
-        self::STATUS_YELLOW => 'inaktiv, kommt ggf. zu größeren Einsätzen',
-        self::STATUS_RED => 'inaktiv, keine Alarmierung',
+        self::STATUS_GREEN => 'kommt zu Diensten, Einsätzen und Übungen',
+        self::STATUS_YELLOW => 'kommt ggf. zu größeren Einsätzen',
+        self::STATUS_RED => 'keine Alarmierung',
     ];
 
-    //Zählt als verfügbar (alles außer Rot)
+    //Zählt als verfügbar (alles außer "nicht aktiv")
     const AVAILABLE_STATUSES = [self::STATUS_GREEN, self::STATUS_YELLOW];
 
     const ORIGIN_INTERNAL = 'internal';

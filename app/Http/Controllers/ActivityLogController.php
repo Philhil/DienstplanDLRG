@@ -7,10 +7,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
-class ActivityController extends Controller
+class ActivityLogController extends Controller
 {
     /**
-     * Historie der aktuellen Gliederung.
+     * Änderungsprotokoll der aktuellen Gliederung.
      *
      * @return \Illuminate\Http\Response
      */
@@ -40,6 +40,6 @@ class ActivityController extends Controller
         $latest = ActivityLog::ofClient($client->id)->where('subject_type', 'user')->groupBy('subject_id')->selectRaw('max(id)');
         $persons = ActivityLog::whereIn('id', $latest)->orderBy('subject_label')->pluck('subject_label', 'subject_id');
 
-        return view('activity.index', compact('client', 'filter', 'entries', 'persons'));
+        return view('activitylog.index', compact('client', 'filter', 'entries', 'persons'));
     }
 }

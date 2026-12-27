@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\UsesClients;
 use Tests\TestCase;
 
-/** The page "Meine Dienste": only own and fixed services and trainings of the current client. */
-class MyServicesTest extends TestCase
+/** The page "Meine Aktivitäten": only own and fixed services and trainings of the current client. */
+class MyActivitiesTest extends TestCase
 {
     use RefreshDatabase, UsesClients;
 
@@ -69,7 +69,7 @@ class MyServicesTest extends TestCase
 
     private function page($query = '')
     {
-        return $this->actingAs($this->user->fresh())->get('/myservices' . $query);
+        return $this->actingAs($this->user->fresh())->get('/myactivities' . $query);
     }
 
     public function test_shows_own_services_and_trainings_with_totals()
@@ -171,11 +171,14 @@ class MyServicesTest extends TestCase
     public function test_link_in_menu_and_on_the_own_profile_only()
     {
         $this->prepare();
-        $this->get('/myservices')->assertRedirect('/login');
-        $this->page()->assertSee('Meine Dienste');
-        $this->actingAs($this->user)->get('/user/' . $this->user->id)->assertSee('Meine Dienste ansehen');
+        $this->get('/myactivities')->assertRedirect('/login');
+        $this->client->update(['module_training' => true]);
+        $this->page()->assertSee('Meine Aktivitäten')->assertSee('Deine Dienste und Fortbildungen');
+        $this->client->update(['module_training' => false]);
+        $this->page()->assertSee('Deine Dienste')->assertDontSee('Deine Dienste und Fortbildungen');
+        $this->actingAs($this->user)->get('/user/' . $this->user->id)->assertSee('Meine Aktivitäten ansehen');
 
         $admin = $this->makeMember($this->client, true);
-        $this->actingAs($admin)->get('/user/' . $this->user->id)->assertOk()->assertDontSee('Meine Dienste ansehen');
+        $this->actingAs($admin)->get('/user/' . $this->user->id)->assertOk()->assertDontSee('Meine Aktivitäten ansehen');
     }
 }

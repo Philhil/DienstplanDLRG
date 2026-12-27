@@ -35,20 +35,12 @@
                     <span>Dienste</span>
                 </a>
             </li>
-            <li class="{{active('myservices')}}">
-                <a href="{{ route('myservices') }}">
+            <li class="{{active('myactivities')}}">
+                <a href="{{ route('myactivities') }}">
                     <i class="material-icons">assignment_ind</i>
-                    <span>Meine Dienste</span>
+                    <span>Meine Aktivitäten</span>
                 </a>
             </li>
-            @can('administration')
-            <li class="{{active('service.history')}}">
-                <a href="{{ action('ServiceController@history') }}">
-                    <i class="material-icons">assignment</i>
-                    <span>Dienst Historie</span>
-                </a>
-            </li>
-            @endcan
             @if(\Illuminate\Support\Facades\Auth::user()->currentclient()->module_training)
             <li class="{{active('training.index')}}">
                 <a href="{{ action('TrainingController@index') }}">
@@ -95,7 +87,7 @@
                     <li class="{{active('helper.index')}}">
                         <a href="{{ action('HelperController@index') }}">
                             <i class="material-icons">people</i>
-                            <span>Helferliste</span>
+                            <span>Helferübersicht</span>
                         </a>
                     </li>
                     <li class="{{active('position.list_notAuthorized')}}">
@@ -108,6 +100,12 @@
                         <a href="{{ action('ServiceController@create') }}">
                             <i class="material-icons">note_add</i>
                             <span>Dienst anlegen</span>
+                        </a>
+                    </li>
+                    <li class="{{active('service.history')}}">
+                        <a href="{{ action('ServiceController@history') }}">
+                            <i class="material-icons">assignment</i>
+                            <span>Dienst Historie</span>
                         </a>
                     </li>
                 @endcan
@@ -161,10 +159,10 @@
                             <span>Gliederung</span>
                         </a>
                     </li>
-                    <li class="{{active('activity.index')}}">
-                        <a href="{{ route('activity.index') }}">
+                    <li class="{{active('activitylog.index')}}">
+                        <a href="{{ route('activitylog.index') }}">
                             <i class="material-icons">history</i>
-                            <span>Historie</span>
+                            <span>Änderungsprotokoll</span>
                         </a>
                     </li>
                 @endcan

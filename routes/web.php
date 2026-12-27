@@ -36,7 +36,7 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::get('/mailtest', 'HomeController@mailtest');
     Route::get('/pdf','HomeController@generatePDF');
     Route::match(['get', 'post'], '/sendServicePDF', 'HomeController@sendServicePDF');
-    Route::get('/myservices', 'MyServicesController@index')->name('myservices');
+    Route::get('/myactivities', 'MyActivitiesController@index')->name('myactivities');
     Route::get('/userguide', 'HomeController@getUserGuide');
     Route::prefix('superadmin')->group(function () {
         Route::get('user', 'UserController@index')->name('superadmin.user');
@@ -55,7 +55,7 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::post('helper/status', 'HelperController@updateStatus')->name('helper.status');
     Route::put('helper/{userid}', 'HelperController@update')->name('helper.update');
 
-    Route::get('activity', 'ActivityController@index')->name('activity.index');
+    Route::get('activitylog', 'ActivityLogController@index')->name('activitylog.index');
 
     Route::resource('client', 'ClientController');
     Route::get('/clientapply', 'ClientController@apply')->name('clientapply');
