@@ -49,11 +49,11 @@
                 @if($showTags)
                     <div class="m-t-15">@include('tag._filter')</div>
                 @endif
-                <table data-toggle="table" class="table table-striped table-hover" data-show-toggle="true"
+                <table class="table table-striped table-hover" data-show-toggle="true"
                        data-show-columns="true"
                        data-search="true" data-search-highlight="true" data-show-search-clear-button="true"
                        data-cookie="true" data-cookie-id-table="{{$showHelperStatus ? 'userViewStatus' : 'userView'}}"
-                       data-filter-control="true"
+                       data-filter-control="true" data-sort-select-options="true"
                        data-show-export="true"
                        @if(!Browser::isDesktop())
                        data-card-view="true"
@@ -79,7 +79,7 @@
                         @foreach($qualifications as $qualification)
                             <th data-field="quali_{{$qualification->short}}" data-filter-control="select" data-visible="false">{{$qualification->short}}</th>
                         @endforeach
-                        <th data-field="action" data-force-hide="true">Aktion</th>
+                        <th data-field="action" data-force-hide="true" data-searchable="false">Aktion</th>
                     </tr>
                     </thead>
                     <tbody>

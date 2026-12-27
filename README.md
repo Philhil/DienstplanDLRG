@@ -91,7 +91,9 @@ The JavaScript and CSS plugins are part of the repository in `public/plugins`, n
 Please note:
 
 - `jquery-slimscroll` (1.3.0) and `bootstrap-material-datetimepicker` are not in `package.json`, because npm does not have the versions we use. Dependabot does not warn about them, check them by hand.
-- `bootstrap-datepicker`, `js-year-calendar` and `multi-select` differ slightly from the npm version. Compare the files before replacing them.
+- `js-year-calendar` and `multi-select` differ slightly from the npm version. Compare the files before replacing them.
+- jQuery stays at 3.x, Bootstrap at 3.x and Chart.js at 2.x: the pages and the theme are written for them. The versions after that need changes in the pages.
+- TinyMCE is used under the GPL (version 2 or later), see `public/plugins/tinymce/license.md`. All forms use the settings in `resources/views/_layouts/editor.blade.php`. Keep the folder `plugins/emoticons/img`, older news show smileys from it.
 - If you add or remove a plugin, add it to or remove it from `package.json` too.
 
 ### Corporate proxy / TLS interception (Composer curl error 60)

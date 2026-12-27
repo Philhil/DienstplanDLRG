@@ -15,7 +15,7 @@
 $.extend( $.validator.messages, {
 	required: "Aquest camp és obligatori.",
 	remote: "Si us plau, omple aquest camp.",
-	email: "Si us plau, escriu una adreça de correu-e vàlida",
+	email: "Si us plau, escriu una adreça de correu-e vàlida.",
 	url: "Si us plau, escriu una URL vàlida.",
 	date: "Si us plau, escriu una data vàlida.",
 	dateISO: "Si us plau, escriu una data (ISO) vàlida.",
@@ -31,5 +31,5 @@ $.extend( $.validator.messages, {
 	max: $.validator.format( "Si us plau, escriu un valor menor o igual a {0}." ),
 	min: $.validator.format( "Si us plau, escriu un valor major o igual a {0}." )
 } );
-
+return $;
 }));
