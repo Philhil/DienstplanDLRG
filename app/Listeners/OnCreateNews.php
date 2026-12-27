@@ -30,9 +30,12 @@ class OnCreateNews
     {
         $client = $event->news->client()->first();
 
-        if ($event->news->qualification_id) {
+        $qualification_ids = $event->news->qualifications()->pluck('qualifications.id');
+
+        if ($qualification_ids->isNotEmpty()) {
             //always individually, a mailing list would reach everybody
-            $users = $client->user()->whereIn('users.id', Qualification_user::where('qualification_id', $event->news->qualification_id)->select('user_id'))->get();
+            //one mail per user, even with several of the qualifications
+            $users = $client->user()->whereIn('users.id', Qualification_user::whereIn('qualification_id', $qualification_ids)->select('user_id'))->get();
             foreach ($users->unique('id') as $user) {
                 Mail::to($user->email)->queue(new NewsToMail($event->news));
             }
