@@ -35,12 +35,6 @@
                     <span>Dienste</span>
                 </a>
             </li>
-            <li class="{{active('myactivities')}}">
-                <a href="{{ route('myactivities') }}">
-                    <i class="material-icons">assignment_ind</i>
-                    <span>Meine Aktivitäten</span>
-                </a>
-            </li>
             @if(\Illuminate\Support\Facades\Auth::user()->currentclient()->module_training)
             <li class="{{active('training.index')}}">
                 <a href="{{ action('TrainingController@index') }}">
@@ -49,6 +43,12 @@
                 </a>
             </li>
             @endif
+            <li class="{{active('myactivities')}}">
+                <a href="{{ route('myactivities') }}">
+                    <i class="material-icons">assignment_ind</i>
+                    <span>Meine Aktivitäten</span>
+                </a>
+            </li>
             <li class="{{active('calendar.index')}}">
                 <a href="{{action('CalendarController@index')}}">
                     <i class="material-icons">calendar_today</i>
