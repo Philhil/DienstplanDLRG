@@ -146,7 +146,7 @@ class McpConnectionTest extends TestCase
         foreach ([self::REDIRECT, 'http://127.0.0.1:1234/callback'] as $redirect) {
             $this->register($redirect)->assertCreated();
         }
-        foreach (['https://evil.example/callback', 'https://claude.ai/share/x', 'cursor://callback/x'] as $redirect) {
+        foreach (['https://evil.example/callback', 'https://claude.ai/share/x', 'https://claude.ai/api/mcp/%2e%2e/x', 'cursor://callback/x'] as $redirect) {
             $this->register($redirect)->assertStatus(400);
         }
     }
@@ -263,6 +263,15 @@ class McpConnectionTest extends TestCase
         $this->get('/assistant')->assertNotFound();
         $this->delete('/assistant/x')->assertNotFound();
         $this->get('/service')->assertOk()->assertDontSee('KI-Assistent');
+    }
+
+    public function test_deleting_a_user_ends_the_connections()
+    {
+        $admin = $this->admin();
+        $this->connect($admin, $this->register()->json('client_id'));
+        $admin->delete();
+        $this->assertSame([1, 0], [Passport::token()->count(), Passport::token()->where('revoked', false)->count()]);
+        $this->assertSame(0, Passport::refreshToken()->where('revoked', false)->count());
     }
 
     public function test_password_reset_ends_only_own_connections()

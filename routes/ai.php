@@ -3,6 +3,7 @@
 use App\Http\Middleware\AlwaysAskForConsent;
 use App\Http\Middleware\EnsureMcpAllowed;
 use App\Http\Middleware\EnsureMcpEnabled;
+use App\Http\Middleware\RejectRelativeRedirects;
 use App\Mcp\DienstplanServer;
 use Laravel\Mcp\Facades\Mcp;
 use Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController;
@@ -39,7 +40,7 @@ Route::middleware(EnsureMcpEnabled::class)->group(function () {
 
     //open for everybody, but an assistant registers only once per connection
     Route::post('/oauth/register', OAuthRegisterController::class)
-        ->middleware('throttle:20,60,oauth-register')->name('mcp.oauth.register');
+        ->middleware(['throttle:20,60,oauth-register', RejectRelativeRedirects::class])->name('mcp.oauth.register');
 
     Route::middleware(['web', EnsureMcpAllowed::class])->group(function () {
         //a guest is sent to the login and comes back afterwards

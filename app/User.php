@@ -30,7 +30,8 @@ class User extends Authenticatable implements OAuthenticatable
         });
 
         //the database also deletes the memberships and the services finalized by the user
-        static::deleted(function () {
+        static::deleted(function ($user) {
+            $user->revokeMcpConnections();
             Tag::removeOrphans();
         });
     }

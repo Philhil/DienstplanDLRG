@@ -35,7 +35,7 @@ Grenzen:
   Positionen ohne Bewerbung ändern.
 - Es gibt kein Rückgängig. Überschriebene Bemerkungen sind weg, die Vorschau nennt ihre Zahl.
 - Jede Änderung steht im Änderungsprotokoll.
-- Wer sein Passwort zurücksetzt, trennt damit alle seine Verbindungen.
+- Wer sein Passwort zurücksetzt oder gelöscht wird, verliert alle seine Verbindungen.
 
 ## Welche Daten den Dienstplan verlassen
 
@@ -55,7 +55,8 @@ Grenzen:
 ## Für Betreiber
 
 1. **HTTPS** ist Pflicht, und der Server muss aus dem Internet erreichbar sein.
-2. **Pakete und Tabellen:** `composer install --no-dev` und `php artisan migrate`, wie bei jedem Update
+2. **Pakete und Tabellen:** `composer install --no-dev` und `php artisan migrate`, wie bei jedem Update.
+   Die PHP-Erweiterung `sodium` wird auch ohne eingeschaltetes MCP gebraucht (`php -m | grep sodium`), im Docker-Image ist sie enthalten.
 3. **Schlüssel erzeugen:** `php artisan passport:keys`. Das legt `storage/oauth-private.key` und
    `storage/oauth-public.key` an. Beide müssen dem Benutzer des Webservers gehören und die Rechte 600 haben:
    ```bash
