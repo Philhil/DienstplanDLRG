@@ -194,7 +194,7 @@
             $('.helper-action-group input').on('keydown', function (event) {
                 if (event.key === 'Enter') {
                     event.preventDefault();
-                    $(this).closest('.helper-action-group').find('.helper-action').trigger('click');
+                    $(this).closest('.helper-action-group').find('.helper-action').first().trigger('click');
                 }
             });
             update();
