@@ -18,6 +18,7 @@ use App\Tag;
 use App\Training;
 use App\Training_user;
 use App\User;
+use App\WhatsappGroup;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -370,6 +371,9 @@ class GenerateDemoClient extends Command
                 ['Bootsführer-Anwärter', 'bg-purple', 50, false, [Client_user::where('user_id', $user->id)->first()]],
                 ['Gespräch offen', 'bg-grey', 60, true, [Client_user::where('user_id', $user->id)->first()]],
             ]);
+
+            $this->createAlertGroups($client);
+            $this->createWhatsappGroups($client);
         }
         else
         {
@@ -456,5 +460,44 @@ class GenerateDemoClient extends Command
                 $object->tags()->attach($tag->id);
             }
         }
+    }
+
+    /**
+     * Alarmgruppen mit Mitgliedern in allen Status (Weber ist nicht aktiv und wird daher nicht exportiert).
+     */
+    private function createAlertGroups(Client $client)
+    {
+        $groups = [
+            ['WRZ', 'Wasserrettungszug', ['Müller', 'Klein', 'Schmidt', 'Weber']],
+            ['EE', 'Einsatzeinheit', ['Yilmaz', 'Schmidt', 'Fischer']],
+            ['WRD', 'Wasserrettungsdienst', ['User', 'Müller', 'Yilmaz', 'Wagner']],
+        ];
+
+        foreach ($groups as [$short_code, $name, $members]) {
+            $client->alertGroups()->create(compact('short_code', 'name'))
+                ->members()->attach($this->memberIds($client, $members));
+        }
+    }
+
+    /**
+     * WhatsApp-Gruppen: Wache 1 und 2 mit fester Zuordnung, Wache 3 für alle Rettungsschwimmer mit Status "aktiv".
+     */
+    private function createWhatsappGroups(Client $client)
+    {
+        $client->whatsappGroups()->create(['name' => 'Wache 1', 'exceptions' => '+49 151 00000099;Wachtelefon'])
+            ->members()->attach($this->memberIds($client, ['User', 'Müller', 'Schmidt', 'Weber']));
+
+        $client->whatsappGroups()->create(['name' => 'Wache 2'])
+            ->members()->attach($this->memberIds($client, ['Yilmaz', 'Klein', 'Fischer', 'Wagner']));
+
+        $client->whatsappGroups()->create(['name' => 'Wache 3', 'mode' => WhatsappGroup::MODE_RULE, 'allow_yellow' => false])
+            ->qualifications()->attach($client->Qualifications()->where('short', 'RS')->pluck('id'));
+    }
+
+    private function memberIds(Client $client, array $names)
+    {
+        return Client_user::where('client_id', $client->id)->whereHas('user', function ($query) use ($names) {
+            $query->whereIn('name', $names);
+        })->pluck('id');
     }
 }
