@@ -142,7 +142,12 @@ class NewsController extends Controller
     /** No qualification means everybody, so an unknown value is refused and never left out. */
     private function ownQualificationIds(Request $request)
     {
-        $request->validate(['qualification_ids' => 'nullable|array', 'qualification_ids.*' => 'required|integer']);
+        $request->validate([
+            'qualification_ids' => 'nullable|array',
+            'qualification_ids.*' => 'required|integer',
+            //sent by a form opened before the update, ignoring it would mail everybody
+            'qualification_id' => 'prohibited',
+        ], ['qualification_id.prohibited' => 'Bitte die Empfänger noch einmal auswählen.']);
 
         $qualifications = Qualification::findOrFail(array_unique($request->input('qualification_ids') ?? []));
         foreach ($qualifications as $qualification) {

@@ -84,13 +84,15 @@ class NewsQualificationTest extends TestCase
         $this->prepare();
         $boat = $this->qualification($this->client, 'Bootsführer');
         $this->qualify($this->qualified, $boat); //has both
+        $onlyWatch = $this->makeMember($this->client);
+        $this->qualify($onlyWatch);
         $onlyBoat = $this->makeMember($this->client);
         $this->qualify($onlyBoat, $boat);
         $this->qualify($this->makeMember($this->client), $this->qualification($this->client, 'Taucher'));
 
         $this->send([$this->qualification->id, $boat->id, $boat->id])->assertRedirect();
 
-        $this->assertMailsTo([$this->qualified->email, $onlyBoat->email]);
+        $this->assertMailsTo([$this->qualified->email, $onlyWatch->email, $onlyBoat->email]);
         $this->assertCount(2, News::first()->qualifications);
         $this->actingAs($onlyBoat)->get('/news')->assertOk()->assertSee('an: Bootsführer, Wachführer');
         $this->actingAs($onlyBoat)->get('/home')->assertOk()->assertSee('an: Bootsführer, Wachführer');
@@ -98,6 +100,19 @@ class NewsQualificationTest extends TestCase
 
         $boat->delete();
         $this->actingAs($onlyBoat)->get('/news')->assertOk()->assertSee('an: Wachführer');
+    }
+
+    public function test_form_from_before_the_update_does_not_mail_everybody()
+    {
+        $this->prepare();
+        $this->actingAs($this->admin)->from('/news/create')->followingRedirects()
+            ->post('/news', ['title' => 'Titel', 'content' => 'Text', 'qualification_id' => $this->qualification->id])
+            ->assertOk()->assertSee('Bitte die Empfänger noch einmal auswählen.');
+        $this->assertSame(0, News::count());
+        $this->assertMailsTo([]);
+
+        $this->post('/news', ['title' => 'Titel', 'content' => 'Text', 'qualification_id' => ''])->assertRedirect('/news');
+        $this->assertSame(1, News::count());
     }
 
     public function test_selection_stays_after_an_error()

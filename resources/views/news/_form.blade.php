@@ -20,7 +20,7 @@
 
     <div class="row clearfix">
         <div class="col-sm-10">
-            <div class="form-group {{ $errors->has('qualification_ids*') ? 'has-error' : ''}}">
+            <div class="form-group {{ $errors->hasAny(['qualification_ids*', 'qualification_id']) ? 'has-error' : ''}}">
                 @if($news->exists)
                     {{-- the mail is only sent when the news is created, so the recipients stay as they were --}}
                     <b>Empfänger:</b> {{$news->qualifications->implode('name', ', ') ?: 'Alle'}}
@@ -29,6 +29,7 @@
                     {{ html()->label('Empfänger:', 'qualification_ids') }}
                     {{ html()->multiselect('qualification_ids', $qualifications)->class('form-control show-tick')->attribute('title', 'Alle') }}
                     {!! $errors->first('qualification_ids*', '<p class="help-block">:message</p>') !!}
+                    {!! $errors->first('qualification_id', '<p class="help-block">:message</p>') !!}
                     <p class="help-block">Ohne Auswahl geht die Mail an alle. Mit Auswahl bekommt sie jeder, der mindestens eine der Qualifikationen hat, und zwar nur einmal. In der Liste ist die Nachricht für alle sichtbar.</p>
                 @endif
             </div>
