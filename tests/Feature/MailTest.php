@@ -123,4 +123,17 @@ class MailTest extends TestCase
         $this->assertStringNotContainsString('geheim-1234', $html);
         Mail::assertQueuedCount(2);
     }
+
+    /** Who is assigned later gets the information of the service too, also when its author has been deleted. */
+    public function test_assigned_position_with_service_information()
+    {
+        $this->prepare();
+        $this->position->forceFill(['user_id' => $this->member->id])->save();
+        $information = $this->make(ServiceInformation::class, ['client_id' => $this->client->id, 'service_id' => $this->position->service_id, 'user_id' => $this->admin->id, 'content' => '<p>Treffpunkt am Steg</p>']);
+        $mail = new PositionAssigned($this->position, null, $this->member->id);
+        $this->assertTexts(['Ada Admin hat', '<p>Treffpunkt am Steg</p>'], $mail->render());
+
+        $information->forceFill(['user_id' => null])->save();
+        $this->assertTexts(['Hallo Mia', '<p>Treffpunkt am Steg</p>'], (new PositionAssigned($this->position->fresh(), null, $this->member->id))->render());
+    }
 }
