@@ -63,13 +63,13 @@ class OrderController extends Controller
         return Validator::make($data, [
             'first_name' => 'required|string|max:255',
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => ['required', 'string', 'email', User::EMAIL_CHARACTERS, 'max:255', 'unique:users'],
             'password' => 'required|string|min:8|confirmed',
             'client_name' => 'required|string|min:4|unique:clients,name',
             'client_billing' => 'required|string|email|min:9|max:255|regex:/(.*)dlrg\.de$/i',
             'client_billing_address' => 'required|string',
             'captcha' => 'required|captcha',
-        ]);
+        ], ['email.regex' => 'Die E-Mail-Adresse darf keine Umlaute oder Sonderzeichen enthalten.']);
     }
 
     /**

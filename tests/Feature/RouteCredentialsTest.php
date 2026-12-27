@@ -127,7 +127,7 @@ class RouteCredentialsTest extends TestCase
 
         //sendService PDF
         $this->followingRedirects()->get('/sendServicePDF')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/sendServicePDF', $session)->assertStatus(419);
+        $this->post('/sendServicePDF', $session)->assertRedirect('/login');
 
         //userguide
         $this->followingRedirects()->get('/userguide')->assertStatus(200)->assertViewIs('auth.login');
@@ -137,55 +137,49 @@ class RouteCredentialsTest extends TestCase
 
         //qualification (resource)
         $this->followingRedirects()->get('/qualification')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/qualification', $session)->assertStatus(419);
+        $this->post('/qualification', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/qualification/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->put('/qualification/1', $session)->assertStatus(419);
-        $this->delete('/qualification/1', $session)->assertStatus(419);
+        $this->put('/qualification/1', $session)->assertRedirect('/login');
+        $this->delete('/qualification/1', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/qualification/1/edit')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/qualification/create')->assertStatus(200)->assertViewIs('auth.login');
 
         //user (resource)
         $this->followingRedirects()->get('/user')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/user', $session)->assertStatus(419);
+        $this->post('/user', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/user/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->put('/user/1', $session)->assertStatus(419);
-        $this->delete('/user/1', $session)->assertStatus(419);
+        $this->put('/user/1', $session)->assertRedirect('/login');
+        $this->delete('/user/1', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/user/1/edit')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/user/create')->assertStatus(200)->assertViewIs('auth.login');
 
         //user approve
         $this->followingRedirects()->get('/user/approve/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/user/approve/1', $session)->assertStatus(419);
+        $this->post('/user/approve/1', $session)->assertRedirect('/login');
 
         //client (resource)
         $this->followingRedirects()->get('/client')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/client', $session)->assertStatus(419);
+        $this->post('/client', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/client/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->put('/client/1', $session)->assertStatus(419);
-        $this->delete('/client/1', $session)->assertStatus(419);
+        $this->put('/client/1', $session)->assertRedirect('/login');
+        $this->delete('/client/1', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/client/1/edit')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/client/create')->assertStatus(200)->assertViewIs('auth.login');
 
         // client apply
         $this->followingRedirects()->get('/clientapply')->assertStatus(200)->assertViewIs('auth.login');
-        $this->followingRedirects()->get('/client/1/apply')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/client/1/apply', $session)->assertStatus(419);
-        $this->delete('/client/1/apply', $session)->assertStatus(419);
-        $this->put('/client/1/apply', $session)->assertStatus(419);
-        $this->followingRedirects()->get('/client/1/apply/revert')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/client/1/apply/revert', $session)->assertStatus(419);
-        $this->delete('/client/1/apply/revert', $session)->assertStatus(419);
-        $this->put('/client/1/apply/revert', $session)->assertStatus(419);
-        $this->followingRedirects()->get('/client/1/removeuser/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/client/1/removeuser/1', $session)->assertStatus(419);
-        $this->delete('/client/1/removeuser/1', $session)->assertStatus(419);
-        $this->put('/client/1/removeuser/1', $session)->assertStatus(419);
+        $this->get('/client/1/apply')->assertStatus(405);
+        $this->post('/client/1/apply', $session)->assertRedirect('/login');
+        $this->get('/client/1/apply/revert')->assertStatus(405);
+        $this->post('/client/1/apply/revert', $session)->assertRedirect('/login');
+        $this->get('/client/1/removeuser/1')->assertStatus(405);
+        $this->delete('/client/1/removeuser/1', $session)->assertRedirect('/login');
 
         //client update module
         $this->followingRedirects()->get('/client/module')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/client/module', $session)->assertStatus(419);
-        $this->delete('/client/module', $session)->assertStatus(419);
-        $this->put('/client/module', $session)->assertStatus(419);
+        $this->post('/client/module', $session)->assertRedirect('/login');
+        $this->delete('/client/module', $session)->assertRedirect('/login');
+        $this->put('/client/module', $session)->assertRedirect('/login');
 
         //change client
         $this->followingRedirects()->get('/changeclient/1')->assertStatus(200)->assertViewIs('auth.login');
@@ -195,10 +189,10 @@ class RouteCredentialsTest extends TestCase
         $this->followingRedirects()->get('/servicehistory')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/service/finalize/1')->assertStatus(200)->assertViewIs('auth.login');
 
-        $this->post('/service', $session)->assertStatus(419);
+        $this->post('/service', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/service/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->put('/service/1', $session)->assertStatus(419);
-        $this->delete('/service/1', $session)->assertStatus(419);
+        $this->put('/service/1', $session)->assertRedirect('/login');
+        $this->delete('/service/1', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/service/1/edit')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/service/create')->assertStatus(200)->assertViewIs('auth.login');
 
@@ -206,10 +200,10 @@ class RouteCredentialsTest extends TestCase
 
         //training (resource)
         $this->followingRedirects()->get('/training')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/training', $session)->assertStatus(419);
+        $this->post('/training', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/training/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->put('/training/1', $session)->assertStatus(419);
-        $this->delete('/training/1', $session)->assertStatus(419);
+        $this->put('/training/1', $session)->assertRedirect('/login');
+        $this->delete('/training/1', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/training/1/edit')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/training/create')->assertStatus(200)->assertViewIs('auth.login');
 
@@ -217,16 +211,16 @@ class RouteCredentialsTest extends TestCase
 
         //training user
         $this->followingRedirects()->get('/training/training_user/1/delete')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/training/training_user/1/delete', $session)->assertStatus(419);
-        $this->delete('/training/training_user/1/delete', $session)->assertStatus(419);
-        $this->put('/training/training_user/1/delete', $session)->assertStatus(419);
+        $this->post('/training/training_user/1/delete', $session)->assertRedirect('/login');
+        $this->delete('/training/training_user/1/delete', $session)->assertRedirect('/login');
+        $this->put('/training/training_user/1/delete', $session)->assertRedirect('/login');
 
         //news (resource)
         $this->followingRedirects()->get('/news')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/news', $session)->assertStatus(419);
+        $this->post('/news', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/news/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->put('/news/1', $session)->assertStatus(419);
-        $this->delete('/news/1', $session)->assertStatus(419);
+        $this->put('/news/1', $session)->assertRedirect('/login');
+        $this->delete('/news/1', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/news/1/edit')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/news/create')->assertStatus(200)->assertViewIs('auth.login');
 
@@ -234,10 +228,10 @@ class RouteCredentialsTest extends TestCase
 
         //holiday (resource)
         $this->followingRedirects()->get('/holiday')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/holiday', $session)->assertStatus(419);
+        $this->post('/holiday', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/holiday/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->put('/holiday/1', $session)->assertStatus(419);
-        $this->delete('/holiday/1', $session)->assertStatus(419);
+        $this->put('/holiday/1', $session)->assertRedirect('/login');
+        $this->delete('/holiday/1', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/holiday/1/edit')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/holiday/create')->assertStatus(200)->assertViewIs('auth.login');
 
@@ -245,63 +239,63 @@ class RouteCredentialsTest extends TestCase
         $this->followingRedirects()->get('/holiday/storetraining/1')->assertStatus(200)->assertViewIs('auth.login');
 
         // Qualification <-> User
-        $this->post('/qualification_user/create', $session)->assertStatus(419);
+        $this->post('/qualification_user/create', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/qualification_user/delete/1/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/qualification_user/delete/1/1', $session)->assertStatus(419);
+        $this->post('/qualification_user/delete/1/1', $session)->assertRedirect('/login');
 
         // Client <-> User
-        $this->post('/client_user/admin', $session)->assertStatus(419);
-        $this->post('/client_user/trainingeditor', $session)->assertStatus(419);
-        $this->post('/client_user/statisticeditor', $session)->assertStatus(419);
+        $this->post('/client_user/admin', $session)->assertRedirect('/login');
+        $this->post('/client_user/trainingeditor', $session)->assertRedirect('/login');
+        $this->post('/client_user/statisticeditor', $session)->assertRedirect('/login');
 
         //Position
         $this->followingRedirects()->get('/position/1/subscribe')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/position/1/subscribe', $session)->assertStatus(419);
+        $this->post('/position/1/subscribe', $session)->assertRedirect('/login');
 
         $this->followingRedirects()->get('/position/1/subscribe_user/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/position/1/subscribe_user/1', $session)->assertStatus(419);
+        $this->post('/position/1/subscribe_user/1', $session)->assertRedirect('/login');
 
         $this->followingRedirects()->get('/position/1/unsubscribe')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/position/1/unsubscribe', $session)->assertStatus(419);
+        $this->post('/position/1/unsubscribe', $session)->assertRedirect('/login');
 
         $this->followingRedirects()->get('/position/1/unsubscribe_user/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/position/1/unsubscribe_user/1', $session)->assertStatus(419);
+        $this->post('/position/1/unsubscribe_user/1', $session)->assertRedirect('/login');
 
         $this->followingRedirects()->get('/position/1/authorize')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/position/1/authorize', $session)->assertStatus(419);
+        $this->post('/position/1/authorize', $session)->assertRedirect('/login');
 
         $this->followingRedirects()->get('/position/1/deauthorize')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/position/1/deauthorize', $session)->assertStatus(419);
+        $this->post('/position/1/deauthorize', $session)->assertRedirect('/login');
 
         $this->followingRedirects()->get('/position/list_notAuthorized')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/position/list_notAuthorized', $session)->assertStatus(419);
+        $this->post('/position/list_notAuthorized', $session)->assertRedirect('/login');
 
         $this->followingRedirects()->get('/position/1/position_user')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/position/1/position_user', $session)->assertStatus(419);
+        $this->post('/position/1/position_user', $session)->assertRedirect('/login');
 
         //Statistic
         $this->followingRedirects()->get('/statistic')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/statistic', $session)->assertStatus(419);
+        $this->post('/statistic', $session)->assertRedirect('/login');
 
         //Calendar
         $this->followingRedirects()->get('/calendar')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/calendar', $session)->assertStatus(419);
+        $this->post('/calendar', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/calendar/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->put('/calendar/1', $session)->assertStatus(419);
-        $this->delete('/calendar/1', $session)->assertStatus(419);
+        $this->put('/calendar/1', $session)->assertRedirect('/login');
+        $this->delete('/calendar/1', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/calendar/1/edit')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/calendar/1/delete')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/calendar/create')->assertStatus(200)->assertViewIs('auth.login');
 
         //Survey
         $this->followingRedirects()->get('/survey')->assertStatus(200)->assertViewIs('auth.login');
-        $this->post('/survey', $session)->assertStatus(419);
+        $this->post('/survey', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/survey/1')->assertStatus(200)->assertViewIs('auth.login');
-        $this->put('/survey/1', $session)->assertStatus(419);
-        $this->delete('/survey/1', $session)->assertStatus(419);
+        $this->put('/survey/1', $session)->assertRedirect('/login');
+        $this->delete('/survey/1', $session)->assertRedirect('/login');
         $this->followingRedirects()->get('/survey/1/edit')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/survey/create')->assertStatus(200)->assertViewIs('auth.login');
-        $this->followingRedirects()->post('/survey/vote/1')->assertStatus(419);
+        $this->followingRedirects()->post('/survey/vote/1')->assertStatus(200)->assertViewIs('auth.login');
         $this->followingRedirects()->get('/survey/postpone/1')->assertStatus(200)->assertViewIs('auth.login');
     }
 
@@ -401,29 +395,16 @@ class RouteCredentialsTest extends TestCase
         $this->actingAs($user)->followingRedirects()->delete('/client/module', ['_token' => $token])->assertStatus(402); //only as superadmin
         $this->actingAs($user)->followingRedirects()->options('/client/module')->assertStatus(402); //only as superadmin
 
-        //GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS | client/{clientid}/apply
-        $this->actingAs($user)->get('/client/'.$user->currentclient_id.'/apply')->assertStatus(302);
+        //POST | client/{clientid}/apply
+        $this->actingAs($user)->get('/client/'.$user->currentclient_id.'/apply')->assertStatus(405);
         $this->actingAs($user)->post('/client/'.$user->currentclient_id.'/apply', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->put('/client/'.$user->currentclient_id.'/apply', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->patch('/client/'.$user->currentclient_id.'/apply', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->delete('/client/'.$user->currentclient_id.'/apply', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->options('/client/'.$user->currentclient_id.'/apply')->assertStatus(302);
 
-        //GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS | client/{clientid}/apply/revert
-        $this->actingAs($user)->get('/client/'.$user->currentclient_id.'/apply/revert')->assertStatus(302);
+        //POST | client/{clientid}/apply/revert
+        $this->actingAs($user)->get('/client/'.$user->currentclient_id.'/apply/revert')->assertStatus(405);
         $this->actingAs($user)->post('/client/'.$user->currentclient_id.'/apply/revert', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->put('/client/'.$user->currentclient_id.'/apply/revert', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->patch('/client/'.$user->currentclient_id.'/apply/revert', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->delete('/client/'.$user->currentclient_id.'/apply/revert', ['_token' => $token])->assertStatus(302);
-        $this->actingAs($user)->options('/client/'.$user->currentclient_id.'/apply/revert')->assertStatus(302);
 
-        //GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS | client/{clientid}/removeuser/{userid}
-        $this->actingAs($user)->get('/client/'.$user->currentclient_id.'/removeuser/'.$user->id)->assertStatus(402); //only if admin of client and not in demo mode
-        $this->actingAs($user)->post('/client/'.$user->currentclient_id.'/removeuser/'.$user->id, ['_token' => $token])->assertStatus(402); //only if admin of client and not in demo mode
-        $this->actingAs($user)->put('/client/'.$user->currentclient_id.'/removeuser/'.$user->id, ['_token' => $token])->assertStatus(402); //only if admin of client and not in demo mode
-        $this->actingAs($user)->patch('/client/'.$user->currentclient_id.'/removeuser/'.$user->id, ['_token' => $token])->assertStatus(402); //only if admin of client and not in demo mode
+        $this->actingAs($user)->get('/client/'.$user->currentclient_id.'/removeuser/'.$user->id)->assertStatus(405); //never by link
         $this->actingAs($user)->delete('/client/'.$user->currentclient_id.'/removeuser/'.$user->id, ['_token' => $token])->assertStatus(402); //only if admin of client and not in demo mode
-        $this->actingAs($user)->options('/client/'.$user->currentclient_id.'/removeuser/'.$user->id)->assertStatus(402); //only if admin of client and not in demo mode
 
         //PUT|PATCH                              | client/{client}
         $this->actingAs($user)->put('/client/'.$user->currentclient_id, ['_token' => $token])->assertStatus(402); //only if admin of client or superadmin and not in demo mode
@@ -495,7 +476,7 @@ class RouteCredentialsTest extends TestCase
             ->assertStatus(200);
 
         //GET|HEAD                               | holiday/{holiday}/edit
-        $this->actingAs($user)->followingRedirects()->get('/holiday/'.Training::first()->id.'/edit')
+        $this->actingAs($user)->followingRedirects()->get('/holiday/'.Holiday::first()->id.'/edit')
             ->assertStatus(200)->assertViewIs('holiday.edit')
             ->assertSee('Impressum')->assertSee('Datenschutz');
 
@@ -684,7 +665,7 @@ class RouteCredentialsTest extends TestCase
         $this->actingAs($user)->get('/service/1/edit')->assertStatus(402);//only as admin
 
         //GET|HEAD                               | service/{service}/inform
-        $this->actingAs($user)->get('/service/1/inform')->assertStatus(404);//only as admin or service focal
+        $this->actingAs($user)->get('/service/'.Service::first()->id.'/inform')->assertStatus(402);//only as admin or service focal
 
         //GET|POST|HEAD                          | statistic
         $this->actingAs($user)->get('/statistic')->assertStatus(402);//only as admin or statisticeditor

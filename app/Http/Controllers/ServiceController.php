@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Client_user;
 use App\Events\OnCreateServiceInformation;
 use App\Events\PositionAuthorized;
 use App\Http\Requests\StoreService;
@@ -100,6 +101,8 @@ class ServiceController extends Controller
             abort(402, "Nope.");
         }
 
+        $this->ensureAssignableUsers($request);
+
         //multi calendar_dates
         if ($request->has('calendar_dates') && $request->get('calendar_dates')) {
             $repeatdates = $request->get('calendar_dates');
@@ -120,16 +123,13 @@ class ServiceController extends Controller
 
                     $repeaterequest = $request->duplicate();
                     $date = Carbon::createFromFormat('d m Y H:i', $repeaterequest->get('date'));
-                    $dateEnd = Carbon::createFromFormat('d m Y H:i', $repeaterequest->get('dateEnd'));
-                    //diff from start to end in days: newDateEnd = newDateStart + diff days
-                    $diffdays =  $date->diffInDays($dateEnd);
-                    //diffInDays only diff when 24h ist diff. Add one if there is a timegab lt 24h
-                    if ($date->hour > $dateEnd->hour) {$diffdays++;}
-
-                    $repeaterequest->merge(['date' => $date->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->format("d m Y H:i")]);
-                    if($repeaterequest->has('dateEnd') && $repeaterequest->get('dateEnd')) {
-                        $repeaterequest->merge(['dateEnd' => $dateEnd->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->addDays($diffdays)->format("d m Y H:i")]);
+                    if ($repeaterequest->get('dateEnd')) {
+                        $dateEnd = Carbon::createFromFormat('d m Y H:i', $repeaterequest->get('dateEnd'));
+                        //a service over midnight ends the same number of calendar days later
+                        $days = (int) $date->copy()->startOfDay()->diffInDays($dateEnd->copy()->startOfDay());
+                        $repeaterequest->merge(['dateEnd' => $dateEnd->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->addDays($days)->format("d m Y H:i")]);
                     }
+                    $repeaterequest->merge(['date' => $date->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->format("d m Y H:i")]);
 
                     if($this->store_create($repeaterequest)) {$count++;} else { $error = true;}
                 }
@@ -148,6 +148,17 @@ class ServiceController extends Controller
         }
 
         return redirect(action('ServiceController@create'));
+    }
+
+    /** Only approved users of the current client can be assigned; users already in the service may stay. */
+    private function ensureAssignableUsers(Request $request, array $assigned = [])
+    {
+        $users = array_diff(array_filter((array) $request->get('user')), array_merge(['null'], array_filter($assigned)));
+        foreach (array_unique($users) as $user_id) {
+            if (!Client_user::where(['user_id' => $user_id, 'client_id' => Auth::user()->currentclient_id, 'approved' => true])->exists()) {
+                abort(402, "Nope.");
+            }
+        }
     }
 
     /**
@@ -229,6 +240,7 @@ class ServiceController extends Controller
         }
 
         $service = Service::findOrFail($id);
+        $this->ensureCurrentClient($service->client_id);
         $qualifications = Qualification::where('client_id', '=', Auth::user()->currentclient_id)->orderBy('name')->get();
         $positions = $service->positions()->get();
         $users = Auth::user()->currentclient()->user()->with('qualifications')->orderBy('name')->get();
@@ -249,6 +261,8 @@ class ServiceController extends Controller
         }
 
         $service = Service::findOrFail($id);
+        $this->ensureCurrentClient($service->client_id);
+        $this->ensureAssignableUsers($request, $service->positions()->pluck('user_id')->all());
         $service->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
         $dateEnd =  empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
         $service->dateEnd = ($dateEnd == null || $dateEnd->lessThanOrEqualTo($service->date)) ? null : $dateEnd;
@@ -269,9 +283,11 @@ class ServiceController extends Controller
             //remove deleted positions (with candidatures)
             if($request->has('delete_position')) {
                 foreach ($request->get('delete_position') as $delete_position) {
-                    if ($delete_position >= 0) {
-                        PositionCandidature::where('position_id', $delete_position)->forceDelete();
-                        Position::where('id', $delete_position)->forceDelete();
+                    //only positions of this service
+                    $position = Position::where(['id' => $delete_position, 'service_id' => $service->id])->first();
+                    if ($position) {
+                        PositionCandidature::where('position_id', $position->id)->forceDelete();
+                        $position->forceDelete();
                     }
                 }
             }
@@ -310,7 +326,7 @@ class ServiceController extends Controller
                 $pos = Position::findOrFail($positions[$i]);
 
                 //just security reasons -> no manipulation of foreign positions
-                if ($pos->service_id == $id){
+                if ($pos->service_id == $service->id){
 
                     //null and "null" compare problem :(
                     $user_id = $pos->user_id;
@@ -472,12 +488,12 @@ class ServiceController extends Controller
             ->where('service_focal', true)
             ->exists();
 
-        if(!Auth::user()->isAdmin() && !$isServiceFocal) {
+        if(!Auth::user()->isAdminOfClient($service->client_id) && !($isServiceFocal && Auth::user()->isApprovedMemberOfClient($service->client_id))) {
             abort(402, "Nope.");
         }
 
         $serviceInformation = ServiceInformation::firstOrNew(
-            ['service_id' => $id, 'client_id' => Auth::user()->currentclient_id]);
+            ['service_id' => $id, 'client_id' => $service->client_id]);
         
             
         return view('inform.create', compact('serviceInformation'));
@@ -499,15 +515,15 @@ class ServiceController extends Controller
             ->where('service_focal', true)
             ->exists();
 
-        if(!Auth::user()->isAdmin() && !$isServiceFocal) {
+        if(!Auth::user()->isAdminOfClient($service->client_id) && !($isServiceFocal && Auth::user()->isApprovedMemberOfClient($service->client_id))) {
             abort(402, "Nope.");
         }
         $serviceInformation = ServiceInformation::firstOrNew(
-            ['service_id' => $service_id, 'client_id' => Auth::user()->currentclient_id]
+            ['service_id' => $service_id, 'client_id' => $service->client_id]
         );
         $serviceInformation->fill($request->only('content'));
         $serviceInformation['user_id'] = Auth::user()->id;
-        $serviceInformation['client_id'] = Auth::user()->currentclient_id;
+        $serviceInformation['client_id'] = $service->client_id;
         $serviceInformation['service_id'] = $service_id;
         $serviceInformation->save();
 
