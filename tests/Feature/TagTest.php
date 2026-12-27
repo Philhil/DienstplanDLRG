@@ -493,6 +493,11 @@ class TagTest extends TestCase
         $this->assertDoesNotMatchRegularExpression($checked, $this->get("/tag/$tag->id/edit")->getContent());
         $this->post('/tag', ['name' => 'Neu', 'color' => 'bg-red', 'internal' => 1])->assertSessionHasNoErrors();
         $this->assertTrue(Tag::where('name', 'Neu')->first()->internal);
+
+        //after an error the box can still be switched off
+        $this->post('/tag', ['name' => 'Neu', 'color' => 'bg-red', 'internal' => 1])->assertSessionHasErrors('name');
+        $this->get('/tag/create')->assertOk()->assertSee('<input type="hidden" name="internal" value="0">', false);
+        $this->get('/user/' . $this->member->id . '/edit')->assertOk()->assertSee('Neu (intern)');
     }
 
     public function test_deleted_objects_leave_no_orphans()
