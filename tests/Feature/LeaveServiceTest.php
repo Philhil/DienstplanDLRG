@@ -82,6 +82,7 @@ class LeaveServiceTest extends TestCase
 
         $this->actingAs($this->user)->get('/service')->assertDontSee('btn-leave" positionid="' . $this->position->id . '"', false)
             ->assertSee('Austragen war bis ' . Carbon::yesterday()->format('d.m.Y'));
+        $this->actingAs($this->user)->get('/myactivities')->assertDontSee('btn-leave" positionid', false)->assertDontSee('Austragen war bis');
         $this->leave($this->user, 402);
     }
 
