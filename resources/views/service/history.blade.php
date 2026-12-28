@@ -64,8 +64,8 @@
                                                     @foreach($position->candidatures as $candidate)
                                                         <row>
                                                             <div class="col-md-12">
-                                                                <span class="badge bg-orange">
-                                                                    {{$candidate->user->first_name}} {{$candidate->user->name}}
+                                                                <span class="badge badge-person bg-orange">
+                                                                    @include('user._picture', ['user' => $candidate->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$candidate->user->first_name}} {{$candidate->user->name}}
                                                                     <button type="button" class="btn btn-xs bg-green btn-authorize" positionid="{{$position->id}}" candidateid="{{$candidate->id}}"><i class="material-icons">check</i></button>
                                                                 </span>
                                                             </div>
@@ -74,8 +74,8 @@
                                                 @endif
                                             @endif
                                             @if(isset($position->user))
-                                                <span class="badge @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
-                                                    {{$position->user->first_name}} {{$position->user->name}}
+                                                <span class="badge badge-person @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
+                                                    @include('user._picture', ['user' => $position->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$position->user->first_name}} {{$position->user->name}}
                                                 </span>
                                             @endif
                                             @if($position->comment)
@@ -105,8 +105,8 @@
                                                     @foreach($position->candidatures as $candidate)
                                                         <row>
                                                             <div class="col-md-12">
-                                                                <span class="badge bg-orange">
-                                                                    {{$candidate->user->first_name}} {{$candidate->user->name}}
+                                                                <span class="badge badge-person bg-orange">
+                                                                    @include('user._picture', ['user' => $candidate->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$candidate->user->first_name}} {{$candidate->user->name}}
                                                                     <button type="button" class="btn btn-xs bg-green btn-authorize" positionid="{{$position->id}}" candidateid="{{$candidate->id}}"><i class="material-icons">check</i></button>
                                                                 </span>
                                                             </div>
@@ -115,8 +115,8 @@
                                                 @endif
                                             @endif
                                             @if(isset($position->user))
-                                                <span class="badge @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
-                                                    {{$position->user->first_name}} {{$position->user->name}}
+                                                <span class="badge badge-person @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
+                                                    @include('user._picture', ['user' => $position->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$position->user->first_name}} {{$position->user->name}}
                                                 </span>
                                             @endif
                                             @if($position->comment)
