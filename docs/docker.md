@@ -39,7 +39,7 @@ ls -lh ~/dienstplan-vor-docker.sql
 
 ### 2. Datenbank für die Container erreichbar machen
 
-Die Container haben das feste Netz `172.30.71.0/24`. Drei Dinge sind nötig, **die Firewall zuerst**:
+Die Container haben das feste Netz `172.30.71.0/24` (änderbar mit `APP_NETWORK`). Drei Dinge sind nötig, **die Firewall zuerst**:
 
 1. Firewall: Port 3306 nur für dieses Netz öffnen, von außen muss er gesperrt sein. Beispiel ufw:
 
@@ -80,6 +80,7 @@ Die vorhandene `.env` behalten (vorher kopieren) und anpassen. Ohne vorhandene `
 | `COMPOSE_FILE` | `docker-compose.production.yaml`. **Fehlt er, startet `docker compose` die Entwicklungsumgebung.** |
 | `APP_UID`, `APP_GID` | der Benutzer aus Schritt 3: `id -u dienstplan`, `id -g dienstplan` |
 | `CODE_UID`, `CODE_GID` | Besitzer des Verzeichnisses, nur für Composer: `stat -c '%u %g' .` |
+| `APP_NETWORK` | die ersten drei Zahlen des Netzes aus Schritt 2, Standard `172.30.71` |
 | `APP_MEMORY` | höchster Speicher je Container, Standard `1g` |
 | `DB_HOST` | `host.docker.internal`, denn `127.0.0.1` wäre der Container selbst |
 | `DB_USERNAME`, `DB_PASSWORD` | der Benutzer aus Schritt 2 |
@@ -129,9 +130,27 @@ server {
 }
 ```
 
-Die Anwendung glaubt diesen Angaben nur, wenn sie über den Server selbst kommen (`172.30.71.1`, änderbar mit `TRUSTED_PROXIES`). Davon hängt die Anmeldesperre ab, die je IP-Adresse zählt. Danach prüfen: Anmeldung, Uhrzeiten der Dienste, PDF, „Passwort vergessen“ als Mailtest.
+Die Anwendung glaubt diesen Angaben nur, wenn sie über den Server selbst kommen (Adresse `.1` im Netz der Container, änderbar mit `TRUSTED_PROXIES`). Davon hängt die Anmeldesperre ab, die je IP-Adresse zählt. Danach prüfen: Anmeldung, Uhrzeiten der Dienste, PDF, „Passwort vergessen“ als Mailtest.
 
 **Zurück zum Betrieb ohne Docker:** `docker compose down`, `storage` wieder dem alten Besitzer geben, alte `.env`, alte nginx-Konfiguration, Queue-Worker und Cronjob wieder aktivieren.
+
+## Mehrere Instanzen auf einem Server
+
+Zum Beispiel Produktion und Demo. Jede Instanz bekommt ein eigenes Verzeichnis mit eigenem Checkout, eigener `.env` und eigenem `storage` und wird dort nach der Anleitung oben eingerichtet. Diese Werte müssen sich unterscheiden:
+
+| | Produktion | Demo (Beispiel) |
+|---|---|---|
+| `COMPOSE_PROJECT_NAME` | nicht nötig (`dienstplan`) | `dienstplan-demo` |
+| `APP_PORT` | `8080` | `8081` |
+| `APP_NETWORK` | `172.30.71` | `172.30.72` |
+| `APP_UID`, `APP_GID` | eigener Benutzer | eigener Benutzer |
+| `APP_KEY` | eigener Wert | eigener Wert |
+| Datenbank und Datenbankbenutzer | nur für `172.30.71.%` | nur für `172.30.72.%` |
+| `IS_DEMO` | `false` | `true` |
+
+Die Firewall braucht für jedes Netz eine eigene Freigabe, der Reverse Proxy je Adresse einen eigenen `server`-Block mit dem passenden Port. **Ohne eigenen `COMPOSE_PROJECT_NAME` ersetzt die zweite Instanz die Container der ersten.** `docker compose ls` zeigt alle Instanzen mit ihrem Verzeichnis.
+
+Das Netz einer laufenden Instanz ändern: `docker compose down`, `APP_NETWORK`, Datenbankbenutzer und Firewall anpassen, `docker compose up -d`.
 
 ## Anwendung aktualisieren
 
