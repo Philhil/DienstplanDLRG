@@ -111,7 +111,7 @@
                                     @endif
                                 </td>
                             @endforeach
-                            <td>
+                            <td style="white-space: nowrap;">
                                 <a href="/user/{{$user->id}}/edit">
                                     <button type="button" class="btn btn-warning waves-effect">
                                         <i class="material-icons">mode_edit</i>
