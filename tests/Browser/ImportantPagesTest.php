@@ -130,15 +130,22 @@ class ImportantPagesTest extends BrowserTestCase
         $news = News::factory()->create(['client_id' => $this->client->id, 'user_id' => $this->admin->id, 'content' => '<p>Alter <strong>Text</strong></p>']);
 
         $this->browse(function (Browser $browser) use ($news) {
-            $this->login($browser, $this->admin, "/news/$news->id/edit")->waitFor('.tox-edit-area iframe')
+            //every step waits for the result of the last one, otherwise a fast computer types before the editor is ready
+            $content = 'window.tinymce && tinymce.activeEditor && tinymce.activeEditor.initialized && tinymce.activeEditor.getContent()';
+            $this->login($browser, $this->admin, "/news/$news->id/edit")
+                ->waitUntil("$content == '<p>Alter <strong>Text</strong></p>'")
                 ->withinFrame('.tox-edit-area iframe', function (Browser $editor) {
-                    $editor->waitForTextIn('strong', 'Text');
                     $body = $editor->driver->findElement(WebDriverBy::tagName('body'));
+                    $body->click();
                     $body->sendKeys([WebDriverKeys::CONTROL, 'a']);
                     $body->sendKeys('Neuer Text');
-                    $body->sendKeys([WebDriverKeys::CONTROL, 'a']);
                 })
-                ->click('[data-mce-name="bold"]')->press('Speichern')->waitForLocation('/news')
+                ->waitUntil("$content == '<p>Neuer Text</p>'")
+                ->withinFrame('.tox-edit-area iframe', function (Browser $editor) {
+                    $editor->driver->findElement(WebDriverBy::tagName('body'))->sendKeys([WebDriverKeys::CONTROL, 'a']);
+                })
+                ->click('[data-mce-name="bold"]')->waitUntil("$content == '<p><strong>Neuer Text</strong></p>'")
+                ->press('Speichern')->waitForLocation('/news')
                 ->waitForTextIn('strong', 'Neuer Text');
 
             $this->assertSame('<p><strong>Neuer Text</strong></p>', $news->fresh()->content);
