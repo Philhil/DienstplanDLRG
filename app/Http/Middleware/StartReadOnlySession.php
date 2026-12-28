@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  * request in the meantime, and "back" would lead to a picture. Not for routes that
  * change the session (login, forms, messages): the changes would be lost.
  */
-class ReadSession extends StartSession
+class StartReadOnlySession extends StartSession
 {
     protected function storeCurrentUrl(Request $request, $session)
     {
