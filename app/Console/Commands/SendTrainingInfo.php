@@ -6,7 +6,6 @@ use App\Mail\TrainingToMail;
 use App\Training;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 class SendTrainingInfo extends Command
@@ -42,9 +41,9 @@ class SendTrainingInfo extends Command
      */
     public function handle()
     {
-        //Trainigs in future and sendbydatetime is in past.
+        //Trainigs in future and sendbydatetime is in past. Time of the application: the clock of the database may have another timezone
         $trainings = Training::whereNotNull('sendbydatetime')
-            ->where([['date','>', DB::raw('NOW()')], ['sendbydatetime','<=', DB::raw('NOW()')]])
+            ->where([['date','>', Carbon::now()], ['sendbydatetime','<=', Carbon::now()]])
             ->whereNull('sended')->get();
 
         foreach($trainings as $training) {

@@ -21,7 +21,7 @@ Viele Grüße,<br>
 @if(isset($authorizedby)){{$authorizedby->first_name}}@endif
 <br><br>
 @if(!is_null($serviceInformation))
-P.S.{{ $informedby->first_name }} {{ $informedby->last_name }} hat zu deinem Dienst stehen schon Informationen zur Verfügung gestellt:
+P.S. @if(isset($informedby)){{ $informedby->first_name }} {{ $informedby->name }} hat zu deinem Dienst schon Informationen zur Verfügung gestellt:@else Zu deinem Dienst gibt es schon Informationen:@endif
 <br>
 
 {!! html_entity_decode($serviceInformation->content) !!}
