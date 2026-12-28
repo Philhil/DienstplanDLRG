@@ -2,12 +2,14 @@
 
 namespace App;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Änderungsprotokoll: wer hat wann was (alt -> neu) warum geändert. Einträge werden nur mit record() geschrieben
- * und nie geändert.
+ * und nie geändert. Einzige Ausnahme: anonymizeDeletedUsers().
  *
  * Eloquent has an own property $changes: inside of this class use getAttribute('changes').
  */
@@ -79,6 +81,11 @@ class ActivityLog extends Model
     //only the fact of the change is stored, never the value
     const SECRET_FIELDS = ['password', 'remember_token', 'ical_token'];
 
+    //removed when a deleted user is anonymized
+    const PERSONAL_FIELDS = ['name', 'first_name', 'email', 'mobilenumber'];
+
+    const ANONYMIZE_AFTER_YEARS = 1;
+
     protected $fillable = [
         'client_id', 'actor_id', 'action', 'subject_type', 'subject_id', 'subject_label', 'changes', 'reason'
     ];
@@ -120,6 +127,44 @@ class ActivityLog extends Model
             'changes' => $changes ?: null,
             'reason' => $reason,
         ]);
+    }
+
+    /**
+     * One year after an account was deleted nobody can be recognized in its entries any more: a hash replaces the name,
+     * personal values and the reasons (free text) are removed. What was changed, when and by whom stays.
+     * Can run at any time, also again after a backup was restored.
+     *
+     * @return int  number of changed entries
+     */
+    public static function anonymizeDeletedUsers()
+    {
+        $userIds = self::where(['action' => self::USER_DELETED, 'subject_type' => 'user'])
+            ->where('created_at', '<=', Carbon::now()->subYears(self::ANONYMIZE_AFTER_YEARS))
+            ->whereNotIn('subject_id', User::select('id'))
+            ->distinct()->pluck('subject_id');
+
+        $count = 0;
+        foreach ($userIds as $userId) {
+            //made of the id and not of the name: nobody can find the name by trying
+            $hash = substr(hash_hmac('sha256', 'deleted-user-' . $userId, config('app.key')), 0, 16);
+
+            DB::transaction(function () use ($userId, $hash, &$count) {
+                foreach (self::aboutUser($userId)->where('subject_label', '!=', $hash)->get() as $entry) {
+                    $changes = $entry->getAttribute('changes');
+                    foreach (array_intersect(array_keys($changes ?? []), self::PERSONAL_FIELDS) as $field) {
+                        $changes[$field] = ['old' => null, 'new' => 'unkenntlich gemacht'];
+                    }
+                    //without the model, which refuses every change
+                    $count += DB::table($entry->getTable())->where('id', $entry->id)->update([
+                        'subject_label' => $hash,
+                        'changes' => $changes ? json_encode($changes) : null,
+                        'reason' => null,
+                    ]);
+                }
+            });
+        }
+
+        return $count;
     }
 
     /** The fields that differ, in the format of record(). */

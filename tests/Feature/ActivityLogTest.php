@@ -388,6 +388,42 @@ class ActivityLogTest extends TestCase
         $this->actingAs($admin)->get('/user/' . $admin->id . '/edit')->assertOk()->assertSee('Gelöschter Benutzer (#' . $formerAdmin->id . ')');
     }
 
+    public function test_a_deleted_user_is_replaced_by_a_hash_after_one_year()
+    {
+        $client = $this->makeClient('A');
+        $admin = $this->makeMember($client, true);
+        $superadmin = $this->makeMember($client, true, ['role' => 'admin']);
+        $member = $this->makeMember($client, false, ['first_name' => 'Mia', 'name' => 'Muster']);
+        $other = $this->makeMember($client, false, ['first_name' => 'Tom', 'name' => 'Test']);
+        $contact = ['email' => ['old' => 'mia@example.com', 'new' => 'mia.muster@example.com'], 'mobilenumber' => ['old' => null, 'new' => '+4915112345678']];
+        ActivityLog::record(ActivityLog::USER_UPDATED, $client->id, $member, $contact, null, $admin);
+        ActivityLog::record(ActivityLog::HELPER_STATUS, $client->id, $member, ['activityStatus' => ['old' => 'aktiv', 'new' => 'nicht aktiv']], 'Mia ist umgezogen', $admin);
+        $this->makeEntry($client, $admin, $other, 'Austritt');
+        $this->actingAs($superadmin)->delete('/user/' . $member->id)->assertRedirect();
+        $about = fn () => ActivityLog::aboutUser($member->id)->orderBy('id')->get();
+
+        //not before the year is over
+        $this->travelTo(Carbon::now()->addYear()->subDay());
+        $this->artisan('activitylog:anonymize')->assertSuccessful();
+        $this->assertSame(['Mia Muster'], $about()->pluck('subject_label')->unique()->all());
+
+        $this->travelTo(Carbon::now()->addDays(2));
+        $this->artisan('activitylog:anonymize')->assertSuccessful();
+        $entries = $about();
+        $this->assertCount(3, $entries);
+        $this->assertCount(1, $entries->pluck('subject_label')->unique());
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $entries[0]->subject_label);
+        $this->assertDoesNotMatchRegularExpression('/mia|muster|1511234/i', $entries->toJson());
+        //what was changed stays
+        $this->assertEquals(['activityStatus' => ['old' => 'aktiv', 'new' => 'nicht aktiv']], $entries[1]->changes);
+        $this->assertSame($admin->id, $entries[1]->actor_id);
+        $this->actingAs($admin)->get('/activitylog')->assertOk()->assertDontSee('Muster')
+            ->assertSee($entries[0]->subject_label . ' - Gelöschter Benutzer')->assertSee('Handynummer: unkenntlich gemacht')
+            ->assertSee('Tom Test')->assertSee('Austritt');
+
+        $this->assertSame(0, ActivityLog::anonymizeDeletedUsers());
+    }
+
     public function test_module_switches()
     {
         $client = $this->makeClient('A');
