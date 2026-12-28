@@ -43,6 +43,15 @@ class ExpiredPageTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    /** Browsers send this header with HTTPS, then an expired token does no harm. */
+    public function test_expired_login_from_the_own_site_works()
+    {
+        $user = User::factory()->create(['approved' => true, 'password' => bcrypt('geheim-1234')]);
+        $this->post('/login', ['email' => $user->email, 'password' => 'geheim-1234', '_token' => 'alt'], ['Sec-Fetch-Site' => 'same-origin'])
+            ->assertRedirect('/service');
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_expired_form_of_a_logged_in_user_keeps_the_input()
     {
         $user = $this->makeMember($this->makeClient('A'), true);
