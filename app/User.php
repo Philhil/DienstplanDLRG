@@ -26,8 +26,9 @@ class User extends Authenticatable
         });
 
         //the database also deletes the memberships and the services finalized by the user
-        static::deleted(function () {
+        static::deleted(function ($user) {
             Tag::removeOrphans();
+            DB::afterCommit(fn () => ProfilePicture::delete($user));
         });
     }
 
@@ -49,8 +50,27 @@ class User extends Authenticatable
      * @var array
      */
     protected $hidden = [
-        'password', 'remember_token',
+        'password', 'remember_token', 'profile_picture',
     ];
+
+    /** Address of the profile picture, null without one. It changes with every new picture, so browsers can keep it. */
+    public function pictureUrl()
+    {
+        return $this->profile_picture ? route('user.picture', [$this->id, $this->profile_picture], false) : null;
+    }
+
+    public function initials()
+    {
+        return mb_strtoupper(mb_substr($this->first_name, 0, 1) . mb_substr($this->name, 0, 1));
+    }
+
+    /** Pictures are only for the members of a common client. */
+    public function canSeePictureOf(User $user)
+    {
+        return $this->id == $user->id || $this->isSuperAdmin()
+            || Client_user::where(['user_id' => $user->id, 'approved' => true])
+                ->whereIn('client_id', Client_user::where(['user_id' => $this->id, 'approved' => true])->select('client_id'))->exists();
+    }
 
     public function mobilenumberText()
     {

@@ -40,7 +40,7 @@
                                                    @checked(in_array($helper->user->id, (array) old('user_ids', [])))>
                                             <label for="helper-{{$helper->user->id}}" class="m-b-0" title="Auswählen"></label>
                                         </td>
-                                        <td><a href="{{ route('user.edit', $helper->user->id) }}">{{$helper->user->name}}, {{$helper->user->first_name}}</a></td>
+                                        <td>@include('user._picture', ['user' => $helper->user, 'size' => 30]) <a href="{{ route('user.edit', $helper->user->id) }}">{{$helper->user->name}}, {{$helper->user->first_name}}</a></td>
                                         <td>
                                             @include('helper._status', ['status' => $helper->membership->activityStatus])
                                             @if($recommendation)

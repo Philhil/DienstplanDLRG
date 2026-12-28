@@ -82,8 +82,8 @@
                                                     @foreach($position->candidatures as $candidate)
                                                         <row>
                                                             <div class="col-md-12">
-                                                                <span class="badge bg-orange">
-                                                                    {{$candidate->user->first_name}} {{$candidate->user->name}}
+                                                                <span class="badge badge-person bg-orange">
+                                                                    @include('user._picture', ['user' => $candidate->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$candidate->user->first_name}} {{$candidate->user->name}}
                                                                     <button type="button" class="btn btn-xs bg-green btn-authorize" positionid="{{$position->id}}" candidateid="{{$candidate->id}}"><i class="material-icons">check</i></button>
                                                                 </span>
                                                             </div>
@@ -94,8 +94,8 @@
                                                 @endif
                                             @endif
                                             @if(isset($position->user))
-                                                <span class="badge @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
-                                                    {{$position->user->first_name}} {{$position->user->name}}
+                                                <span class="badge badge-person @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
+                                                    @include('user._picture', ['user' => $position->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$position->user->first_name}} {{$position->user->name}}
                                                 </span>
                                                 @if(($isAdmin || $service->is_service_focal) && !empty($position->user->mobilenumber) && $position->user->id != $user->id )
                                                     <br><span style="color:#555; font-size:13px; padding-top:3px; display:inline-block;">{{$position->user->mobilenumberText()}}</span>
@@ -151,8 +151,8 @@
                                                     @foreach($position->candidatures as $candidate)
                                                         <row>
                                                             <div class="col-md-12">
-                                                                <span class="badge bg-orange">
-                                                                    {{$candidate->user->first_name}} {{$candidate->user->name}}
+                                                                <span class="badge badge-person bg-orange">
+                                                                    @include('user._picture', ['user' => $candidate->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$candidate->user->first_name}} {{$candidate->user->name}}
                                                                     <button type="button" class="btn btn-xs bg-green btn-authorize" positionid="{{$position->id}}" candidateid="{{$candidate->id}}"><i class="material-icons">check</i></button>
                                                                 </span>
                                                             </div>
@@ -163,8 +163,8 @@
                                                 @endif
                                             @endif
                                             @if(isset($position->user))
-                                                <span class="badge @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
-                                                    {{$position->user->first_name}} {{$position->user->name}}
+                                                <span class="badge badge-person @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
+                                                    @include('user._picture', ['user' => $position->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$position->user->first_name}} {{$position->user->name}}
                                                 </span>
                                                 @if($isAdmin && !empty($position->user->mobilenumber))
                                                     <br><span style="color:#555; font-size:13px; padding-top:3px; display:inline-block;">{{$position->user->mobilenumberText()}}</span>
@@ -209,6 +209,7 @@
 @endsection
 
 @section('post_body')
+    <template id="own-name"><span class="badge badge-person bg-light-green">@include('user._picture', ['size' => 22]) {{$user->first_name}} {{$user->name}}</span></template>
     <script>
         $( document ).ready(function() {
             $('.card').on('click', '.btn-subscribe', function () {
@@ -227,8 +228,9 @@
                             tr = $(".btn-subscribe[positionid="+data.id+"]").parent();
                             $(".btn-subscribe[positionid="+data.id+"]").remove();
 
-                            if (data.user_id == "null") {
-                                $(tr).html('<span class="badge bg-light-green">{{\Illuminate\Support\Facades\Auth::user()->first_name}} {{\Illuminate\Support\Facades\Auth::user()->name}}</span>');
+                            //assigned without authorization
+                            if (data.user_id) {
+                                $(tr).html($('#own-name').html());
                             } else {
                                 $(tr).html('<button type="button" class="btn bg-orange waves-effect btn-unsubscribe" positionid="'+data.id+'"><i class="material-icons">check_circle</i>Meldung zurückziehen</button>');
                             }

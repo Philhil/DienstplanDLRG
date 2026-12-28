@@ -30,7 +30,7 @@
                             <tr positionid="{{$position->id}}">
                                 <td>{{$position->service->date->isoFormat('ddd  DD.MM.YY H:mm')}}</td>
                                 <td>{{$position->qualification->name}}</td>
-                                <td>{{$candidature->user->first_name}} {{$candidature->user->name}}</td>
+                                <td>@include('user._picture', ['user' => $candidature->user, 'size' => 30, 'detail' => $position->qualification->name]) {{$candidature->user->first_name}} {{$candidature->user->name}}</td>
                                 <td>
                                     <button type="button" candidatureid="{{$candidature->id}}" class="btn btn-success btn-authorize waves-effect">
                                         <i class="material-icons">check</i>
