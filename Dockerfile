@@ -55,6 +55,8 @@ COPY docker/php.ini /usr/local/etc/php/conf.d/zz-app.ini
 # has to be read after zz-docker.conf of the base image
 COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zzz-app.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
+# compared with the version the application needs, see docker/check-runtime.php
+COPY docker/runtime-version /etc/runtime-version
 RUN chmod +x /usr/local/bin/entrypoint
 
 # The user has no home directory, composer and tinker need a writable one

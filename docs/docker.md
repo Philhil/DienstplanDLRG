@@ -148,6 +148,8 @@ docker compose exec app php artisan up
 
 `--force-recreate` ist nötig, weil PHP den Code nur beim Start liest und Konfiguration, Routen und Ansichten dabei zwischengespeichert werden. Das gilt auch nach Änderungen an `.env`.
 
+Meldet ein Befehl „Das Docker-Image ist zu alt“, braucht der neue Stand ein neueres Image: `docker compose pull` ausführen und ab dem gemeldeten Befehl weitermachen.
+
 **Zurück:** `git checkout <notierter Stand>`, dann ab `composer install` wie oben, aber ohne `migrate`. Kommt der alte Stand mit der geänderten Datenbank nicht zurecht, zusätzlich die Sicherung einspielen. Alles seit der Sicherung geht dabei verloren.
 
 ## PHP, nginx und Debian aktualisieren
@@ -159,6 +161,15 @@ docker compose pull && docker compose up -d
 ```
 
 **Zurück:** Jedes Image hat zusätzlich einen Zeitstempel als Tag (UTC), die Liste steht auf GitHub unter „Packages“. In `.env` zum Beispiel `IMAGE_TAG=20261227-0417` eintragen, dann `docker compose up -d`. Später wieder `latest` setzen, sonst kommen keine Updates mehr an.
+
+## Welches Image der Code braucht
+
+Die Images werden unabhängig vom Code neu gebaut. Damit ein Release nicht mit einem zu alten Image läuft, steht in `docker/runtime-version` eine Nummer. Sie kommt beim Bauen ins Image und ist gleichzeitig die Mindestversion für den Code, gehört also zu jedem Git-Tag. Bei jedem Start und jedem `php artisan` im Container werden beide verglichen. Ist das Image älter, bricht der Befehl mit einer Meldung ab. Neuere Images passen immer, Installationen ohne Docker werden nicht geprüft.
+
+- **Wann erhöhen:** nur wenn der Code etwas Neues vom Image braucht, zum Beispiel eine PHP-Erweiterung oder eine neue PHP-Version. Im selben Pull Request wie der Code, nicht bei jedem Release und nicht für Paket-Updates.
+- **Auf welchen Wert:** die Nummer des nächsten Release, zum Beispiel `2027.2`. Ändert sich vor diesem Release noch einmal etwas, `2027.2.1`.
+- **Nichts entfernen**, was ältere Releases noch brauchen, denn sie laufen auch mit dem neuesten Image.
+- Das neueste Image einer Nummer hat auf GitHub den Tag `runtime-2026.2`, für die Entwicklung `dev-runtime-2026.2`.
 
 ## Wann die Images gebaut werden
 
