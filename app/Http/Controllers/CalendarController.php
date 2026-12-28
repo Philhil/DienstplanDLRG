@@ -32,7 +32,32 @@ class CalendarController extends Controller
             ->orderBy('date')->get();
         $services_without_user = $services->diff($services_of_user);
 
-        return view('calendar.index', compact('calendars', 'trainings', 'services_of_user', 'services_without_user', 'isAdmin', 'isTrainingEditor'));
+        $serviceTitle = fn ($service) => $this->title('Wachdienst ' . $service->location, $service->comment);
+
+        return view('calendar.index', [
+            'calendars' => $this->events($calendars, 'calendar', fn ($calendar) => $this->title($calendar->title, $calendar->verantwortlicher)),
+            'trainings' => $this->events($trainings, 'training', fn ($training) => $training->title),
+            'services_of_user' => $this->events($services_of_user, 'service', $serviceTitle),
+            'services_without_user' => $this->events($services_without_user, 'service', $serviceTitle, ['allDay' => true]),
+            'isAdmin' => $isAdmin,
+            'isTrainingEditor' => $isTrainingEditor,
+        ]);
+    }
+
+    /** The entries in the format of the plugin FullCalendar. */
+    private function events($entries, $group, callable $title, array $options = [])
+    {
+        return $entries->map(fn ($entry) => [
+            'id' => $entry->id,
+            'groupId' => $group,
+            'title' => $title($entry),
+            'start' => Carbon::parse($entry->date)->toIso8601String(),
+        ] + (empty($entry->dateEnd) ? [] : ['end' => Carbon::parse($entry->dateEnd)->toIso8601String()]) + $options)->values();
+    }
+
+    private function title($text, $addition)
+    {
+        return trim($text) . (empty($addition) ? '' : ' (' . $addition . ')');
     }
 
     /**

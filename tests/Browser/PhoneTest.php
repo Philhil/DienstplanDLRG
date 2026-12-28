@@ -43,7 +43,7 @@ class PhoneTest extends BrowserTestCase
     public function test_pages_fit_on_the_screen()
     {
         $this->client->forceFill(['module_training' => true])->save();
-        $this->makePosition($this->makeQualification('Wachhelfer'));
+        $this->makePosition($this->makeQualification('Wachhelfer'))->service->forceFill(['comment' => "Treffpunkt\nam Steg"])->save();
         News::factory()->create(['client_id' => $this->client->id, 'user_id' => $this->admin->id]);
 
         $this->browse(function (Browser $browser) {
