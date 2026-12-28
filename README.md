@@ -78,6 +78,18 @@ docker compose down                                 # stop
 docker compose down -v                              # stop and delete the database
 ```
 
+### Browser tests
+
+The tests in `tests/Browser` open the most important pages in Chrome. They fail if a page does not work or has a JavaScript error. GitHub runs them for every push, `vendor/bin/phpunit` alone does not.
+
+To run them on your computer you need PHP, the database of the tests, Chrome or Chromium, and the ChromeDriver of the same version (Debian: `chromium` and `chromium-driver`):
+
+```bash
+DB_HOST=127.0.0.1 vendor/bin/phpunit -c phpunit.browser.xml
+```
+
+The tests start their own web server, but they **delete all data of the database** `dlrgdienstplan-dev`. Set `DB_DATABASE` to use another one. If ChromeDriver is not in the `PATH`, set `CHROMEWEBDRIVER` to its folder. After a failure look at `tests/Browser/screenshots` and `tests/Browser/console`.
+
 ### Update plugins
 
 The JavaScript and CSS plugins are part of the repository in `public/plugins`, nothing has to be built. `package.json` lists them with exactly the version that is in that folder, so that Dependabot can warn about known vulnerabilities. It does not change the files, so always update both together:
@@ -86,7 +98,7 @@ The JavaScript and CSS plugins are part of the repository in `public/plugins`, n
    - **FullCalendar** (calendar): `npm install --save-exact fullcalendar@5 && npm run calendar` downloads the newest 5.x version, enters it in `package.json` and copies its files
    - **All other plugins**, e.g. TinyMCE (editor), Chart.js (statistics) or bootstrap-table (lists): `npm install --save-exact <package>@<version>` downloads the version to `node_modules` and enters it in `package.json`, then copy its files to the folder of the plugin
 2. Raise `CACHE_VERSION` in `public/sw.js`, otherwise browsers may keep the old files.
-3. Check the pages that use the plugin.
+3. Run the browser tests (see above) and check the pages that use the plugin.
 
 Please note:
 
