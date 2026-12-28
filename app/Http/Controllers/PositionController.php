@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Client;
 use App\Events\NewPositioncandidature;
 use App\Events\PositionAuthorized;
+use App\Events\PositionLeft;
 use App\Position;
 use App\PositionCandidature;
 use App\Training_user;
@@ -177,6 +178,29 @@ class PositionController extends Controller
             return $position->id;
         }
         abort(402, "Nope.");
+    }
+
+    /**
+     * The logged in user removes himself from a service he is assigned to.
+     *
+     * @param  int  $id
+     * @return int
+     */
+    public function leave($id)
+    {
+        $position = Position::findOrFail($id);
+        $user = Auth::user();
+        if(!$position->canBeLeftBy($user)) {
+            abort(402, "Nope.");
+        }
+
+        //only if still assigned: a double click or a change by an admin at the same time must not count
+        if(Position::where(['id' => $position->id, 'user_id' => $user->id])->update(['user_id' => null]) == 0) {
+            abort(402, "Nope.");
+        }
+        event(new PositionLeft($position->refresh(), $user));
+
+        return $position->id;
     }
 
     /**

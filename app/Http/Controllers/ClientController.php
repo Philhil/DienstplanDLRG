@@ -71,17 +71,20 @@ class ClientController extends Controller
             'weeklyServiceviewContent' => ['sometimes', 'required', Rule::in(array_keys(Client::WEEKLY_CONTENTS))],
             //with 1 nobody could be "gelegentlich aktiv"
             'activeFrom' => ['sometimes', 'required', 'integer', 'between:2,100'],
+            'leaveServiceAllowed' => 'boolean',
+            'leaveServiceDays' => ['sometimes', 'required', 'integer', 'between:0,365'],
             'mailinglistAddress' => 'required_with:isMailinglistCommunication',
             'mailSenderName' => 'required|alpha_dash|max:255',
             'mailReplyAddress' => 'required|email|max:255',
             'defaultServiceStart' => 'required',
             'defaultServiceEnd' => 'required'
-        ], ['activeFrom.*' => 'Bitte eine ganze Zahl von 2 bis 100 angeben.']);
+        ], ['activeFrom.*' => 'Bitte eine ganze Zahl von 2 bis 100 angeben.', 'leaveServiceDays.*' => 'Bitte eine ganze Zahl von 0 bis 365 angeben.']);
 
         $client = new Client($request->all());
         $client->seasonStart = Carbon::createFromFormat('d.m', $request->get("seasonStart"));
         $client->weeklyServiceviewEmail = isset($request['weeklyServiceviewEmail']);
         $client->isMailinglistCommunication = isset($request['isMailinglistCommunication']);
+        $client->leaveServiceAllowed = isset($request['leaveServiceAllowed']);
         DB::transaction(function () use ($client) {
             $client->save();
 
@@ -156,18 +159,21 @@ class ClientController extends Controller
             'weeklyServiceviewContent' => ['sometimes', 'required', Rule::in(array_keys(Client::WEEKLY_CONTENTS))],
             //with 1 nobody could be "gelegentlich aktiv"
             'activeFrom' => ['sometimes', 'required', 'integer', 'between:2,100'],
+            'leaveServiceAllowed' => 'boolean',
+            'leaveServiceDays' => ['sometimes', 'required', 'integer', 'between:0,365'],
             'mailinglistAddress' => 'required_with:isMailinglistCommunication',
             'mailSenderName' => 'required|max:255',
             'mailReplyAddress' => 'required|email|max:255',
             'defaultServiceStart' => 'required',
             'defaultServiceEnd' => 'required'
-        ], ['activeFrom.*' => 'Bitte eine ganze Zahl von 2 bis 100 angeben.']);
+        ], ['activeFrom.*' => 'Bitte eine ganze Zahl von 2 bis 100 angeben.', 'leaveServiceDays.*' => 'Bitte eine ganze Zahl von 0 bis 365 angeben.']);
         
         $client = Client::findorfail($id);
         $client->fill($request->except(['id', 'module_training', 'module_training_credit', 'module_statistic', 'module_survey']));
         $client->seasonStart = Carbon::createFromFormat('d.m', $request->get("seasonStart"));
         $client->weeklyServiceviewEmail = isset($request['weeklyServiceviewEmail']);
         $client->isMailinglistCommunication = isset($request['isMailinglistCommunication']);
+        $client->leaveServiceAllowed = isset($request['leaveServiceAllowed']);
         $client->save();
 
         Session::flash('message', $client->name . ' gespeichert!');
