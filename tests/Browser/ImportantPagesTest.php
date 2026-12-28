@@ -134,6 +134,23 @@ class ImportantPagesTest extends BrowserTestCase
         });
     }
 
+    public function test_question_before_a_user_is_removed()
+    {
+        $anna = $this->makePerson('Anna');
+        $this->makePosition($this->makeQualification('Wachhelfer'))->forceFill(['user_id' => $anna->id])->save();
+
+        $this->browse(function (Browser $browser) use ($anna) {
+            $this->login($browser, $this->admin, '/user')->waitForText('Anna')
+                ->click(".btn-remove[data-id='$anna->id']")->waitForText('Das Konto bleibt bestehen')->assertSee('Wachhelfer')->pause(500)
+                ->press('Abbrechen')->waitUntilMissingText('Das Konto bleibt bestehen')->assertSee('Anna')
+                ->click(".btn-remove[data-id='$anna->id']")->waitForText('Das Konto bleibt bestehen')->pause(500);
+            $this->clickXPath($browser, "//*[@id='removeModal']//button[@type='submit' and @data-kind='remove']");
+            $browser->waitUntilMissingText('Anna');
+            $this->assertNotNull($anna->fresh());
+            $this->assertNull($anna->fresh()->clientUserOf($this->client->id));
+        });
+    }
+
     public function test_page_stays_in_place_when_the_last_helper_is_selected()
     {
         foreach (range(1, 30) as $number) {
