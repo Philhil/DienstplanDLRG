@@ -229,7 +229,7 @@
                 $modal.find('.remove-name').text(button.name);
                 $modal.find('[data-kind]').hide().filter('[data-kind=' + button.kind + ']').show();
                 $modal.find('.remove-upcoming').toggle(entries.length > 0).find('ul').empty().append(entries.map(function (entry) {
-                    return $('<li>').text(entry.text);
+                    return $('<li>').append(entry.url ? $('<a target="_blank">').attr('href', entry.url).text(entry.text) : document.createTextNode(entry.text));
                 }));
                 $modal.modal('show');
             });

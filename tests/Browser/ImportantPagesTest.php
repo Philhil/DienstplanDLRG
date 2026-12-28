@@ -138,13 +138,15 @@ class ImportantPagesTest extends BrowserTestCase
     public function test_question_before_a_user_is_removed()
     {
         $anna = $this->makePerson('Anna');
-        $this->makePosition($this->makeQualification('Wachhelfer'))->forceFill(['user_id' => $anna->id])->save();
+        $position = $this->makePosition($this->makeQualification('Wachhelfer'));
+        $position->forceFill(['user_id' => $anna->id])->save();
 
-        $this->browse(function (Browser $browser) use ($anna) {
+        $this->browse(function (Browser $browser) use ($anna, $position) {
             $this->login($browser, $this->admin, '/user')->waitForText('Anna')
-                ->click(".btn-remove[data-id='$anna->id']")->waitForText('Das Konto bleibt bestehen')->assertSee('Wachhelfer')->pause(500)
-                ->press('Abbrechen')->waitUntilMissingText('Das Konto bleibt bestehen')->assertSee('Anna')
-                ->click(".btn-remove[data-id='$anna->id']")->waitForText('Das Konto bleibt bestehen')->pause(500);
+                ->click(".btn-remove[data-id='$anna->id']")->waitForText('Das Konto bleibt')->pause(500)
+                ->assertSeeIn('#removeModal a[href$="/service/' . $position->service_id . '/edit"]', 'Wachhelfer')
+                ->press('Abbrechen')->waitUntilMissingText('Das Konto bleibt')->assertSee('Anna')
+                ->click(".btn-remove[data-id='$anna->id']")->waitForText('Das Konto bleibt')->pause(500);
             $this->clickXPath($browser, "//*[@id='removeModal']//button[@type='submit' and @data-kind='remove']");
             $browser->waitUntilMissingText('Anna');
             $this->assertNotNull($anna->fresh());

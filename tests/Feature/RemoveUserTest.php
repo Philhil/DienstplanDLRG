@@ -85,6 +85,7 @@ class RemoveUserTest extends TestCase
     public function test_list_tells_what_happens_and_which_services_are_affected()
     {
         [$client, $other] = [$this->makeClient('A'), $this->makeClient('B')];
+        $client->forceFill(['module_training' => true])->save();
         $superadmin = $this->makeMember($client, true, ['role' => 'admin']);
         [$member, $foreign] = [$this->makeMember($client), $this->makeMember($other)];
         foreach ([[$client, 'Bald', now()->addDay()], [$client, 'Vorbei', now()->subDay()], [$other, 'Woanders', now()->addDays(2)]] as [$owner, $name, $date]) {
@@ -92,15 +93,20 @@ class RemoveUserTest extends TestCase
         }
         $training = $this->makeTraining($client, ['title' => 'Kurs']);
         $position = $this->makePosition($training, $this->makeQualification($client, 'Teilnehmer'));
+        $this->make(\App\Credit::class, ['position_id' => $position->id, 'qualification_id' => $position->qualification_id, 'points' => 1]);
         $this->make(Training_user::class, ['user_id' => $member->id, 'training_id' => $training->id, 'position_id' => $position->id]);
         $entries = fn ($page) => $page->viewData('upcoming')->map(fn ($list) => $list->map(fn ($entry) => last(explode(' ', $entry['text'])))->all())->all();
 
         $page = $this->actingAs($superadmin)->get('/user')->assertOk()->assertSee($this->url($client, $member))
             ->assertDontSee('data-url="/user/', false)->assertDontSee($this->url($client, $superadmin));
         $this->assertSame([$member->id => ['Bald', 'Kurs']], $entries($page));
+        foreach ($page->viewData('upcoming')[$member->id] as $entry) {
+            $this->get($entry['url'])->assertOk();
+        }
 
         $page = $this->get('/superadmin/user')->assertOk()->assertSee('data-url="/user/' . $foreign->id . '"', false)
             ->assertSee($this->url($client, $member))->assertDontSee($this->url($client, $foreign));
         $this->assertSame([$member->id => ['Bald', 'Woanders', 'Kurs']], $entries($page));
+        $this->assertNull($page->viewData('upcoming')[$member->id][1]['url']); //another client, the page cannot be opened
     }
 }
