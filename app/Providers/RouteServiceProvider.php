@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\UserController;
+use App\Http\Middleware\EncryptCookies;
+use App\Http\Middleware\StartReadOnlySession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 
@@ -54,6 +57,11 @@ class RouteServiceProvider extends ServiceProvider
         Route::middleware('web')
              ->namespace($this->namespace)
              ->group(base_path('routes/web.php'));
+
+        //without "web", because this route only reads the session
+        Route::middleware([EncryptCookies::class, StartReadOnlySession::class, 'auth'])
+             ->get('user/{id}/picture/{version}', [UserController::class, 'picture'])
+             ->name('user.picture');
     }
 
     /**

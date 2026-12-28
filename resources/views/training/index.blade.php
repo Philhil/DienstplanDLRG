@@ -93,8 +93,8 @@
                                             @foreach($training->training_users as $training_users)
                                                 @if($training_users->position_id == $position->id)
                                                     <br>
-                                                    <span class="badge @if($training_users->user->id == $user->id) bg-light-green @else bg-green @endif m-t-5">
-                                                        {{$training_users->user->first_name}} {{$training_users->user->name}}
+                                                    <span class="badge badge-person @if($training_users->user->id == $user->id) bg-light-green @else bg-green @endif m-t-5">
+                                                        @include('user._picture', ['user' => $training_users->user, 'size' => 22, 'detail' => $position->qualification?->name]) {{$training_users->user->first_name}} {{$training_users->user->name}}
                                                         {{-- if is user -> possibility to remove him self --}}
                                                         @if(($training_users->user->id == $user->id && !($training_users->training->date)->isToday()) || $isAdmin || $isTrainingEditor)
                                                             {{ html()->form('DELETE', '/training/training_user/'. $training_users->id .'/delete/')->attribute('style = "display:inline-block"')->open() }}
@@ -153,8 +153,8 @@
                                             @foreach($training->training_users as $training_users)
                                                 @if($training_users->position_id == $position->id)
                                                     <br>
-                                                    <span class="badge @if($training_users->user->id == $user->id) bg-light-green @else bg-green @endif m-t-5">
-                                                        {{$training_users->user->first_name}} {{$training_users->user->name}}
+                                                    <span class="badge badge-person @if($training_users->user->id == $user->id) bg-light-green @else bg-green @endif m-t-5">
+                                                        @include('user._picture', ['user' => $training_users->user, 'size' => 22, 'detail' => $position->qualification?->name]) {{$training_users->user->first_name}} {{$training_users->user->name}}
                                                         {{-- if is user -> possibility to remove him self --}}
                                                         @if(($training_users->user->id == $user->id && !($training_users->training->date)->isToday()) || $isAdmin || $isTrainingEditor)
                                                            {{ html()->form('DELETE', '/training/training_user/'. $training_users->id .'/delete/')->attribute('style = "display:inline-block"')->open() }}

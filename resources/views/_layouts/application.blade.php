@@ -51,6 +51,7 @@
 
     <!-- Custom Js -->
     <script src="/js/admin.js"></script>
+    <script src="/js/profile-picture.js"></script>
 
     <!-- Bootstrap Notify Plugin Js -->
     <script src="/plugins/bootstrap-notify/bootstrap-notify.js"></script>

@@ -42,6 +42,9 @@ self.addEventListener('fetch', (event) => {
     // Only handle requests to our own origin
     if (url.origin !== self.location.origin) return;
 
+    // Profile pictures are private and must not stay in this cache after the logout
+    if (/^\/user\/\d+\/picture\//.test(url.pathname)) return;
+
     const isHtmlRequest = event.request.headers.get('accept')?.includes('text/html');
 
     if (isHtmlRequest) {

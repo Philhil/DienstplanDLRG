@@ -8,6 +8,7 @@ use App\Client_user;
 use App\Events\UserApproved;
 use App\PhoneNumber;
 use App\Position;
+use App\ProfilePicture;
 use App\Qualification;
 use App\Qualification_user;
 use App\Service;
@@ -17,8 +18,11 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
@@ -392,5 +396,79 @@ class UserController extends Controller
         $user->save();
 
         return redirect()->route('user.show', $id)->with('successmessage', 'Kalender-Link wurde zurückgesetzt. Bitte abonniere den Kalender mit dem neuen Link.');
+    }
+
+    /** The picture itself. Runs without EnsureClientAssigned, the rights only depend on common clients. */
+    public function picture($id, $version)
+    {
+        $user = User::findOrFail($id);
+        if (!Auth::user()->canSeePictureOf($user)) {
+            abort(402, "Nope.");
+        }
+
+        $jpeg = $user->profile_picture === $version ? ProfilePicture::read($user) : null;
+        abort_if($jpeg === null, 404);
+
+        return response($jpeg, 200, [
+            'Content-Type' => 'image/jpeg',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=31536000, immutable',
+        ]);
+    }
+
+    /** Everybody uploads only the own picture. */
+    public function storePicture(Request $request)
+    {
+        if(env("IS_DEMO", false)) {
+            abort(402, "Not allowed in Demo Mode.");
+        }
+
+        $user = Auth::user();
+        //without the input: the page also contains the form with the user data, which would be shown empty
+        $refuse = fn ($message) => redirect()->route('user.show', $user->id)->withErrors(['picture' => $message]);
+
+        if (!RateLimiter::attempt('profile-picture:' . $user->id, ProfilePicture::MAX_UPLOADS_PER_HOUR, fn () => true, 3600)) {
+            return $refuse('Du hast in der letzten Stunde zu viele Bilder hochgeladen. Bitte versuche es später noch einmal.');
+        }
+
+        $validator = Validator::make($request->all(), ['picture' => ['required', 'file', 'max:' . ProfilePicture::MAX_KILOBYTES]]);
+        $jpeg = $validator->fails() ? null : ProfilePicture::encode($request->file('picture')->get());
+        if ($jpeg === null) {
+            return $refuse('Das Bild kann nicht verwendet werden. Bitte wähle ein Bild im Format JPEG, PNG oder WebP.');
+        }
+
+        ProfilePicture::store($user, $jpeg);
+        $user->profile_picture = Str::random(16);
+        $user->save();
+
+        return redirect()->route('user.show', $user->id)->with('successmessage', 'Dein Profilbild wurde gespeichert.');
+    }
+
+    public function deletePicture($id)
+    {
+        if(env("IS_DEMO", false)) {
+            abort(402, "Not allowed in Demo Mode.");
+        }
+
+        $user = User::findOrFail($id);
+        if (!Auth::user()->canChangeUser($user)) {
+            abort(402, "Nope.");
+        }
+
+        if ($user->profile_picture) {
+            DB::transaction(function () use ($user) {
+                $user->profile_picture = null;
+                $user->save();
+
+                //only changes by others are logged
+                if (Auth::id() != $user->id) {
+                    ActivityLog::record(ActivityLog::USER_UPDATED, $this->clientForLog($user), $user,
+                        ['profile_picture' => ['old' => null, 'new' => 'gelöscht']]);
+                }
+            });
+            ProfilePicture::delete($user);
+        }
+
+        return redirect()->back()->with('successmessage', 'Das Profilbild wurde gelöscht.');
     }
 }

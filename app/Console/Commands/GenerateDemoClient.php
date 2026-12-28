@@ -10,6 +10,7 @@ use App\Credit;
 use App\Holiday;
 use App\News;
 use App\Position;
+use App\ProfilePicture;
 use App\Qualification;
 use App\Qualification_user;
 use App\Service;
@@ -105,6 +106,7 @@ class GenerateDemoClient extends Command
             ]);
             $focal_user->approved = 1;
             $focal_user->save();
+            $this->addPicture($focal_user, 'focaluser');
 
             $admin = User::create([
                 'name' => "Admin",
@@ -115,6 +117,7 @@ class GenerateDemoClient extends Command
             ]);
             $admin->approved = 1;
             $admin->save();
+            $this->addPicture($admin, 'admin');
 
             //assign Users to client
             $client_user = Client_user::create([
@@ -392,11 +395,11 @@ class GenerateDemoClient extends Command
 
         //history: [vor x Tagen, alter Status, neuer Status, Grund]
         $helpers = [
-            ['name' => 'Müller', 'first_name' => 'Anna', 'status' => $green, 'origin' => [$internal, 'OG Nord'], 'qualifications' => ['Bf', 'RS'],
+            ['name' => 'Müller', 'first_name' => 'Anna', 'status' => $green, 'origin' => [$internal, 'OG Nord'], 'qualifications' => ['Bf', 'RS'], 'picture' => 'anna',
                 'history' => [[240, $green, $yellow, 'Elternzeit'], [30, $yellow, $green, 'Rückkehr nach Elternzeit']]],
             ['name' => 'Yilmaz', 'first_name' => 'Can', 'status' => $green, 'origin' => [$internal, 'OG Süd'], 'qualifications' => ['RS']], //Empfehlung: nicht aktiv
             //Empfehlung: gelegentlich aktiv
-            ['name' => 'Klein', 'first_name' => 'Jonas', 'status' => $green, 'origin' => [$external, 'OG Nachbarort', 'Petra Beispiel'], 'qualifications' => ['Bf'], 'services' => 1],
+            ['name' => 'Klein', 'first_name' => 'Jonas', 'status' => $green, 'origin' => [$external, 'OG Nachbarort', 'Petra Beispiel'], 'qualifications' => ['Bf'], 'services' => 1, 'picture' => 'jonas'],
             //ohne Herkunft und Handynummer
             ['name' => 'Wagner', 'first_name' => 'Mia', 'status' => $green, 'qualifications' => ['Prakti'], 'mobile' => false],
             ['name' => 'Schmidt', 'first_name' => 'Tom', 'status' => $yellow, 'origin' => [$external, 'OG Nachbarort', 'Petra Beispiel'], 'qualifications' => ['RS'],
@@ -426,6 +429,9 @@ class GenerateDemoClient extends Command
             ]);
             $user->approved = $approved;
             $user->save();
+            if (isset($helper['picture'])) {
+                $this->addPicture($user, $helper['picture']);
+            }
 
             $client_user = new Client_user(['client_id' => $client->id, 'user_id' => $user->id, 'isAdmin' => 0]);
             $client_user->approved = $approved;
@@ -451,6 +457,14 @@ class GenerateDemoClient extends Command
                 $entry->forceFill(['created_at' => Carbon::today()->subDays($daysAgo)->hour(18)])->saveQuietly();
             }
         }
+    }
+
+    /** Drawn faces, because nobody can upload a picture in the demo. The other users show their initials. */
+    private function addPicture(User $user, $name)
+    {
+        ProfilePicture::store($user, file_get_contents(database_path("demo/$name.jpg")));
+        $user->profile_picture = Str::random(16);
+        $user->save();
     }
 
     private function createPastService(Client $client, User $user, Qualification $qualification, Carbon $date)
