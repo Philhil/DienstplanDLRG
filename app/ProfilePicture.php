@@ -4,74 +4,61 @@ namespace App;
 
 use Illuminate\Support\Facades\Storage;
 
-/** The voluntary picture of a user: one small square JPEG per user, the uploaded file itself is never kept. */
+/**
+ * The voluntary picture of a user: one small square JPEG per user. The browser turns every photo into a small JPEG
+ * before sending it (public/js/profile-picture.js), nothing else is accepted.
+ */
 class ProfilePicture
 {
     const DISK = 'profile-pictures';
     const SIZE = 256;
-    const MAX_KILOBYTES = 2048;
+    const MAX_UPLOAD_SIZE = 512; //width and height
+    const MAX_KILOBYTES = 300;
+    const MAX_SCANS = 20;
     const MAX_UPLOADS_PER_HOUR = 10;
 
-    /**
-     * Allowed formats with the highest number of pixels. While reading, GD needs 4 bytes per pixel for JPEG and 8 for
-     * the others, so at most 64 MB. A small file can contain a huge picture, therefore this is checked before reading.
-     */
-    const MAX_PIXELS = [
-        IMAGETYPE_JPEG => 16000000,
-        IMAGETYPE_PNG => 8000000,
-        IMAGETYPE_WEBP => 8000000,
-    ];
-
-    /** Why the file cannot be used, null if it can. Reads only the header. */
-    public static function problem($path)
+    /** The uploaded file as a new JPEG without any other content of the file, null if it cannot be used. */
+    public static function encode($upload)
     {
-        [$width, $height, $type] = @getimagesize($path) ?: [0, 0, null];
-        if (!isset(self::MAX_PIXELS[$type]) || $width < 1 || $height < 1 || ($type == IMAGETYPE_WEBP && !(imagetypes() & IMG_WEBP))) {
-            return 'Bitte wähle ein Bild im Format JPEG, PNG oder WebP.';
-        }
-        if ($width * $height > self::MAX_PIXELS[$type]) {
-            return 'Das Bild hat zu viele Pixel. Erlaubt sind ' . self::MAX_PIXELS[$type] / 1000000 . ' Megapixel.';
-        }
-        return null;
-    }
-
-    /** The middle of the picture as a new JPEG without any other content of the file, null if it is damaged. */
-    public static function encode($path)
-    {
-        [$width, $height, $type] = getimagesize($path);
-        $image = match ($type) {
-            IMAGETYPE_JPEG => @imagecreatefromjpeg($path),
-            IMAGETYPE_PNG => @imagecreatefrompng($path),
-            IMAGETYPE_WEBP => @imagecreatefromwebp($path),
-        };
+        $size = self::uploadSize($upload);
+        //a JPEG can repeat parts of the picture (scans) thousands of times, which would keep the server busy
+        $image = $size && substr_count($upload, "\xff\xda") <= self::MAX_SCANS ? @imagecreatefromstring($upload) : false;
         if (!$image) {
             return null;
         }
 
-        $square = imagecreatetruecolor(self::SIZE, self::SIZE);
-        imagefill($square, 0, 0, imagecolorallocate($square, 255, 255, 255));
-        $side = min($width, $height);
-        imagecopyresampled($square, $image, 0, 0, intdiv($width - $side, 2), intdiv($height - $side, 2), self::SIZE, self::SIZE, $side, $side);
-
+        $picture = imagecreatetruecolor(self::SIZE, self::SIZE);
+        imagecopyresampled($picture, $image, 0, 0, 0, 0, self::SIZE, self::SIZE, $size, $size);
         ob_start();
-        imagejpeg(self::turnUpright($square, $path, $type), null, 80);
+        imagejpeg($picture, null, 80);
         return ob_get_clean();
     }
 
-    /** Phones store how the camera was held. The browser already considers this, here it is only for the original file. */
-    private static function turnUpright($image, $path, $type)
+    /**
+     * Width and height of a square JPEG, null if the file is anything else or too large. Checked before the picture is
+     * opened, because a small file can contain a huge picture. Not with getimagesize: a manipulated file can show it
+     * another size than the one that is opened later. So everything unusual before the size is refused.
+     */
+    private static function uploadSize($jpeg)
     {
-        $exif = $type == IMAGETYPE_JPEG && function_exists('exif_read_data') ? @exif_read_data($path) : false;
-        $orientation = $exif['Orientation'] ?? 1;
-
-        $angle = [3 => 180, 5 => -90, 6 => -90, 7 => 90, 8 => 90][$orientation] ?? 0;
-        if ($angle) {
-            $image = imagerotate($image, $angle, 0);
+        if (!str_starts_with($jpeg, "\xff\xd8")) {
+            return null;
         }
-        if (in_array($orientation, [2, 4, 5, 7])) {
-            imageflip($image, $orientation == 4 ? IMG_FLIP_VERTICAL : IMG_FLIP_HORIZONTAL);
+        for ($position = 2; strlen($head = substr($jpeg, $position, 9)) == 9; $position += 2 + $length) {
+            ['start' => $start, 'marker' => $marker, 'length' => $length, 'height' => $height, 'width' => $width]
+                = unpack('Cstart/Cmarker/nlength/Cbits/nheight/nwidth', $head);
+            if ($start != 0xff || $length < 2) {
+                return null;
+            }
+            if (in_array($marker, [0xc0, 0xc1, 0xc2])) {
+                return $width == $height && $width > 0 && $width <= self::MAX_UPLOAD_SIZE ? $width : null;
+            }
+            //only tables, comments and data of applications may come before the size
+            if (!in_array($marker, [0xc4, 0xdb, 0xdd, 0xfe]) && ($marker < 0xe0 || $marker > 0xef)) {
+                return null;
+            }
         }
-        return $image;
+        return null;
     }
 
     /** The file name depends only on the user, so a new picture always replaces the old one. */

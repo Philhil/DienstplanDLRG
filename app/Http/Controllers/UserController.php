@@ -431,22 +431,10 @@ class UserController extends Controller
             return $refuse('Du hast in der letzten Stunde zu viele Bilder hochgeladen. Bitte versuche es später noch einmal.');
         }
 
-        $validator = Validator::make($request->all(), ['picture' => ['bail', 'required', 'file', 'max:' . ProfilePicture::MAX_KILOBYTES]], [
-            'picture.max' => 'Das Bild ist zu groß. Erlaubt sind ' . ProfilePicture::MAX_KILOBYTES / 1024 . ' MB.',
-            'picture.uploaded' => 'Das Bild konnte nicht hochgeladen werden, vermutlich ist es zu groß.',
-            'picture.*' => 'Bitte wähle ein Bild aus.',
-        ]);
-        if ($validator->fails()) {
-            return $refuse($validator->errors()->first());
-        }
-
-        $path = $request->file('picture')->getRealPath();
-        if ($problem = ProfilePicture::problem($path)) {
-            return $refuse($problem);
-        }
-        $jpeg = ProfilePicture::encode($path);
+        $validator = Validator::make($request->all(), ['picture' => ['required', 'file', 'max:' . ProfilePicture::MAX_KILOBYTES]]);
+        $jpeg = $validator->fails() ? null : ProfilePicture::encode($request->file('picture')->get());
         if ($jpeg === null) {
-            return $refuse('Das Bild ist beschädigt und kann nicht verwendet werden.');
+            return $refuse('Das Bild kann nicht verwendet werden. Bitte wähle ein Bild im Format JPEG, PNG oder WebP.');
         }
 
         ProfilePicture::store($user, $jpeg);

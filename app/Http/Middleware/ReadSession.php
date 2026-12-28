@@ -9,7 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Only reads the session. A list loads many pictures at once: saving would overwrite changes made by another
- * request in the meantime, and "back" would lead to a picture.
+ * request in the meantime, and "back" would lead to a picture. Not for routes that
+ * change the session (login, forms, messages): the changes would be lost.
  */
 class ReadSession extends StartSession
 {

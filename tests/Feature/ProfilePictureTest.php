@@ -25,14 +25,10 @@ class ProfilePictureTest extends TestCase
         Storage::fake(ProfilePicture::DISK);
     }
 
-    /** Landscape JPEG, the left half is red and the right one blue. */
-    private function jpeg($width = 600, $height = 400)
+    private function jpeg($width = 300, $height = 300)
     {
-        $image = imagecreatetruecolor($width, $height);
-        imagefilledrectangle($image, 0, 0, intdiv($width, 2), $height, 0xff0000);
-        imagefilledrectangle($image, intdiv($width, 2), 0, $width, $height, 0x0000ff);
         ob_start();
-        imagejpeg($image);
+        imagejpeg(imagecreatetruecolor($width, $height));
         return ob_get_clean();
     }
 
@@ -55,57 +51,52 @@ class ProfilePictureTest extends TestCase
         return Storage::disk(ProfilePicture::DISK)->allFiles();
     }
 
+    /** The same JPEG with another block after the start of the file. */
+    private function withBlock($marker, $content, $jpeg)
+    {
+        return "\xff\xd8\xff" . $marker . pack('n', strlen($content) + 2) . $content . substr($jpeg, 2);
+    }
+
     public function test_upload_is_stored_as_small_square_without_metadata()
     {
         $user = $this->makeMember($this->makeClient('A'));
-        //EXIF with orientation 6 (turn by 90 degrees to the right) and a text
-        $exif = "Exif\0\0MM\0\x2a\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0geheimer Ort";
-        $jpeg = $this->jpeg();
-        $this->upload($user, substr($jpeg, 0, 2) . "\xff\xe1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2))
+        $this->upload($user, $this->withBlock("\xe1", "Exif\0\0geheimer Ort", $this->jpeg(512, 512)))
             ->assertRedirect('/user/' . $user->id)->assertSessionHasNoErrors();
 
         $this->assertSame([$user->id . '.jpg'], $this->files());
         $stored = $this->get($user->fresh()->pictureUrl())->assertOk()->assertHeader('Content-Type', 'image/jpeg')->getContent();
         $this->assertSame([256, 256, IMAGETYPE_JPEG], array_slice(getimagesizefromstring($stored), 0, 3));
         $this->assertStringNotContainsString('geheimer Ort', $stored);
-        if (function_exists('exif_read_data')) { //missing in the Docker image, browsers turn the picture before sending it
-            $image = imagecreatefromstring($stored);
-            $this->assertGreaterThan(200, imagecolorat($image, 200, 50) >> 16); //red is now at the top
-            $this->assertGreaterThan(200, imagecolorat($image, 50, 200) & 0xff);
-        }
     }
 
-    public function test_transparent_png_gets_a_white_background()
-    {
-        $user = $this->makeMember($this->makeClient('A'));
-        $image = imagecreatetruecolor(50, 50);
-        imagesavealpha($image, true);
-        imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
-        ob_start();
-        imagepng($image);
-        $this->upload($user, ob_get_clean())->assertSessionHasNoErrors();
-        $this->assertSame(0xffffff, imagecolorat(imagecreatefromstring(ProfilePicture::read($user)), 100, 100));
-    }
-
-    public function test_unsuitable_files_are_refused()
+    /** Only what our own page sends is accepted, so nobody can fill the memory or the disk of the server. */
+    public function test_other_files_are_refused()
     {
         $user = $this->makeMember($this->makeClient('A'));
         $jpeg = $this->jpeg();
-        $gif = "GIF89a\x01\0\x01\0\0\0\0;";
-        //only the header of a PNG with 10000 x 10000 pixels
-        $huge = "\x89PNG\r\n\x1a\n" . pack('N', 13) . 'IHDR' . pack('N2', 10000, 10000) . "\x08\x02\0\0\0" . pack('N', 0);
+        ob_start();
+        imagepng(imagecreatetruecolor(100, 100));
+        $png = ob_get_clean();
+        //getimagesize skips the block FF01 and finds a small size in the next one, GD opens the large picture
+        $small = "\xff\xc0" . pack('n', 11) . "\x08" . pack('n2', 10, 10) . "\x01\x01\x11\0";
+        $hidden = $this->withBlock("\xe1", str_repeat("\0", 65501) . $small, $this->jpeg(1000, 1000));
+        $hidden = "\xff\xd8\xff\x01" . substr($hidden, 2);
+        $this->assertSame(10, getimagesizefromstring($hidden)[0]);
 
         foreach ([
-            [$gif, 'Format'],
-            ['<svg xmlns="http://www.w3.org/2000/svg"></svg>', 'Format'],
-            [$huge, 'zu viele Pixel'],
-            [str_pad($jpeg, 2049 * 1024, "\0"), 'zu groß'],
-            [substr($jpeg, 0, strpos($jpeg, "\xff\xc0") + 19), 'beschädigt'], //ends after the size
-        ] as [$content, $message]) {
-            $this->upload($user, $content)->assertSessionHasErrors('picture');
-            $this->assertStringContainsString($message, session('errors')->first('picture'));
+            'other format' => $png,
+            'too many pixels' => $this->jpeg(513, 513),
+            'not square' => $this->jpeg(300, 200),
+            'hidden size' => $hidden,
+            'too large' => str_pad($jpeg, 301 * 1024, "\0"),
+            'too many scans' => substr($jpeg, 0, -2) . str_repeat(substr($jpeg, strpos($jpeg, "\xff\xda"), -2), 20) . "\xff\xd9",
+            'damaged' => substr($jpeg, 0, strpos($jpeg, "\xff\xc0") + 19), //ends after the size
+        ] as $case => $content) {
+            $this->upload($user, $content);
+            $this->assertTrue(session()->has('errors'), $case);
+            session()->forget('errors');
         }
-        $this->actingAs($user)->post('/user/picture')->assertSessionHasErrors(['picture' => 'Bitte wähle ein Bild aus.']);
+        $this->actingAs($user)->post('/user/picture')->assertSessionHasErrors('picture');
         $this->assertEmpty(session()->getOldInput()); //otherwise the form with the user data would be empty
         $this->assertSame([], $this->files());
         $this->assertNull($user->fresh()->profile_picture);

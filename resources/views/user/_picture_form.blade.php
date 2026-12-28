@@ -14,9 +14,9 @@
         @if(Auth::id() == $user->id)
             <form method="POST" action="{{ route('user.storePicture') }}" enctype="multipart/form-data">
                 @csrf
-                <input type="file" id="picture-file" name="picture" class="sr-only" accept="image/jpeg,image/png,image/webp" data-max-kilobytes="{{\App\ProfilePicture::MAX_KILOBYTES}}" required>
+                <input type="file" id="picture-file" name="picture" class="sr-only" accept="image/jpeg,image/png,image/webp" data-max-size="{{\App\ProfilePicture::MAX_UPLOAD_SIZE}}" required>
                 <label for="picture-file" class="btn btn-primary waves-effect">Bild auswählen</label>
-                <noscript><button type="submit" class="btn btn-success">Hochladen</button></noscript>
+                <noscript>Zum Hochladen muss JavaScript eingeschaltet sein.</noscript>
             </form>
         @endif
         @if($user->profile_picture)
