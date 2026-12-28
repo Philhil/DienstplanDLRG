@@ -70,7 +70,7 @@
                     <h2>Kommende <small>unabhängig von der gewählten Saison</small></h2>
                 </div>
                 <div class="body">
-                    @include('myactivities._table', ['entries' => $upcoming])
+                    @include('myactivities._table', ['entries' => $upcoming, 'showLeave' => Auth::user()->currentclient()->leaveServiceAllowed])
                 </div>
             </div>
         </div>
@@ -97,10 +97,19 @@
                 @if($past->isEmpty())
                     <p>Keine Einträge in diesem Zeitraum.</p>
                 @else
-                    @include('myactivities._table', ['entries' => $past])
+                    @include('myactivities._table', ['entries' => $past, 'showLeave' => false])
                     {{ $past->links() }}
                 @endif
             </div>
         </div>
     </div>
+@endsection
+
+@section('post_body')
+    @include('position._leave_script')
+    <script>
+        $(document).on('left', '.btn-leave', function () {
+            $(this).closest('tr').remove();
+        });
+    </script>
 @endsection
