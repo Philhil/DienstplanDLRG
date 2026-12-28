@@ -82,8 +82,8 @@
                                                     @foreach($position->candidatures as $candidate)
                                                         <row>
                                                             <div class="col-md-12">
-                                                                <span class="badge bg-orange">
-                                                                    {{$candidate->user->first_name}} {{$candidate->user->name}}
+                                                                <span class="badge badge-person bg-orange">
+                                                                    @include('user._picture', ['user' => $candidate->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$candidate->user->first_name}} {{$candidate->user->name}}
                                                                     <button type="button" class="btn btn-xs bg-green btn-authorize" positionid="{{$position->id}}" candidateid="{{$candidate->id}}"><i class="material-icons">check</i></button>
                                                                 </span>
                                                             </div>
@@ -94,8 +94,8 @@
                                                 @endif
                                             @endif
                                             @if(isset($position->user))
-                                                <span class="badge @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
-                                                    {{$position->user->first_name}} {{$position->user->name}}
+                                                <span class="badge badge-person @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
+                                                    @include('user._picture', ['user' => $position->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$position->user->first_name}} {{$position->user->name}}
                                                     @include('position._leave')
                                                 </span>
                                                 @if(($isAdmin || $service->is_service_focal) && !empty($position->user->mobilenumber) && $position->user->id != $user->id )
@@ -153,8 +153,8 @@
                                                     @foreach($position->candidatures as $candidate)
                                                         <row>
                                                             <div class="col-md-12">
-                                                                <span class="badge bg-orange">
-                                                                    {{$candidate->user->first_name}} {{$candidate->user->name}}
+                                                                <span class="badge badge-person bg-orange">
+                                                                    @include('user._picture', ['user' => $candidate->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$candidate->user->first_name}} {{$candidate->user->name}}
                                                                     <button type="button" class="btn btn-xs bg-green btn-authorize" positionid="{{$position->id}}" candidateid="{{$candidate->id}}"><i class="material-icons">check</i></button>
                                                                 </span>
                                                             </div>
@@ -165,8 +165,8 @@
                                                 @endif
                                             @endif
                                             @if(isset($position->user))
-                                                <span class="badge @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
-                                                    {{$position->user->first_name}} {{$position->user->name}}
+                                                <span class="badge badge-person @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
+                                                    @include('user._picture', ['user' => $position->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$position->user->first_name}} {{$position->user->name}}
                                                     @include('position._leave')
                                                 </span>
                                                 @if($isAdmin && !empty($position->user->mobilenumber))
@@ -213,7 +213,7 @@
 @endsection
 
 @section('post_body')
-    <template id="own-name"><span class="badge bg-light-green">{{$user->first_name}} {{$user->name}}</span></template>
+    <template id="own-name"><span class="badge badge-person bg-light-green">@include('user._picture', ['size' => 22]) {{$user->first_name}} {{$user->name}}</span></template>
     @include('position._leave_script')
     <script>
         $( document ).ready(function() {
