@@ -98,7 +98,7 @@
                                                         {{-- if is user -> possibility to remove him self --}}
                                                         @if(($training_users->user->id == $user->id && !($training_users->training->date)->isToday()) || $isAdmin || $isTrainingEditor)
                                                             {{ html()->form('DELETE', '/training/training_user/'. $training_users->id .'/delete/')->attribute('style = "display:inline-block"')->open() }}
-                                                            <button type="submit" class="btn btn-xs btn-warning waves-effect btn-delete">
+                                                            <button type="submit" class="btn btn-xs btn-danger waves-effect btn-delete">
                                                                 <i class="material-icons">delete</i>
                                                             </button>
                                                             {{ html()->form()->close() }}
@@ -158,7 +158,7 @@
                                                         {{-- if is user -> possibility to remove him self --}}
                                                         @if(($training_users->user->id == $user->id && !($training_users->training->date)->isToday()) || $isAdmin || $isTrainingEditor)
                                                            {{ html()->form('DELETE', '/training/training_user/'. $training_users->id .'/delete/')->attribute('style = "display:inline-block"')->open() }}
-                                                            <button type="submit" class="btn btn-xs btn-warning waves-effect btn-delete">
+                                                            <button type="submit" class="btn btn-xs btn-danger waves-effect btn-delete">
                                                                 <i class="material-icons">delete</i>
                                                             </button>
                                                             {{ html()->form()->close() }}

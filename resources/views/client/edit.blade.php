@@ -24,6 +24,10 @@
                     </div>
                 </div>
             </div>
+
+            @if($tags !== null)
+            @include('tag._list')
+            @endif
         </div>
 
         <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12">
@@ -49,16 +53,8 @@
                     </div>
                 </div>
             </div>
-        </div>
 
-        @if($tags !== null)
-        <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12">
-            @include('tag._list')
-        </div>
-        @endif
-
-        @if($client->module_training)
-        <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12">
+            @if($client->module_training)
             <div class="card">
                 <div class="header">
                     <h2>Fortbildung Editor (zusätzlich zu Admins)</h2>
@@ -81,37 +77,33 @@
                     </div>
                 </div>
             </div>
-        </div>
-        @endif
+            @endif
 
-        @if($client->module_statistic)
-            <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12">
-                <div class="card">
-                    <div class="header">
-                        <h2>Statistik berechtigte (zusätzlich zu Admins)</h2>
-                    </div>
-                    <div class="body">
-                        <div class="row">
-                            <div class="col-lg-11 col-md-11 col-sm-11 col-xs-11">
-                                <div class="row clearfix" style="margin-left: 50px;">
-                                    <select id='client_user_statisticeditorselect' class="ms" multiple='multiple' style="position: absolute; left: -9999px;">
-                                        @foreach($nostatisticeditorsOfClient as $nostatisticeditorOfClient)
-                                            <option value='{{$nostatisticeditorOfClient->id}}' >{{$nostatisticeditorOfClient->name}} {{$nostatisticeditorOfClient->first_name}}</option>
-                                        @endforeach
+            @if($client->module_statistic)
+            <div class="card">
+                <div class="header">
+                    <h2>Statistik berechtigte (zusätzlich zu Admins)</h2>
+                </div>
+                <div class="body">
+                    <div class="row">
+                        <div class="col-lg-11 col-md-11 col-sm-11 col-xs-11">
+                            <div class="row clearfix" style="margin-left: 50px;">
+                                <select id='client_user_statisticeditorselect' class="ms" multiple='multiple' style="position: absolute; left: -9999px;">
+                                    @foreach($nostatisticeditorsOfClient as $nostatisticeditorOfClient)
+                                        <option value='{{$nostatisticeditorOfClient->id}}' >{{$nostatisticeditorOfClient->name}} {{$nostatisticeditorOfClient->first_name}}</option>
+                                    @endforeach
 
-                                        @foreach($statisticeditorsOfClient as $statisticeditorOfClient)
-                                            <option value='{{$statisticeditorOfClient->id}}' selected>{{$statisticeditorOfClient->name}} {{$statisticeditorOfClient->first_name}}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                    @foreach($statisticeditorsOfClient as $statisticeditorOfClient)
+                                        <option value='{{$statisticeditorOfClient->id}}' selected>{{$statisticeditorOfClient->name}} {{$statisticeditorOfClient->first_name}}</option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        @endif
+            @endif
 
-        <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12">
             <div class="card">
                 <div class="header">
                     <h2>Dienstplan Module</h2>
