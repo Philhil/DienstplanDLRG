@@ -8,30 +8,29 @@
     "license": "MIT",
     "type": "project",
     "require": {
-        "php": ">=8.2.0",
+        "php": ">=8.4.1",
         "barryvdh/laravel-dompdf": "~3.0",
         "eluceo/ical": "^2.5",
         "guzzlehttp/psr7": "^2.7.0",
         "hisorange/browser-detect": "^5.0",
-        "laravel/framework": "^12.0",
-        "laravel/tinker": "~2.0",
+        "laravel/framework": "^13.0",
+        "laravel/tinker": "^3.0",
         "laravel/ui": "^4.0",
         "league/flysystem-aws-s3-v3": "^3.0",
         "mews/captcha": "^3.4",
         "predis/predis": "^3.0",
-        "spatie/laravel-backup": "^9.0",
+        "spatie/laravel-backup": "^10.0",
         "spatie/laravel-html": "^3.11.3",
         "watson/active": "^7.2.0"
     },
     "require-dev": {
-        "barryvdh/laravel-debugbar": "^3.16",
+        "barryvdh/laravel-debugbar": "^4.0",
         "fakerphp/faker": "~1.19",
         "filp/whoops": "^2.14",
         "laravel/dusk": "^8.9",
         "laravel/telescope": "^5.5",
         "mockery/mockery": "^1.5",
-        "pestphp/pest": "^3.0",
-        "phpunit/phpunit": "^11.0"
+        "phpunit/phpunit": "^12.0"
     },
     "autoload": {
         "psr-4": {
@@ -78,9 +77,6 @@
     "config": {
         "preferred-install": "dist",
         "sort-packages": true,
-        "optimize-autoloader": true,
-        "allow-plugins": {
-            "pestphp/pest-plugin": true
-        }
+        "optimize-autoloader": true
     }
 }

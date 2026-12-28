@@ -114,24 +114,13 @@ class ImportantPagesTest extends BrowserTestCase
         });
     }
 
-    /** Works with the date picker of the page and with the one of the browser. */
+    /** By script, because the order of day and month when typing depends on the language of the browser. */
     private function chooseDateInNextMonth(Browser $browser)
     {
         $day = today()->toImmutable()->addMonthNoOverflow()->setDay(15);
-
-        if ($browser->attribute('#date-start', 'type') == 'datetime-local') {
-            $browser->script("var field = document.getElementById('date-start');
-                field.value = '{$day->format('Y-m-d')}T10:00';
-                field.dispatchEvent(new Event('change', {bubbles: true}));");
-
-            return $day;
-        }
-
-        $browser->click('#date-start')->waitFor('.dtp:not(.hidden) .dtp-select-month-after')
-            ->click('.dtp:not(.hidden) .dtp-select-month-after')->clickLink('15', '.dtp:not(.hidden) a');
-        foreach (['day', 'hour', 'minute'] as $step) {
-            $browser->click('.dtp:not(.hidden) .dtp-btn-ok');
-        }
+        $browser->script("var field = document.getElementById('date-start');
+            field.value = '{$day->format('Y-m-d')}T10:00';
+            field.dispatchEvent(new Event('change', {bubbles: true}));");
 
         return $day;
     }

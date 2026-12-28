@@ -10,8 +10,7 @@
             <div class="form-group {{$errors->has('date') ? 'has-error' : ''}}">
                 <div class="form-line">
                     {{ html()->label('Von:', 'date') }}
-                    {{ html()->text('date', old('date', !empty($calendar->date) ? $calendar->date
-                        ->format('d m Y H:i') : ''))->class('date-start form-control')->id('date-start')->attributes(['placeholder'=>'Datum auswählen...'])->required() }}
+                    {{ html()->datetime('date', old('date', !empty($calendar->date) ? $calendar->date->format('Y-m-d\TH:i') : ''), false)->class('form-control')->id('date-start')->required()->attributes(['min' => '2000-01-01T00:00', 'max' => '2099-12-31T23:59', 'data-end' => '#date-end', 'data-minutes' => 180]) }}
                     {!! $errors->first('date', '<p class="help-block">:message</p>') !!}
                 </div>
             </div>
@@ -22,7 +21,7 @@
             <div class="form-group {{ $errors->has('dateEnd') ? 'has-error' : '' }}">
                 <div class="form-line">
                     {{ html()->label('Bis:', 'dateEnd') }}
-                    {{ html()->text('dateEnd', old('dateEnd', !empty($calendar->dateEnd) ? $calendar->dateEnd->format('d m Y H:i') : ''))->attributes(['id' => 'date-end', 'class' => 'date-end form-control', 'placeholder'=>'Datum auswählen...']) }}
+                    {{ html()->datetime('dateEnd', old('dateEnd', !empty($calendar->dateEnd) ? $calendar->dateEnd->format('Y-m-d\TH:i') : ''), false)->class('form-control')->id('date-end')->attributes(['max' => '2099-12-31T23:59']) }}
                     {!! $errors->first('dateEnd', '<p class="help-block">:message</p>') !!}
                 </div>
             </div>
@@ -83,35 +82,9 @@
 
 
 @section('post_body')
-    <!-- Moment Plugin Js -->
-    <script src="/plugins/momentjs/moment.js"></script>
-
-    <!-- Bootstrap Material Datetime Picker Plugin Js -->
-    <script src="/plugins/bootstrap-material-datetimepicker/js/bootstrap-material-datetimepicker.js"></script>
+    <!-- Start and end of the date fields -->
+    <script src="/js/datetime.js"></script>
 
     <!-- Select Plugin Js -->
     <script src="/plugins/bootstrap-select/js/bootstrap-select.js"></script>
-
-    <script>
-        $( document ).ready(function() {
-
-            $('#date-end').bootstrapMaterialDatePicker({
-                format: 'DD MM YYYY HH:mm',
-                clearButton: true,
-                weekStart: 1,
-                lang : 'de'
-            });
-            $('#date-start').bootstrapMaterialDatePicker({
-                format: 'DD MM YYYY HH:mm',
-                clearButton: true,
-                weekStart: 1,
-                lang : 'de'
-            }).on('change', function(e, date)
-            {
-                $('#date-end').bootstrapMaterialDatePicker('setMinDate', date);
-                $('#date-end').bootstrapMaterialDatePicker('setDate', moment(date).clone().add(3, 'hours'));
-            });
-
-        });
-    </script>
 @endsection
