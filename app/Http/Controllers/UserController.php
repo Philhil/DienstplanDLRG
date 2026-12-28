@@ -381,8 +381,8 @@ class UserController extends Controller
             return redirect()->back();
         }
 
-        $client = Client::find($id);
-        return redirect()->back()->with(['errormessage' => 'Dein User ist für ' . empty($client) ? "" : $client->name . ' noch nicht freigegeben']);
+        $name = Client::find($id)?->name ?? 'diese Gliederung';
+        return redirect()->back()->with(['errormessage' => 'Dein User ist für ' . $name . ' noch nicht freigegeben']);
     }
 
     public function revokeIcalToken($id)
