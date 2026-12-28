@@ -15,15 +15,7 @@ use Tests\TestCase;
 /** Voluntary picture: only the own one, always one small new file, visible only for members of a common client (#31). */
 class ProfilePictureTest extends TestCase
 {
-    use RefreshDatabase, UsesClients {
-        UsesClients::setUp as setUpClients;
-    }
-
-    protected function setUp(): void
-    {
-        $this->setUpClients();
-        Storage::fake(ProfilePicture::DISK);
-    }
+    use RefreshDatabase, UsesClients;
 
     private function jpeg($width = 300, $height = 300)
     {
@@ -171,6 +163,18 @@ class ProfilePictureTest extends TestCase
         $user = $this->withPicture($this->makeMember($client));
         $this->actingAs($this->makeMember($client, false, ['role' => 'admin']))->delete('/user/' . $user->id)->assertRedirect();
         $this->assertSame([], $this->files());
+    }
+
+    public function test_demo_has_pictures_that_are_replaced_every_night()
+    {
+        $_SERVER['IS_DEMO'] = 'true';
+        $this->artisan('demo:createDemoClient')->assertExitCode(0);
+        $this->artisan('demo:createDemoClient')->assertExitCode(0);
+
+        $users = User::whereNotNull('profile_picture')->get();
+        $this->assertCount(4, $users);
+        $this->assertEqualsCanonicalizing($users->map(fn ($user) => $user->id . '.jpg')->all(), $this->files());
+        $this->actingAs($users[0])->get($users[0]->pictureUrl())->assertStatus(200);
     }
 
     public function test_version_cannot_be_set_by_the_user_form_and_is_not_in_json()
