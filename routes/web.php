@@ -57,6 +57,8 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::resource('user', 'UserController');
     Route::match(['get', 'post'], 'user/approve/{id}', 'UserController@approve_user');
     Route::post('user/{id}/revoke-ical-token', 'UserController@revokeIcalToken')->name('user.revokeIcalToken');
+    Route::post('user/picture', 'UserController@storePicture')->name('user.storePicture');
+    Route::delete('user/{id}/picture', 'UserController@deletePicture')->name('user.deletePicture');
 
     Route::get('helper', 'HelperController@index')->name('helper.index');
     Route::post('helper/export', 'HelperController@export')->name('helper.export');
@@ -110,6 +112,7 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::match(['get', 'post'], 'position/{positionid}/subscribe_user/{userid}', 'PositionController@subscribe_user');
     Route::match(['get', 'post'], 'position/{id}/unsubscribe', 'PositionController@unsubscribe');
     Route::match(['get', 'post'], 'position/{positionid}/unsubscribe_user/{userid}', 'PositionController@unsubscribe_user');
+    Route::post('position/{id}/leave', 'PositionController@leave');
     Route::match(['get', 'post'], 'position/{id}/authorize', 'PositionController@authorizePos');
     Route::match(['get', 'post'], 'position/{id}/deauthorize', 'PositionController@deauthorizePos');
     Route::match(['get', 'post'], 'position/list_notAuthorized', 'PositionController@index_notAuthorized')->name('position.list_notAuthorized');

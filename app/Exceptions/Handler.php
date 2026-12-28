@@ -6,6 +6,7 @@ use Throwable;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 
 class Handler extends ExceptionHandler
@@ -70,10 +71,10 @@ class Handler extends ExceptionHandler
             return redirect()->route('login')->withInput($request->only('email', 'remember'))->withErrors(['email' => $message]);
         }
 
-        //lists in a form, e.g. the positions of a service, are not restored
+        //lists in a form, e.g. the positions of a service, are not restored; files cannot be kept in the session
         $message .= ' Prüfe dabei deine Eingaben.';
 
-        return back()->withInput($request->except('_token', 'password', 'password_confirmation', 'captcha'))
+        return back()->withInput(Arr::except($request->input(), ['_token', 'password', 'password_confirmation', 'captcha']))
             ->withErrors(['email' => $message])->with('errormessage', $message);
     }
 

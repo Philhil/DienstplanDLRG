@@ -66,6 +66,7 @@ class ActivityLog extends Model
         'mobilenumber' => 'Handynummer',
         'role' => 'Rolle',
         'password' => 'Passwort',
+        'profile_picture' => 'Profilbild',
         'module_training' => 'Modul Fortbildungen',
         'module_training_credit' => 'Modul Fortbildungspunkte',
         'module_statistic' => 'Modul Statistik',

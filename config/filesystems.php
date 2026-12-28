@@ -48,6 +48,14 @@ return [
             'root' => storage_path('app'),
         ],
 
+        //readable for the group and others like the rest of storage, otherwise a backup by another user fails
+        'profile-pictures' => [
+            'driver' => 'local',
+            'root' => storage_path('app/profile-pictures'),
+            'directory_visibility' => 'public',
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
