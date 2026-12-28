@@ -111,11 +111,11 @@ class TrainingController extends Controller
         if(Auth::user()->isAdmin()  || Auth::user()->isTrainingEditor()) {
             $tags = $this->requestedTags($request);
             $training = new Training();
-            $training->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
-            $training->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
+            $training->date = Carbon::createFromFormat('Y-m-d\TH:i', $request->get('date'));
+            $training->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('dateEnd'));
             $training->title = $request->get('title');
             $training->content = empty($request->get('content')) ? "" : $request->get('content');
-            $training->sendbydatetime = empty($request->get('sendbydatetime')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('sendbydatetime'));
+            $training->sendbydatetime = empty($request->get('sendbydatetime')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('sendbydatetime'));
             $training->location = $request->get('location');
             $training->client_id = Auth::user()->currentclient_id;
             $training->save();
@@ -211,11 +211,11 @@ class TrainingController extends Controller
         $this->ensureCurrentClient($training->client_id);
         $tags = $this->requestedTags($request);
 
-        $training->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
-        $training->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
+        $training->date = Carbon::createFromFormat('Y-m-d\TH:i', $request->get('date'));
+        $training->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('dateEnd'));
         $training->title = $request->get('title');
         $training->content = empty($request->get('content')) ? "" : $request->get('content');
-        $training->sendbydatetime = empty($request->get('sendbydatetime')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('sendbydatetime'));
+        $training->sendbydatetime = empty($request->get('sendbydatetime')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('sendbydatetime'));
         $training->location = $request->get('location');
         $training->save();
         $training->syncTags($tags);
