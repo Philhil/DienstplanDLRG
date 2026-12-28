@@ -21,7 +21,7 @@ class RepeatedServiceTest extends TestCase
         $qualification->save();
         $year = Carbon::now()->year + 1;
         $this->actingAs($this->makeMember($client, true))->post('/service', [
-            'date' => '02 06 ' . $year . ' ' . $start, 'dateEnd' => $end ? sprintf($end, '06 ' . $year) : null,
+            'date' => $year . '-06-02T' . $start, 'dateEnd' => $end ? $year . '-06-' . $end : null,
             'hastoauthorize' => 1, 'calendar_dates' => [$year . '-06-10'],
             'qualification' => [$qualification->id], 'user' => ['null'], 'position_comment' => [''], 'position_required' => [1],
         ])->assertRedirect();
@@ -32,17 +32,17 @@ class RepeatedServiceTest extends TestCase
 
     public function test_same_day()
     {
-        $this->assertSame(['02 18:00', '10 18:00'], $this->ends('10:00', '02 %s 18:00'));
+        $this->assertSame(['02 18:00', '10 18:00'], $this->ends('10:00', '02T18:00'));
     }
 
     public function test_over_midnight()
     {
-        $this->assertSame(['03 02:00', '11 02:00'], $this->ends('20:00', '03 %s 02:00'));
+        $this->assertSame(['03 02:00', '11 02:00'], $this->ends('20:00', '03T02:00'));
     }
 
     public function test_several_days()
     {
-        $this->assertSame(['04 18:00', '12 18:00'], $this->ends('10:00', '04 %s 18:00'));
+        $this->assertSame(['04 18:00', '12 18:00'], $this->ends('10:00', '04T18:00'));
     }
 
     public function test_without_end()

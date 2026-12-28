@@ -35,8 +35,7 @@
             <div class="form-group {{$errors->has('dateStart') ? 'has-error' : ''}}">
                 <div class="form-line">
                     {{ html()->label('Von:', 'dateStart')}}
-                    {{ html()->text('dateStart', old('date', !empty($survey->dateStart) ? $survey->dateStart->format('d m Y H:i') : ''),
-                                )->class('date-start form-control')->id('date-start')->placeholder('Datum auswählen...')}}
+                    {{ html()->datetime('dateStart', old('dateStart', !empty($survey->dateStart) ? $survey->dateStart->format('Y-m-d\TH:i') : ''), false)->class('form-control')->id('date-start')->attributes(['min' => '2000-01-01T00:00', 'max' => '2099-12-31T23:59', 'data-end' => '#date-end']) }}
                     {!! $errors->first('dateStart', '<p class="help-block">:message</p>') !!}
                 </div>
             </div>
@@ -48,8 +47,7 @@
             <div class="form-group {{ $errors->has('dateEnd') ? 'has-error' : '' }}">
                 <div class="form-line">
                     {{ html()->label('Bis:', 'dateEnd') }}
-                    {{ html()->text('dateEnd', old('dateEnd', !empty($survey->dateEnd) ? $survey->dateEnd->format('d m Y H:i') : ''),
-                                 )->class('date-end form-control')->id('date-end')->placeholder('Datum auswählen...') }}
+                    {{ html()->datetime('dateEnd', old('dateEnd', !empty($survey->dateEnd) ? $survey->dateEnd->format('Y-m-d\TH:i') : ''), false)->class('form-control')->id('date-end')->attributes(['max' => '2099-12-31T23:59']) }}
                     {!! $errors->first('dateEnd', '<p class="help-block">:message</p>') !!}
                 </div>
             </div>
@@ -121,29 +119,8 @@
 
 
 @section('post_body')
-    <!-- Moment Plugin Js -->
-    <script src="/plugins/momentjs/moment.js"></script>
-
-    <!-- Bootstrap Material Datetime Picker Plugin Js -->
-    <script src="/plugins/bootstrap-material-datetimepicker/js/bootstrap-material-datetimepicker.js"></script>
+    <!-- Start and end of the date fields -->
+    <script src="/js/datetime.js"></script>
 
     @include('_layouts.editor')
-
-    <script>
-        $( document ).ready(function() {
-            $('#date-end').bootstrapMaterialDatePicker({
-                format: 'DD MM YYYY HH:mm',
-                clearButton: true,
-                weekStart: 1,
-                lang : 'de'
-            });
-            $('#date-start').bootstrapMaterialDatePicker({
-                format: 'DD MM YYYY HH:mm',
-                clearButton: true,
-                weekStart: 1,
-                lang : 'de'
-            });
-
-        });
-    </script>
 @endsection

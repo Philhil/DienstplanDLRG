@@ -108,8 +108,8 @@ class TagTest extends TestCase
         $qualification = $this->makeQualification('Quali' . uniqid());
 
         return $data + [
-            'date' => Carbon::tomorrow()->setTime(9, 0)->format('d m Y H:i'),
-            'dateEnd' => Carbon::tomorrow()->setTime(17, 0)->format('d m Y H:i'),
+            'date' => Carbon::tomorrow()->setTime(9, 0)->format('Y-m-d\TH:i'),
+            'dateEnd' => Carbon::tomorrow()->setTime(17, 0)->format('Y-m-d\TH:i'),
             'hastoauthorize' => 1, 'comment' => 'Neu', 'location' => '',
             'qualification' => [$qualification->id], 'user' => ['null'],
             'position_comment' => [''], 'position_required' => [0], 'service_focal' => [0],
@@ -118,7 +118,7 @@ class TagTest extends TestCase
 
     private function trainingForm(array $data = [])
     {
-        return $data + ['date' => Carbon::tomorrow()->format('d m Y H:i'), 'title' => 'Neu'];
+        return $data + ['date' => Carbon::tomorrow()->format('Y-m-d\TH:i'), 'title' => 'Neu'];
     }
 
     private function userForm(User $user, array $data = [])

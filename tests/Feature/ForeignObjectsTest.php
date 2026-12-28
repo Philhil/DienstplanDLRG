@@ -68,13 +68,13 @@ class ForeignObjectsTest extends TestCase
 
     private function serviceForm($o, array $extra = [])
     {
-        return $extra + ['date' => '01 06 2030 10:00', 'comment' => 'neu', 'location' => 'neu', 'hastoauthorize' => 1,
+        return $extra + ['date' => '2030-06-01T10:00', 'comment' => 'neu', 'location' => 'neu', 'hastoauthorize' => 1,
             'qualification' => [$o->qualification->id], 'user' => ['null'], 'position_comment' => [''], 'position_required' => [0], 'position' => [$o->position->id]];
     }
 
     private function trainingForm($o, array $extra = [])
     {
-        return $extra + ['date' => '01 06 2030 10:00', 'title' => 'neu', 'location' => 'neu', 'qualification' => [$o->qualification->id], 'position_comment' => [''], 'credit' => [1]];
+        return $extra + ['date' => '2030-06-01T10:00', 'title' => 'neu', 'location' => 'neu', 'qualification' => [$o->qualification->id], 'position_comment' => [''], 'credit' => [1]];
     }
 
     private function refused($method, $url, array $data = [])
@@ -141,7 +141,7 @@ class ForeignObjectsTest extends TestCase
         $this->refused('PUT', "/service/$id", $form);
         $this->assertSame('DienstA', $this->own->service->fresh()->comment);
         $count = Service::count();
-        $this->refused('POST', '/service', $form + ['dateEnd' => '01 06 2030 12:00']);
+        $this->refused('POST', '/service', $form + ['dateEnd' => '2030-06-01T12:00']);
         $this->assertSame($count, Service::count());
 
         //who left the client but is still in the service does not block changes
