@@ -15,15 +15,17 @@
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
             <span class="anchor" id="service{{$service->id}}"></span>
             <div class="card">
-                <div class="header @if(!empty($service->finalized_at)) bg-green @else bg-red @endif">
+                <div class="header header-with-tags @if(!empty($service->finalized_at)) bg-green @else bg-red @endif">
                     <h2 data-toggle="collapse" data-target="#card_{{$service->id}}">
                         <span class="glyphicon glyphicon-collapse-down float-left"></span>
 
                         {{$service->date->isoFormat('ddd  DD.MM.YY H:mm')}} Uhr @if(!empty($service->dateEnd)) - {{$service->dateEnd->isoFormat('DD.MM.YY H:mm')}} Uhr @endif
                         <small>{{$service->comment}}</small>
                         @if(!empty($service->location)) <small>{{$service->location}}</small> @endif
-                        @include('tag._labels', ['tags' => $service->tags])
                     </h2>
+                    @if($service->tags->isNotEmpty())
+                        <div class="header-tags">@include('tag._labels', ['tags' => $service->tags])</div>
+                    @endif
 
                     <ul class="header-dropdown m-r--5">
 

@@ -209,7 +209,7 @@
         align-items: flex-start;
     }
 
-    .header-with-tags h2 {
+    .header-with-tags > :first-child {
         flex: 1 1 60%;
     }
 
@@ -223,6 +223,11 @@
 
     .header-tags-two-icons {
         margin-right: 55px;
+    }
+
+    /* no menu */
+    .header-tags:last-child {
+        margin-right: 0;
     }
 }
 

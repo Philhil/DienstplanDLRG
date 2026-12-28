@@ -10,15 +10,17 @@
         <!-- Input -->
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
             <div class="card">
-                <div class="header">
-                    <h2>
-                        {{$user->first_name}} {{$user->name}}
-                    </h2>
-                    @if(Auth::id() == $user->id)
-                        <a href="{{ route('myactivities') }}">Meine Aktivitäten ansehen</a>
-                    @endif
+                <div class="header header-with-tags">
+                    <div>
+                        <h2>
+                            {{$user->first_name}} {{$user->name}}
+                        </h2>
+                        @if(Auth::id() == $user->id)
+                            <a href="{{ route('myactivities') }}">Meine Aktivitäten ansehen</a>
+                        @endif
+                    </div>
                     @if($ownTags?->isNotEmpty())
-                        <div class="m-t-10">Deine Tags: @include('tag._labels', ['tags' => $ownTags])</div>
+                        <div class="header-tags">Deine Tags: @include('tag._labels', ['tags' => $ownTags])</div>
                     @endif
                 </div>
                 <div class="body">
