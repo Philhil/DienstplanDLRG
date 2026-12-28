@@ -13,6 +13,7 @@ use App\Qualification;
 use App\Qualification_user;
 use App\Service;
 use App\Training;
+use App\Training_user;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -66,8 +67,31 @@ class UserController extends Controller
             && (!$user->isSuperAdmin() || $user->id == $authuser->id)
             && (!$showHelperStatus || $user->clientUserOf($authuser->currentclient_id)->approved));
 
-        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus', 'showTags', 'filterTags', 'unclearNumbers'));
+        $upcoming = $this->upcomingAssignments($users->modelKeys(), $showHelperStatus ? $authuser->currentclient_id : null);
 
+        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus', 'showTags', 'filterTags', 'unclearNumbers', 'upcoming'));
+
+    }
+
+    /**
+     * Services and trainings from today on, shown before a user is removed.
+     *
+     * @param  int|null  $clientId  null: of all clients
+     * @return \Illuminate\Support\Collection  user id => list of ['client' => id, 'text' => ...]
+     */
+    private function upcomingAssignments(array $userIds, $clientId)
+    {
+        $upcoming = fn ($query) => $query->where('date', '>=', today())->when($clientId, fn ($query) => $query->where('client_id', $clientId));
+        $entry = fn ($userId, $event, $title) => ['user' => $userId, 'date' => $event->date, 'client' => $event->client_id,
+            'text' => $event->date->isoFormat('dd DD.MM.YY H:mm') . ' ' . $title];
+
+        $services = Position::whereIn('user_id', $userIds)->whereHas('service', $upcoming)->with('service', 'qualification')->get()
+            ->map(fn ($position) => $entry($position->user_id, $position->service, $position->qualification->name));
+        $trainings = Training_user::whereIn('user_id', $userIds)->whereHas('training', $upcoming)->with('training')->get()
+            ->map(fn ($participation) => $entry($participation->user_id, $participation->training, $participation->training->title));
+
+        return $services->toBase()->merge($trainings)->sortBy('date')->groupBy('user')
+            ->map(fn ($entries) => $entries->map(fn ($entry) => ['client' => $entry['client'], 'text' => $entry['text']])->unique()->values());
     }
 
     /**
