@@ -7,6 +7,7 @@ use App\Client;
 use App\Client_user;
 use App\Qualification;
 use App\Qualification_user;
+use App\Tag;
 use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -163,9 +164,9 @@ class HelperStatusTest extends TestCase
 
         $green = $this->csv(['include_yellow' => 0]);
         $this->assertEquals([[
-            'schema_version' => '1', 'einsatz_gliederung' => 'Bezirk', 'nachname' => 'Gruen', 'vorname' => 'VorGruen',
+            'schema_version' => '2', 'einsatz_gliederung' => 'Bezirk', 'nachname' => 'Gruen', 'vorname' => 'VorGruen',
             'mobilnummer' => '+49 151 123', 'aktivstatus_ampel' => 'green',
-            'herkunftstyp' => 'intern', 'herkunft_gliederung' => 'OG Ä; "B"', 'qualifikationen' => 'RS',
+            'herkunftstyp' => 'intern', 'herkunft_gliederung' => 'OG Ä; "B"', 'qualifikationen' => 'RS', 'tags' => '',
         ]], $green->all());
 
         $this->assertEquals(['Gelb', 'Gruen'], $this->csv(['include_yellow' => 1])->pluck('nachname')->all());
@@ -178,6 +179,34 @@ class HelperStatusTest extends TestCase
         $this->assertSame('CSV nur aktiv, 1 Person(en)', $logs->first()->changes['export']['new']);
         $this->actingAs($this->admin)->get('/helper')->assertSee('Letzter Export')->assertSee('VorAdmin Admin')
             ->assertSee($logs->last()->changes['export']['new']);
+    }
+
+    /** The filter takes persons with at least one of the tags. Internal tags are in the file too. */
+    public function test_ExportContainsTagsAndFiltersByThem()
+    {
+        [$boat, $board, $foreign] = array_map(function ($tag) {
+            $tag = (new Tag)->forceFill($tag + ['color' => 'bg-red', 'internal' => false, 'client_id' => $this->client->id]);
+            $tag->save();
+            return $tag;
+        }, [['name' => 'Boot', 'sortorder' => 1], ['name' => 'Vorstand', 'sortorder' => 2, 'internal' => true], ['name' => 'Fremd', 'sortorder' => 1, 'client_id' => $this->otherClient->id]]);
+        foreach (['A' => [$board->id, $boat->id], 'B' => [$board->id], 'C' => []] as $name => $tags) {
+            $user = $this->createHelper($name, 'green');
+            $user->clientUserOf($this->client->id)->tags()->attach($tags);
+            //tags in another client do not count
+            $this->assign($user, $this->otherClient, 'green')->tags()->attach($foreign->id);
+        }
+
+        $this->assertSame(['A' => 'Boot|Vorstand', 'B' => 'Vorstand', 'C' => ''], $this->csv([])->pluck('tags', 'nachname')->all());
+        $this->assertSame(['A'], $this->csv(['tags' => [$boat->id]])->pluck('nachname')->all());
+        $this->assertSame(['A', 'B'], $this->csv(['tags' => [$boat->id, $board->id]])->pluck('nachname')->all());
+        $this->assertSame('CSV nur aktiv, 2 Person(en), Tags: Boot oder Vorstand', ActivityLog::where('action', 'helper.export')->latest('id')->first()->changes['export']['new']);
+        $this->post('/helper/export', ['tags' => [$foreign->id]])->assertStatus(402);
+        $this->get('/helper')->assertSee('export_tags')->assertSee('Tags (auch interne)');
+
+        //the superadmin exports without tags if they are no admin of the client
+        $this->admin = User::factory()->create(['role' => 'admin', 'currentclient_id' => $this->client->id]);
+        $this->assign($this->admin, $this->client, 'red');
+        $this->assertSame(['', '', ''], $this->csv(['tags' => [$boat->id]])->pluck('tags')->all());
     }
 
     public function test_ExportEscapesFormulas()
