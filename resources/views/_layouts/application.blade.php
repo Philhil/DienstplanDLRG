@@ -46,9 +46,6 @@
     <!-- Select Plugin Js -->
     <script src="/plugins/bootstrap-select/js/bootstrap-select.js"></script>
 
-    <!-- Slimscroll Plugin Js -->
-    <script src="/plugins/jquery-slimscroll/jquery.slimscroll.js"></script>
-
     <!-- Waves Effect Plugin Js -->
     <script src="/plugins/node-waves/waves.js"></script>
 
@@ -102,18 +99,6 @@
                     });
         }
 
-        //Activate notification and task dropdown on top right menu
-        function activateNotificationAndTasksScroll() {
-            $('.navbar-right .dropdown-menu .body .menu').slimscroll({
-                height: '254px',
-                color: 'rgba(0,0,0,0.5)',
-                size: '4px',
-                alwaysVisible: false,
-                borderRadius: '0',
-                railBorderRadius: '0'
-            });
-        }
-
         $( document ).ready(function() {
             @if(Illuminate\Support\Facades\Auth::user()->clients()->count() > 0)
             $('#clientchange').on('change', function(){
@@ -137,7 +122,6 @@
             @endif
 
             //Activate notification and task dropdown on top right menu
-            activateNotificationAndTasksScroll();
         });
 
     </script>
