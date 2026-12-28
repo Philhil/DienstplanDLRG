@@ -11,7 +11,7 @@
             <div class="form-group {{ $errors->has('date') ? 'has-error' : ''}}">
                 <div class="form-line">
                     {{ html()->label('Von:', 'date') }}
-                    {{ html()->text('date', old('date', !empty($training->date) ? $training->date->format('d m Y H:i') : ''))->attributes(['id' => 'date-start', 'class' => 'date-start form-control', 'placeholder'=>'Datum auswählen...', 'required'=>"true"]) }}
+                    {{ html()->datetime('date', old('date', !empty($training->date) ? $training->date->format('Y-m-d\TH:i') : ''), false)->class('form-control')->id('date-start')->required()->attributes(['min' => !empty($training->id) ? '2000-01-01T00:00' : today()->format('Y-m-d\TH:i'), 'max' => '2099-12-31T23:59', 'data-end' => '#date-end', 'data-minutes' => 180, 'data-latest' => '#sendbydatetime']) }}
                     {!! $errors->first('date', '<p class="help-block">:message</p>') !!}
                 </div>
             </div>
@@ -22,7 +22,7 @@
             <div class="form-group {{ $errors->has('dateEnd') ? 'has-error' : ''}}">
                 <div class="form-line">
                     {{ html()->label('Bis:', 'dateEnd') }}
-                    {{ html()->text('dateEnd', old('dateEnd', !empty($training->dateEnd) ? $training->dateEnd->format('d m Y H:i') : ''))->attributes(['id' => 'date-end', 'class' => 'date-end form-control', 'placeholder'=>'Datum auswählen...']) }}
+                    {{ html()->datetime('dateEnd', old('dateEnd', !empty($training->dateEnd) ? $training->dateEnd->format('Y-m-d\TH:i') : ''), false)->class('form-control')->id('date-end')->attributes(['max' => '2099-12-31T23:59']) }}
                     {!! $errors->first('dateEnd', '<p class="help-block">:message</p>') !!}
                 </div>
             </div>
@@ -69,7 +69,7 @@
             <div class="form-group {{ $errors->has('sendbydatetime') ? 'has-error' : ''}}">
                 <div class="form-line">
                     {{ html()->label('Automatisch E-Mail versenden am (Leer = deaktiviert):', 'sendbydatetime') }}
-                    {{ html()->text('sendbydatetime', old('sendbydatetime', !empty($training->sendbydatetime) ? $training->sendbydatetime->format('d m Y H:i') : ''))->class('sendbydatetime form-control')->id('sendbydatetime')->attributes(['placeholder'=>'Datum auswählen...']) }}
+                    {{ html()->datetime('sendbydatetime', old('sendbydatetime', !empty($training->sendbydatetime) ? $training->sendbydatetime->format('Y-m-d\TH:i') : ''), false)->class('form-control')->id('sendbydatetime')->attributes(['min' => !empty($training->id) ? '2000-01-01T00:00' : today()->format('Y-m-d\TH:i')]) }}
                     {!! $errors->first('sendbydatetime', '<p class="help-block">:message</p>') !!}
                 </div>
             </div>
@@ -146,11 +146,8 @@
 
 
 @section('post_body')
-    <!-- Moment Plugin Js -->
-    <script src="/plugins/momentjs/moment.js"></script>
-
-    <!-- Bootstrap Material Datetime Picker Plugin Js -->
-    <script src="/plugins/bootstrap-material-datetimepicker/js/bootstrap-material-datetimepicker.js"></script>
+    <!-- Start and end of the date fields -->
+    <script src="/js/datetime.js"></script>
 
     <!-- Select Plugin Js -->
     <script src="/plugins/bootstrap-select/js/bootstrap-select.js"></script>
@@ -159,35 +156,6 @@
 
     <script>
         $( document ).ready(function() {
-
-            $('#date-end').bootstrapMaterialDatePicker({
-                format: 'DD MM YYYY HH:mm',
-                clearButton: true,
-                weekStart: 1,
-                lang : 'de',
-                minDate : new Date()
-            });
-            $('#sendbydatetime').bootstrapMaterialDatePicker({
-                format: 'DD MM YYYY HH:mm',
-                clearButton: true,
-                weekStart: 1,
-                lang : 'de',
-                minDate : new Date()
-            });
-            $('#date-start').bootstrapMaterialDatePicker({
-                format: 'DD MM YYYY HH:mm',
-                clearButton: true,
-                weekStart: 1,
-                lang : 'de',
-                minDate : new Date()
-            }).on('change', function(e, date)
-            {
-                $('#date-end').bootstrapMaterialDatePicker('setMinDate', date);
-                $('#date-end').bootstrapMaterialDatePicker('setDate', moment(date).clone().add(3, 'hours'));
-
-                $('#sendbydatetime').bootstrapMaterialDatePicker('setMaxDate', date);
-            });
-
             $('#add_qualification').on("click", function () {
 
                 var prot = '<tr pos_id="-1" >';

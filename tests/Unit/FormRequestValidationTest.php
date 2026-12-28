@@ -43,7 +43,7 @@ class FormRequestValidationTest extends TestCase
 
     public function test_calendar_rejects_missing_title()
     {
-        $data = ['date' => '15 06 2026 10:00'];
+        $data = ['date' => '2026-06-15T10:00'];
         $v = Validator::make($data, (new StoreCalendarRequest())->rules());
 
         $this->assertFalse($v->passes());
@@ -53,8 +53,8 @@ class FormRequestValidationTest extends TestCase
     public function test_calendar_rejects_dateEnd_before_date()
     {
         $data = [
-            'date'    => '15 06 2026 14:00',
-            'dateEnd' => '15 06 2026 10:00',
+            'date'    => '2026-06-15T14:00',
+            'dateEnd' => '2026-06-15T10:00',
             'title'   => 'Test Event',
         ];
         $v = Validator::make($data, (new StoreCalendarRequest())->rules());
@@ -66,8 +66,8 @@ class FormRequestValidationTest extends TestCase
     public function test_calendar_accepts_valid_data()
     {
         $data = [
-            'date'    => '15 06 2026 10:00',
-            'dateEnd' => '15 06 2026 14:00',
+            'date'    => '2026-06-15T10:00',
+            'dateEnd' => '2026-06-15T14:00',
             'title'   => 'Test Event',
         ];
         $v = Validator::make($data, (new StoreCalendarRequest())->rules());
@@ -79,7 +79,7 @@ class FormRequestValidationTest extends TestCase
 
     public function test_service_rejects_date_in_the_past()
     {
-        $data = ['date' => Carbon::yesterday()->format('d m Y H:i')];
+        $data = ['date' => Carbon::yesterday()->format('Y-m-d\TH:i')];
         $v = Validator::make($data, (new StoreService())->rules());
 
         $this->assertFalse($v->passes());
@@ -88,7 +88,7 @@ class FormRequestValidationTest extends TestCase
 
     public function test_service_rejects_wrong_date_format()
     {
-        $data = ['date' => '2026-06-15 10:00']; // ISO format, not d m Y H:i
+        $data = ['date' => '15 06 2026 10:00']; // not the format of the native field
         $v = Validator::make($data, (new StoreService())->rules());
 
         $this->assertFalse($v->passes());
@@ -96,7 +96,7 @@ class FormRequestValidationTest extends TestCase
 
     public function test_service_accepts_future_date_with_correct_format()
     {
-        $data = ['date' => Carbon::tomorrow()->format('d m Y H:i')];
+        $data = ['date' => Carbon::tomorrow()->format('Y-m-d\TH:i')];
         $v = Validator::make($data, (new StoreService())->rules());
 
         $this->assertTrue($v->passes());

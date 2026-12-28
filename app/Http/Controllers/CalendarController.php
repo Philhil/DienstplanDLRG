@@ -61,8 +61,8 @@ class CalendarController extends Controller
     {
         if (Auth::user()->isAdmin() || Auth::user()->isTrainingEditor()) {
             $calendar = new Calendar();
-            $calendar->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
-            $calendar->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
+            $calendar->date = Carbon::createFromFormat('Y-m-d\TH:i', $request->get('date'));
+            $calendar->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('dateEnd'));
             $calendar->title = $request->get('title');
             $calendar->verantwortlicher = empty($request->get('verantwortlicher')) ? "" : $request->get('verantwortlicher');
             $calendar->location = $request->get('location');
@@ -129,8 +129,8 @@ class CalendarController extends Controller
             abort(402, "Nope.");
         }
 
-        $calendar->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
-        $calendar->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
+        $calendar->date = Carbon::createFromFormat('Y-m-d\TH:i', $request->get('date'));
+        $calendar->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('dateEnd'));
         $calendar->title = $request->get('title');
         $calendar->verantwortlicher = empty($request->get('verantwortlicher')) ? "" : $request->get('verantwortlicher');
         $calendar->location = $request->get('location');
