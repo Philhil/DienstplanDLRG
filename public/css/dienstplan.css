@@ -57,6 +57,38 @@
     vertical-align: -1px;
 }
 
+/* user at the top and legal links at the bottom, the menu gets the rest and scrolls */
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 70px);
+}
+
+.sidebar .menu {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+}
+
+.sidebar .legal {
+    position: static;
+    flex-shrink: 0;
+}
+
+.sidebar .user-info {
+    flex-shrink: 0;
+}
+
+.sidebar .menu,
+.navbar-right .dropdown-menu ul.menu {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.navbar-right .dropdown-menu ul.menu {
+    max-height: 254px;
+}
+
 /* bootstrap-select no longer uses the class btn-group, for which the theme has these rules */
 .bootstrap-select > .dropdown-toggle {
     box-shadow: none !important;

@@ -28,12 +28,6 @@ $.AdminBSB.options = {
         white: '#ffffff'
     },
     leftSideBar: {
-        scrollColor: 'rgba(0,0,0,0.5)',
-        scrollWidth: '4px',
-        scrollAlwaysVisible: false,
-        scrollBorderRadius: '0',
-        scrollRailBorderRadius: '0',
-        scrollActiveItemWhenPageLoad: false,
         breakpointWidth: 1770
     },
     dropdownMenu: {
@@ -95,39 +89,14 @@ $.AdminBSB.leftSideBar = {
             $content.slideToggle(320);
         });
 
-        //Set menu height
-        _this.setMenuHeight();
         _this.checkStatuForResize(true);
         $(window).resize(function () {
-            _this.setMenuHeight();
             _this.checkStatuForResize(false);
         });
 
         //Set Waves
         Waves.attach('.menu .list a', ['waves-block']);
         Waves.init();
-    },
-    setMenuHeight: function (isFirstTime) {
-        if (typeof $.fn.slimScroll != 'undefined') {
-            var configs = $.AdminBSB.options.leftSideBar;
-            var height = ($(window).height() - ($('.legal').outerHeight() + $('.user-info').outerHeight() + $('.navbar').innerHeight()));
-            var $el = $('.list');
-
-            $el.slimscroll({
-                height: height + "px",
-                color: configs.scrollColor,
-                size: configs.scrollWidth,
-                alwaysVisible: configs.scrollAlwaysVisible,
-                borderRadius: configs.scrollBorderRadius,
-                railBorderRadius: configs.scrollRailBorderRadius
-            });
-
-            //Scroll active menu item when page load, if option set = true
-            if ($.AdminBSB.options.leftSideBar.scrollActiveItemWhenPageLoad) {
-                var activeItemOffsetTop = $('.menu .list li.active')[0].offsetTop
-                if (activeItemOffsetTop > 150) $el.slimscroll({ scrollTo: activeItemOffsetTop + 'px' });
-            }
-        }
     },
     checkStatuForResize: function (firstTime) {
         var $body = $('body');
