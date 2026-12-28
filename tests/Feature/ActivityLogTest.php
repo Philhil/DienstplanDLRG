@@ -388,6 +388,32 @@ class ActivityLogTest extends TestCase
         $this->actingAs($admin)->get('/user/' . $admin->id . '/edit')->assertOk()->assertSee('Gelöschter Benutzer (#' . $formerAdmin->id . ')');
     }
 
+    public function test_the_history_of_a_deleted_user_is_removed_after_one_year()
+    {
+        $client = $this->makeClient('A');
+        $admin = $this->makeMember($client, true);
+        $superadmin = $this->makeMember($client, true, ['role' => 'admin']);
+        $member = $this->makeMember($client, true);
+        $left = $this->makeMember($client, false);
+        ActivityLog::record(ActivityLog::USER_UPDATED, $client->id, $member, ['mobilenumber' => ['old' => null, 'new' => '+4915112345678']], null, $admin);
+        //only removed from the client, the account still exists
+        ActivityLog::record(ActivityLog::MEMBER_REMOVED, $client->id, $left, [], null, $member);
+        \App\Client_user::where('user_id', $left->id)->forceDelete();
+        $this->actingAs($superadmin)->delete('/user/' . $member->id)->assertRedirect();
+        $count = fn ($user) => ActivityLog::aboutUser($user->id)->count();
+
+        //not before the year is over
+        $this->travelTo(Carbon::now()->addYear()->subDay());
+        $this->artisan('activitylog:cleanup')->assertSuccessful();
+        $this->assertSame([2, 1], [$count($member), $count($left)]);
+
+        $this->travelTo(Carbon::now()->addDays(2));
+        $this->artisan('activitylog:cleanup')->assertSuccessful();
+        //what the deleted user changed about others stays, without the name
+        $this->assertSame([0, 1], [$count($member), $count($left)]);
+        $this->actingAs($admin)->get('/activitylog')->assertOk()->assertSee('Gelöschter Benutzer (#' . $member->id . ')');
+    }
+
     public function test_module_switches()
     {
         $client = $this->makeClient('A');

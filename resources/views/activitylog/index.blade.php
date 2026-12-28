@@ -12,7 +12,7 @@
                 <div class="header">
                     <h2>
                         Änderungsprotokoll - {{$client->name}}
-                        <small>Einträge bleiben dauerhaft erhalten.</small>
+                        <small>Einträge bleiben dauerhaft erhalten. Wird ein Benutzer gelöscht, werden die Einträge über ihn nach einem Jahr entfernt.</small>
                     </h2>
                 </div>
                 <div class="body">

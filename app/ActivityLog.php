@@ -2,12 +2,13 @@
 
 namespace App;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 /**
  * Änderungsprotokoll: wer hat wann was (alt -> neu) warum geändert. Einträge werden nur mit record() geschrieben
- * und nie geändert.
+ * und nie geändert. Gelöscht werden sie nur mit removeDeletedUsers().
  *
  * Eloquent has an own property $changes: inside of this class use getAttribute('changes').
  */
@@ -79,6 +80,8 @@ class ActivityLog extends Model
     //only the fact of the change is stored, never the value
     const SECRET_FIELDS = ['password', 'remember_token', 'ical_token'];
 
+    const KEEP_DELETED_USERS_YEARS = 1;
+
     protected $fillable = [
         'client_id', 'actor_id', 'action', 'subject_type', 'subject_id', 'subject_label', 'changes', 'reason'
     ];
@@ -120,6 +123,23 @@ class ActivityLog extends Model
             'changes' => $changes ?: null,
             'reason' => $reason,
         ]);
+    }
+
+    /**
+     * Removes the whole history of a user one year after the account was deleted. Users who only left a client or are
+     * no longer approved there still exist and keep their history.
+     * Can run at any time, also again after a backup was restored.
+     *
+     * @return int  number of removed entries
+     */
+    public static function removeDeletedUsers()
+    {
+        $userIds = self::where(['action' => self::USER_DELETED, 'subject_type' => 'user'])
+            ->where('created_at', '<=', Carbon::now()->subYears(self::KEEP_DELETED_USERS_YEARS))
+            ->whereNotIn('subject_id', User::select('id'))
+            ->distinct()->pluck('subject_id');
+
+        return self::where('subject_type', 'user')->whereIn('subject_id', $userIds)->delete();
     }
 
     /** The fields that differ, in the format of record(). */

@@ -29,6 +29,7 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('SendTrainingInfo')->everyFiveMinutes();
         $schedule->command('SendServicePDF')->cron('0 7 * * 1');
+        $schedule->command('activitylog:cleanup')->daily()->at('00:30');
 
         if(env("IS_DEMO", false))
         {
