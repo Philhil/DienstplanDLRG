@@ -4,20 +4,20 @@ In diesem Kapitel wird die Sicht eines Administrators beleuchtet und dessen spez
 
 \vspace*{5mm} \noindent Die Rolle des Administrators wird in Verbindung zu Gliederungen gesetzt. Ein Benutzer kann also Administrator von einer oder mehreren Gliederungen sein. Eine Gliederung muss durch mindestens einen, kann aber durch mehrere Benutzer administriert werden.
 
-\vspace*{5mm} \noindent Die Navigation ist zusätzlich zu den Funktionen eines Benutzers um folgende Einträge erweitert: 
+\vspace*{5mm} \noindent Die Reihenfolge für die erste Einrichtung steht in Kapitel \ref{sec:quickstart_admin} des Schnellstarts. Die Navigation ist zusätzlich zu den Funktionen eines Benutzers um folgende Einträge erweitert: 
 \begin{itemize}
 	\item Benutzer (Kapitel: \ref{sec:admin_benutzerverwaltung})
 	\item Helferübersicht (Kapitel: \ref{cha:helper})
-	\item Dienste bestätigen
+	\item Dienste bestätigen (Kapitel: \ref{sec:admin_confirm})
 	\item Dienst anlegen und Dienst Historie (Kapitel: \ref{sec:admin_service})
 	\item Fortbildung anlegen und Fortbildung Historie (Kapitel: \ref{sec:admin_training})
-    \item Kalendereintrag anlegen
+    \item Kalendereintrag anlegen (Kapitel: \ref{sec:admin_calendar})
 	\item Nachricht erstellen (Kapitel: \ref{sec:admin_news})
 	\item Abfragen (Kapitel: \ref{sec:admin_survey})
 	\item Qualifikationen (Kapitel: \ref{sec:admin_qualifikationsverwaltung})
 	\item Gliederung (Kapitel: \ref{sec:admin_gliederungsverwaltung})
 	\item Änderungsprotokoll (Kapitel: \ref{cha:activitylog})
-	\item Statistik
+	\item Statistik (Kapitel: \ref{sec:admin_statistic})
 \end{itemize}
 
 \section{Gliederungsverwaltung}
@@ -85,7 +85,17 @@ In diesem Kapitel wird die Sicht eines Administrators beleuchtet und dessen spez
 
 \section{Benutzerverwaltung}
 \label{sec:admin_benutzerverwaltung}
-In dem Menüpunkt Benutzer werden alle Benutzer der aktuellen Gliederung tabellarisch aufgelistet. Über diese Tabelle stehen drei Aktionen zu Verfügung:
+In dem Menüpunkt Benutzer werden alle Benutzer der aktuellen Gliederung tabellarisch aufgelistet. 
+\begin{figure}[H]
+ \begin{addmargin}{-0.2\linewidth}
+   \centering 
+   \includegraphics[width=16cm]{Bilder/view_users.png}
+ \end{addmargin} 
+ \caption[Benutzer]{Benutzer einer Gliederung}
+ \label{fig:view_users}
+\end{figure}
+
+\noindent Die Tabelle kann durchsucht, nach Tags gefiltert und über die Spaltenköpfe sortiert werden. Weitere Spalten, zum Beispiel die Qualifikationen, lassen sich über das Symbol rechts oben einblenden. Für jeden Benutzer stehen diese Aktionen zur Verfügung:
 
 \begin{table}[H]
 	\centering
@@ -98,18 +108,24 @@ In dem Menüpunkt Benutzer werden alle Benutzer der aktuellen Gliederung tabella
 	%\label{fig:admin_benutzerverwaltung}
 \end{table}
 
+\noindent Beim Bearbeiten können Name, E-Mail, Handynummer, Profilbild, Tags, Status und Herkunft geändert werden. Rechts stehen die Qualifikationen: Ein Klick auf einen Eintrag der linken Liste weist sie zu, ein Klick in der rechten Liste entfernt sie wieder. Dies wird sofort gespeichert.
+
+\vspace*{5mm} \noindent \textbf{Status für mehrere Personen:} Die Personen in der Tabelle anhaken, \glqq Status setzen\grqq{} wählen und einen Grund angeben. Was der Status bedeutet, steht in Kapitel \ref{sec:helper_status} \nameref{sec:helper_status}.
+
+\vspace*{5mm} \noindent Ist eine Handynummer nicht eindeutig, erscheint oberhalb der Tabelle ein Hinweis mit den betroffenen Personen.
+
 \section{Qualifikationsverwaltung}
 \label{sec:admin_qualifikationsverwaltung}
-Qualifikationen stellen die zentrale Komponente um Benutzen die Berechtigung zu erteilen, Positionen zu besetzen. Hierfür werden zunächst Qualifikationen angelegt. Darauf aufbauend sind beim anlegen eines Dienstes den einzelnen Positionen basierend auf Qualifikationen zuzuordnen. Im Dienstplan können folgend nur Benutzer, welche diese Qualifikation zugewiesen bekommen haben, sich bei entsprechenden Positionen melden. Beispiel: Zunächst wird eine Qualifikation Sanitäter angelegt. Diese Qualifikation wird Benutzern über die \ref{sec:admin_benutzerverwaltung} \nameref{sec:admin_benutzerverwaltung} zugewiesen. Werden Dienste mit Positionen \glqq Sanitäter\grqq{} angelegt, können nur entsprechende Nutzer mit der Qualifikation \glqq Sanitäter\grqq{} sich für diese Position melden.
+Qualifikationen legen fest, wer welche Position besetzen darf. Beispiel: Es wird die Qualifikation \glqq Sanitäter\grqq{} angelegt und einigen Benutzern zugewiesen (Kapitel \ref{sec:admin_benutzerverwaltung} \nameref{sec:admin_benutzerverwaltung}). Enthält ein Dienst eine Position \glqq Sanitäter\grqq{}, können sich nur diese Benutzer dafür melden.
 
-\vspace*{5mm} \noindent Das anlegen von Qualifikationen bedingt folgende Eingaben:
+\vspace*{5mm} \noindent Eine Qualifikation hat folgende Eigenschaften:
 
 \begin{description}
 	\item[\textbf{Name:}] Name der Qualifikation.
 	\item[\textbf{Abkürzung:}] Abkürzung der Qualifikation. Diese Abkürzung wird verwendet, wenn der Name für Eingabefelder, Anzeigen oder Ausdrucke zu lang ist. Es wird empfohlen hier max. 5 Zeichen zu verwenden.
-	\item[\textbf{Default:}] \glqq Soll die Qualifikation bei anlegen von einem Service automatisch erstellt werden?\grqq{} Ist die Checkbox markiert, werden beim erzeugen eines Dienstes automatisch Positionen mit dieser Qualifikation angelegt.
+	\item[\textbf{Default:}] \glqq Soll die Qualifikation beim Anlegen eines Dienstes automatisch erstellt werden?\grqq{} Ist die Checkbox markiert, werden beim erzeugen eines Dienstes automatisch Positionen mit dieser Qualifikation angelegt.
 	\item[\textbf{Default Anzahl:}] Gibt die Anzahl der Positionen an, welche beim erzeugen von Diensten automatisch angelegt werden.
-	\item[\textbf{Erforderlich:}] Ist eine Position bei Diensten zwingend erforderlich, kann diese markiert werden (ref.: \ref{sec:admin_service} \nameref{sec:admin_qualifikationsverwaltung}). Diese Checkbox gibt den Standartwert vor, wenn eine Position mit dieser Qualifikation automatisch oder manuell einem Dienst hinzugefügt wird.
+	\item[\textbf{Erforderlich:}] Ist eine Position bei Diensten zwingend erforderlich, kann diese markiert werden (Kapitel \ref{sec:admin_service} \nameref{sec:admin_service}). Diese Checkbox gibt den Standardwert vor, wenn eine Position mit dieser Qualifikation automatisch oder manuell einem Dienst hinzugefügt wird.
 \end{description}
 
 \begin{lamp}[frametitle={Qualifikationen Benutzern zuweisen}]
@@ -118,10 +134,19 @@ Qualifikationen stellen die zentrale Komponente um Benutzen die Berechtigung zu 
 
 \section{Dienstverwaltung}
 \label{sec:admin_service}
-Dienste bestehen aus mindestens einer und beliebig vielen Positionen. Über den Menüpunkt Dienste (Kapitel \ref{cha:dienste} \nameref{cha:dienste}) werden alle angelegten Dienste der aktuellen Saison angezeigt. Das Anlegen von Diensten unterliegt den Administratoren einer Gliederung und erfolgt unter dem Menüpunkt \glqq Dienst anlegen \grqq{}. Ein Dienst hat folgende Eigenschaften:
+Dienste bestehen aus mindestens einer und beliebig vielen Positionen. Über den Menüpunkt Dienste (Kapitel \ref{cha:dienste} \nameref{cha:dienste}) werden alle angelegten Dienste der aktuellen Saison angezeigt. Das Anlegen von Diensten unterliegt den Administratoren einer Gliederung und erfolgt unter dem Menüpunkt \glqq Dienst anlegen \grqq{}. Ein Dienst (Abbildung \ref{fig:view_service_create} \textit{\nameref{fig:view_service_create}}) hat folgende Eigenschaften:
+
+\begin{figure}[H]
+ \begin{addmargin}{-0.2\linewidth}
+   \centering 
+   \includegraphics[width=16cm]{Bilder/view_service_create.png}
+ \end{addmargin} 
+ \caption[Dienst anlegen]{Dienst anlegen}
+ \label{fig:view_service_create}
+\end{figure}
 
 \begin{description}
-	\item[\textbf{Datum:}] Datum des Dienstes.
+	\item[\textbf{Datum und Datum Ende:}] Beginn und Ende des Dienstes.
 	\item[\textbf{Freigabe:}] Wenn Personen sich auf eine Position melden, müssen diese erst von einem Administrator bestätigt werden.
 	\item[\textbf{Bemerkung:}] Dieses Feld kann z.B. für den Namen einer Veranstaltung o.ä. verwendet werden. Alternativ ist dieses leer zu lassen.
 	\item[\textbf{Ort:}] Ort des Dienstes. Er wird in der Übersicht und in abonnierten Kalendern angezeigt.
@@ -137,7 +162,28 @@ Dienste bestehen aus mindestens einer und beliebig vielen Positionen. Über den 
 \end{description}
 Melden sich Personen selbständig für Dienste bzw. deren Positionen, werden alle Admins via E-Mail darüber in Kenntnis gesetzt. Die Freigabe erfolgt über die Admins auf der Dienste Ansicht (ref.: \ref{cha:dienste} \nameref{cha:dienste}). Eine Freigabe löst wiederum eine automatische Benachrichtigung der betroffenen Person aus.
 
+\vspace*{5mm} \noindent \textbf{Wiederholender Dienst:} Soll derselbe Dienst an mehreren Tagen stattfinden, wird beim Anlegen \glqq Wiederholender Dienst\grqq{} aufgeklappt. Im Kalender werden die weiteren Tage angeklickt. Beim Speichern wird für jeden Tag ein eigener Dienst mit denselben Positionen angelegt.
+
 \vspace*{5mm} \noindent Vergangene Dienste stehen unter \glqq Dienst Historie\grqq{}. Dort können sie bearbeitet und abgeschlossen werden.
+
+\section{Dienste bestätigen}
+\label{sec:admin_confirm}
+Unter \glqq Dienste bestätigen\grqq{} stehen alle Meldungen, über die noch entschieden werden muss (Abbildung \ref{fig:view_confirm} \textit{\nameref{fig:view_confirm}}). Der grüne Haken bestätigt eine Meldung, der rote Papierkorb lehnt sie ab. Mit der Bestätigung ist die Position vergeben, und die übrigen Meldungen für diese Position und die weiteren Meldungen der Person in diesem Dienst entfallen. Die Person bekommt eine E-Mail.
+
+\begin{figure}[H]
+ \begin{addmargin}{-0.2\linewidth}
+   \centering 
+   \includegraphics[width=16cm]{Bilder/view_confirm.png}
+ \end{addmargin} 
+ \caption[Dienste bestätigen]{Offene Meldungen bestätigen oder ablehnen}
+ \label{fig:view_confirm}
+\end{figure}
+
+\noindent Meldungen können auch direkt in der Übersicht der Dienste oder über den Link in der E-Mail bestätigt werden.
+
+\section{Dienstplan herunterladen und versenden}
+\label{sec:admin_pdf}
+Auf dem Dashboard sehen Administratoren zusätzlich das \glqq Admin Panel\grqq{}. Dort kann der Dienstplan als PDF heruntergeladen oder sofort per E-Mail an alle versendet werden. Der wöchentliche automatische Versand wird in der Gliederung eingestellt (Kapitel \ref{sec:admin_gliederungsverwaltung} \nameref{sec:admin_gliederungsverwaltung}).
 
 \section{Fortbildungsverwaltung}
 \label{sec:admin_training}
@@ -155,7 +201,7 @@ Fortbildungen bestehen aus mindestens einer und beliebig vielen Positionen. Übe
 	\begin{itemize}
 		\item \textbf{Qualifikation:} Definiert die Qualifikation für diese Position.
 		\item \textbf{Kommentar:} Optionales Feld für z.B. Infos wenn eine Position eine extra Sonderaufgabe zugewiesen wird oder eine andere Dienstzeit aufweist.
-		\item \textbf{Punkte:} Jeder Position können Fortbildungspunkte zugewiesen werden. Hiermit ist eine Fortbildungs-Übersicht möglich. Wird dieses Feature nicht aktiv genutzt, sollte der default wert 1 verwendet werden.
+		\item \textbf{Punkte:} Jeder Position können Fortbildungspunkte zugewiesen werden. Hiermit ist eine Fortbildungs-Übersicht möglich. Wird dieses Feature nicht aktiv genutzt, sollte der Standardwert 1 verwendet werden.
 	\end{itemize}
 \end{description}
 
@@ -206,3 +252,12 @@ Hier eine kurze Erläuterung zu den Besonderheiten der Eigenschaften von Abfrage
 Beim Erstellen einer Nachricht kann unter \glqq Empfänger\grqq{} gewählt werden, wer die E-Mail bekommt. Ohne Auswahl geht sie an alle. Mit Auswahl bekommt sie jeder, der mindestens eine der Qualifikationen hat, und zwar nur einmal. In der Liste ist die Nachricht für alle sichtbar. Je nach Einstellung der Gliederung wird eine E-Mail an die Mailingliste oder an jeden Benutzer einzeln versendet. Beim späteren Bearbeiten wird keine E-Mail versendet.
 
 Nachrichten werden unter dem Menüpunkt \glqq Nachrichten\grqq{} chronologisch aufgelistet. Zusätzlich wird die neueste Nachricht auf dem Dashboard (ref.:\ref{cha:dashboard} \nameref{cha:dashboard}) dargestellt.
+
+\section{Kalendereinträge}
+\label{sec:admin_calendar}
+Über \glqq Kalendereintrag anlegen\grqq{} werden Termine eingetragen, die weder Dienst noch Fortbildung sind, zum Beispiel eine Versammlung. Angegeben werden Beginn, Ende, Titel, Verantwortlicher und Ort. Der Termin erscheint im Kalender aller Benutzer der Gliederung (Kapitel \ref{cha:calendar} \nameref{cha:calendar}).
+
+\section{Statistik}
+\label{sec:admin_statistic}
+\textit{{\small Um diese Funktion zu nutzen, muss das Modul Statistik freigeschaltet sein.}}
+Die Statistik zeigt unter anderem die aktiven Helfer je Qualifikation. Für einen frei wählbaren Zeitraum zeigt sie außerdem, wie viele Positionen besetzt waren, wie viele Tage es im Schnitt bis zur Zusage gedauert hat und welche Helfer wie viele Positionen übernommen haben. Zugriff haben Administratoren und die in der Gliederung eingetragenen Statistik-Berechtigten.
