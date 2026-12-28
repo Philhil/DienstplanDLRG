@@ -2,6 +2,13 @@
 
 @section('head')
     <link rel="stylesheet" href="/plugins/bootstrap-table/bootstrap-table.min.css">
+    <style>
+        /* a row directly in a row has no padding around it and would be wider than the card */
+        .card .body > .row > .row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+    </style>
 @endsection
 
 @section('content')
