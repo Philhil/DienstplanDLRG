@@ -202,10 +202,10 @@
                     <li><strong>Zwecke der Verarbeitung:</strong> Nachvollziehbarkeit von Änderungen, Aufklärung von Fehlern
                         und Schutz vor Missbrauch von Rechten.
                     </li>
-                    <li><strong>Speicherdauer:</strong> Die Einträge werden dauerhaft gespeichert. Ein Jahr nach der Löschung
-                        eines Kontos wird darin der Name der gelöschten Person durch einen Hash (eine zufällig wirkende
-                        Zeichenfolge) ersetzt. Protokollierte Kontaktdaten und Gründe werden entfernt. In Sicherungskopien
-                        können die ursprünglichen Angaben noch enthalten sein, bis diese gelöscht werden.
+                    <li><strong>Speicherdauer:</strong> Die Einträge werden gespeichert, solange das Konto der betroffenen Person
+                        besteht. Ein Jahr nach der Löschung des Kontos werden alle Einträge über diese Person entfernt. In
+                        Einträgen über andere Personen, die sie geändert hat, steht statt des Namens nur noch eine Nummer.
+                        In Sicherungskopien können die Einträge noch enthalten sein, bis diese gelöscht werden.
                     </li>
                     <li><strong>Rechtsgrundlagen:</strong> Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f. DSGVO). Unser
                         Interesse ist, Änderungen an Rechten, Qualifikationen und Status nachvollziehen zu können. Sie können
