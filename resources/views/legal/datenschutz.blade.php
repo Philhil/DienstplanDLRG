@@ -25,7 +25,6 @@
                     <li><a class="index-link" href="#m12">Löschung von Daten</a></li>
                     <li><a class="index-link" href="#m134">Einsatz von Cookies</a></li>
                     <li><a class="index-link" href="#m225">Bereitstellung des Onlineangebotes und Webhosting</a></li>
-                    <li><a class="index-link" href="#m451">Single-Sign-On-Anmeldung</a></li>
                     <li><a class="index-link" href="#m17">Newsletter und elektronische Benachrichtigungen</a></li>
                     <li><a class="index-link" href="#m328">Plugins und eingebettete Funktionen sowie Inhalte</a></li>
                 </ul>
@@ -269,107 +268,6 @@
                         Deutschland; Website: <a href="https://www.netcup.de/"
                                                  target="_blank">https://www.netcup.de/</a>; Datenschutzerklärung: <a
                                 href="https://www.netcup.de/kontakt/datenschutzerklaerung.php" target="_blank">https://www.netcup.de/kontakt/datenschutzerklaerung.php</a>.
-                    </li>
-                </ul>
-                <h2 id="m451">Single-Sign-On-Anmeldung</h2>
-                <p>Als "Single-Sign-On“ oder "Single-Sign-On-Anmeldung bzw. "-Authentifizierung“ werden Verfahren
-                    bezeichnet, die es Nutzern erlauben, sich mit Hilfe eines Nutzerkontos bei einem Anbieter von
-                    Single-Sign-On-Verfahren (z.B. einem sozialen Netzwerk), auch bei unserem Onlineangebot, anzumelden.
-                    Voraussetzung der Single-Sign-On-Authentifizierung ist, dass die Nutzer bei dem jeweiligen
-                    Single-Sign-On-Anbieter registriert sind und die erforderlichen Zugangsdaten in dem dafür
-                    vorgesehenen Onlineformular eingeben, bzw. schon bei dem Single-Sign-On-Anbieter angemeldet sind und
-                    die Single-Sign-On-Anmeldung via Schaltfläche bestätigen.</p>
-
-                <p>Die Authentifizierung erfolgt direkt bei dem jeweiligen Single-Sign-On-Anbieter. Im Rahmen einer
-                    solchen Authentifizierung erhalten wir eine Nutzer-ID mit der Information, dass der Nutzer unter
-                    dieser Nutzer-ID beim jeweiligen Single-Sign-On-Anbieter eingeloggt ist und eine für uns für andere
-                    Zwecke nicht weiter nutzbare ID (sog "User Handle“). Ob uns zusätzliche Daten übermittelt werden,
-                    hängt allein von dem genutzten Single-Sign-On-Verfahren ab, von den gewählten Datenfreigaben im
-                    Rahmen der Authentifizierung und zudem davon, welche Daten Nutzer in den Privatsphäre- oder
-                    sonstigen Einstellungen des Nutzerkontos beim Single-Sign-On-Anbieter freigegeben haben. Es können
-                    je nach Single-Sign-On-Anbieter und der Wahl der Nutzer verschiedene Daten sein, in der Regel sind
-                    es die E-Mail-Adresse und der Benutzername. Das im Rahmen des Single-Sign-On-Verfahrens eingegebene
-                    Passwort bei dem Single-Sign-On-Anbieter ist für uns weder einsehbar, noch wird es von uns
-                    gespeichert. </p>
-
-                <p>Die Nutzer werden gebeten, zu beachten, dass deren bei uns gespeicherte Angaben automatisch mit ihrem
-                    Nutzerkonto beim Single-Sign-On-Anbieter abgeglichen werden können, dies jedoch nicht immer möglich
-                    ist oder tatsächlich erfolgt. Ändern sich z.B. die E-Mail-Adressen der Nutzer, müssen sie diese
-                    manuell in ihrem Nutzerkonto bei uns ändern.</p>
-
-                <p>Die Single-Sign-On-Anmeldung können wir, sofern mit den Nutzern vereinbart, im Rahmen der oder vor
-                    der Vertragserfüllung einsetzen, soweit die Nutzer darum gebeten wurden, im Rahmen einer
-                    Einwilligung verarbeiten und setzen sie ansonsten auf Grundlage der berechtigten Interessen
-                    unsererseits und der Interessen der Nutzer an einem effektiven und sicheren Anmeldesystem ein.</p>
-
-                <p>Sollten Nutzer sich einmal entscheiden, die Verknüpfung ihres Nutzerkontos beim
-                    Single-Sign-On-Anbieter nicht mehr für das Single-Sign-On-Verfahren nutzen zu wollen, müssen sie
-                    diese Verbindung innerhalb ihres Nutzerkontos beim Single-Sign-On-Anbieter aufheben. Möchten Nutzer
-                    deren Daten bei uns löschen, müssen sie ihre Registrierung bei uns kündigen.</p>
-
-                <p><strong>Facebook Single-Sign-On</strong>: Wir sind gemeinsam mit Facebook Irland Ltd. für die
-                    Erhebung oder den Erhalt im Rahmen einer Übermittlung (jedoch nicht die weitere Verarbeitung) von
-                    "Event-Daten", die Facebook mittels der Facebook-Single-Sign-On-Anmeldeverfahren, die auf unserem
-                    Onlineangebot ausgeführt werden, erhebt oder im Rahmen einer Übermittlung zu folgenden Zwecken
-                    erhält, gemeinsam verantwortlich: a) Anzeige von Inhalten Werbeinformationen, die den mutmaßlichen
-                    Interessen der Nutzer entsprechen; b) Zustellung kommerzieller und transaktionsbezogener Nachrichten
-                    (z. B. Ansprache von Nutzern via Facebook-Messenger); c) Verbesserung der Anzeigenauslieferung und
-                    Personalisierung von Funktionen und Inhalten (z. B. Verbesserung der Erkennung, welche Inhalte oder
-                    Werbeinformationen mutmaßlich den Interessen der Nutzer entsprechen). Wir haben mit Facebook eine
-                    spezielle Vereinbarung abgeschlossen ("Zusatz für Verantwortliche", <a
-                            href="https://www.facebook.com/legal/controller_addendum" target="_blank">https://www.facebook.com/legal/controller_addendum</a>),
-                    in der insbesondere geregelt wird, welche Sicherheitsmaßnahmen Facebook beachten muss (<a
-                            href="https://www.facebook.com/legal/terms/data_security_terms" target="_blank">https://www.facebook.com/legal/terms/data_security_terms</a>)
-                    und in der Facebook sich bereit erklärt hat die Betroffenenrechte zu erfüllen (d. h. Nutzer können
-                    z. B. Auskünfte oder Löschungsanfragen direkt an Facebook richten). Hinweis: Wenn Facebook uns
-                    Messwerte, Analysen und Berichte bereitstellt (die aggregiert sind, d. h. keine Angaben zu einzelnen
-                    Nutzern erhalten und für uns anonym sind), dann erfolgt diese Verarbeitung nicht im Rahmen der
-                    gemeinsamen Verantwortlichkeit, sondern auf Grundlage eines Auftragsverarbeitungsvertrages
-                    ("Datenverarbeitungsbedingungen ", <a href="https://www.facebook.com/legal/terms/dataprocessing"
-                                                          target="_blank">https://www.facebook.com/legal/terms/dataprocessing</a>),
-                    der "Datensicherheitsbedingungen" (<a
-                            href="https://www.facebook.com/legal/terms/data_security_terms" target="_blank">https://www.facebook.com/legal/terms/data_security_terms</a>)
-                    sowie im Hinblick auf die Verarbeitung in den USA auf Grundlage von Standardvertragsklauseln
-                    ("Facebook-EU-Datenübermittlungszusatz, <a
-                            href="https://www.facebook.com/legal/EU_data_transfer_addendum" target="_blank">https://www.facebook.com/legal/EU_data_transfer_addendum</a>).
-                    Die Rechte der Nutzer (insbesondere auf Auskunft, Löschung, Widerspruch und Beschwerde bei
-                    zuständiger Aufsichtsbehörde), werden durch die Vereinbarungen mit Facebook nicht eingeschränkt.</p>
-
-                <ul class="m-elements">
-                    <li><strong>Verarbeitete Datenarten:</strong> Bestandsdaten (z.B. Namen, Adressen), Kontaktdaten
-                        (z.B. E-Mail, Telefonnummern), Event-Daten (Facebook) ("Event-Daten" sind Daten, die z. B. via
-                        Facebook-Pixel (via Apps oder auf anderen Wegen) von uns an Facebook übermittelt werden können
-                        und sich auf Personen oder deren Handlungen beziehen; Zu den Daten gehören z. B. Angaben über
-                        Besuche auf Websites, Interaktionen mit Inhalten, Funktionen, Installationen von Apps, Käufe von
-                        Produkten, etc.; die Event-Daten werden zwecks Bildung von Zielgruppen für Inhalte und
-                        Werbeinformationen (Custom Audiences) verarbeitet; Event Daten beinhalten nicht die eigentlichen
-                        Inhalte (wie z. B. verfasste Kommentare), keine Login-Informationen und keine
-                        Kontaktinformationen (also keine Namen, E-Mail-Adressen und Telefonnummern). Event Daten werden
-                        durch Facebook nach maximal zwei Jahren gelöscht, die aus ihnen gebildeten Zielgruppen mit der
-                        Löschung unseres Facebook-Kontos).
-                    </li>
-                    <li><strong>Betroffene Personen:</strong> Nutzer (z.B. Webseitenbesucher, Nutzer von
-                        Onlinediensten).
-                    </li>
-                    <li><strong>Zwecke der Verarbeitung:</strong> Erbringung vertraglicher Leistungen und Kundenservice,
-                        Anmeldeverfahren.
-                    </li>
-                    <li><strong>Rechtsgrundlagen:</strong> Einwilligung (Art. 6 Abs. 1 S. 1 lit. a. DSGVO),
-                        Vertragserfüllung und vorvertragliche Anfragen (Art. 6 Abs. 1 S. 1 lit. b. DSGVO), Berechtigte
-                        Interessen (Art. 6 Abs. 1 S. 1 lit. f. DSGVO).
-                    </li>
-                </ul>
-                <p><strong>Eingesetzte Dienste und Diensteanbieter:</strong></p>
-                <ul class="m-elements">
-                    <li><strong>Facebook Single-Sign-On:</strong> Authentifizierungsdienst; Dienstanbieter: <a
-                                href="https://www.facebook.com" target="_blank">https://www.facebook.com</a>, Facebook
-                        Ireland Ltd., 4 Grand Canal Square, Grand Canal Harbour, Dublin 2, Irland, Mutterunternehmen:
-                        Facebook, 1 Hacker Way, Menlo Park, CA 94025, USA; Website: <a href="https://www.facebook.com"
-                                                                                       target="_blank">https://www.facebook.com</a>;
-                        Datenschutzerklärung: <a href="https://www.facebook.com/about/privacy" target="_blank">https://www.facebook.com/about/privacy</a>;
-                        Widerspruchsmöglichkeit (Opt-Out): <a href="https://www.facebook.com/adpreferences/ad_settings"
-                                                              target="_blank">https://www.facebook.com/adpreferences/ad_settings</a>
-                        (Login bei Facebook ist erforderlich).
                     </li>
                 </ul>
                 <h2 id="m17">Newsletter und elektronische Benachrichtigungen</h2>
