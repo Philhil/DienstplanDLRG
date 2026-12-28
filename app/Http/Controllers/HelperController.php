@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\ActivityLog;
 use App\Client_user;
 use App\HelperRecommendation;
+use App\Tag;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -17,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class HelperController extends Controller
 {
-    const EXPORT_SCHEMA_VERSION = 1;
+    const EXPORT_SCHEMA_VERSION = 2;
 
     //Filterwert für Helfer ohne erfasste Herkunft
     const ORIGIN_FILTER_UNKNOWN = 'unknown';
@@ -122,10 +123,17 @@ class HelperController extends Controller
             'origin' => ['nullable', 'string', 'max:191'],
         ]);
 
+        //only admins of the client see the tags of its users, internal ones too
+        $showTags = Auth::user()->isAdmin();
+        $filter['tags'] = $showTags ? $this->requestedTags($request) ?? [] : [];
+
         $statuses = !empty($filter['include_yellow']) ? Client_user::AVAILABLE_STATUSES : [Client_user::STATUS_GREEN];
         $users = $this->helperQuery($filter)->approvedInClient($client->id, $statuses)->get();
+        if ($showTags) {
+            (new Collection($users->map->clientUserOf($client->id)->all()))->load('tags');
+        }
 
-        $rows = $users->map(function ($user) use ($client) {
+        $rows = $users->map(function ($user) use ($client, $showTags) {
             $membership = $user->clientUserOf($client->id);
 
             return [
@@ -138,6 +146,7 @@ class HelperController extends Controller
                 $membership->helperOriginType === null ? '' : $membership->originTypeLabel(),
                 $membership->helperOriginName,
                 $user->qualifications->pluck('short')->implode('|'),
+                $showTags ? $membership->tags->pluck('name')->implode('|') : '',
             ];
         });
 
@@ -149,7 +158,7 @@ class HelperController extends Controller
             fwrite($out, "\xEF\xBB\xBF"); //BOM, damit Excel UTF-8 erkennt
             $this->writeCsvRow($out, [
                 'schema_version', 'einsatz_gliederung', 'nachname', 'vorname', 'mobilnummer', 'aktivstatus_ampel',
-                'herkunftstyp', 'herkunft_gliederung', 'qualifikationen',
+                'herkunftstyp', 'herkunft_gliederung', 'qualifikationen', 'tags',
             ]);
             foreach ($rows as $row) {
                 $this->writeCsvRow($out, $row);
@@ -403,9 +412,9 @@ class HelperController extends Controller
             });
         }
 
-        if (!empty($filter['origin_type']) || !empty($filter['origin'])) {
+        if (!empty($filter['origin_type']) || !empty($filter['origin']) || !empty($filter['tags'])) {
             $query->whereHas('client_user', function ($query) use ($filter, $clientId) {
-                $query->where('client_user.client_id', '=', $clientId);
+                $query->where('client_user.client_id', '=', $clientId)->withTags($filter['tags'] ?? []);
 
                 if (!empty($filter['origin_type'])) {
                     $filter['origin_type'] === self::ORIGIN_FILTER_UNKNOWN
@@ -442,6 +451,9 @@ class HelperController extends Controller
         }
         if (!empty($filter['origin'])) {
             $parts[] = 'Herkunft: ' . $filter['origin'];
+        }
+        if (!empty($filter['tags'])) {
+            $parts[] = 'Tags: ' . Tag::ordered()->whereIn('id', $filter['tags'])->pluck('name')->implode(' oder ');
         }
         return implode(', ', $parts);
     }
