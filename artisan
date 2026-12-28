@@ -1,6 +1,8 @@
 #!/usr/bin/env php
 <?php
 
+require __DIR__.'/docker/check-runtime.php';
+
 /*
 |--------------------------------------------------------------------------
 | Register The Auto Loader
