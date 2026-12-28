@@ -25,7 +25,7 @@ class StoreService extends FormRequest
     public function rules()
     {
         return [
-            'date' => 'required|date_format:d m Y H:i|after:yesterday',
+            'date' => 'required|date_format:Y-m-d\TH:i|after:yesterday',
         ];
     }
 }
