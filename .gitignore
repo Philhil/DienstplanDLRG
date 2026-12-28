@@ -13,3 +13,5 @@ yarn-error.log
 supervisord.log
 package-lock.json
 public/mix-manifest.json
+/tests/Browser/console
+/tests/Browser/screenshots
