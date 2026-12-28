@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use hisorange\BrowserDetect\Facade as Browser;
 use Tests\TestCase;
 
 class ProductionSetupTest extends TestCase
@@ -46,5 +48,18 @@ class ProductionSetupTest extends TestCase
         //the proxy appends the real address to whatever the client has sent
         $this->get('/_test/request', ['X-Forwarded-For' => '198.51.100.1, 203.0.113.7'])
             ->assertJson(['ip' => '203.0.113.7']);
+    }
+
+    /** Classes missing in cache.serializable_classes come back from the cache as broken objects. */
+    public function test_mobile_check_works_with_a_result_from_the_cache()
+    {
+        config(['cache.stores.array.serialize' => true]);
+        Cache::forgetDriver('array');
+        $agent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1';
+
+        foreach (['calculated', 'cached'] as $source) {
+            Browser::clearResolvedInstances();
+            $this->assertTrue(Browser::parse($agent)->isMobile(), $source);
+        }
     }
 }
