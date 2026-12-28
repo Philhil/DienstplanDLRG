@@ -1,0 +1,44 @@
+\chapter{Helferübersicht}
+\label{cha:helper}
+Die Helferübersicht zeigt Administratoren, mit wie vielen Helfern die Gliederung rechnen kann (Abbildung \ref{fig:view_helper} \textit{\nameref{fig:view_helper}}). Gezählt werden nur freigegebene Benutzer der Gliederung.
+
+\begin{figure}[H]
+ \begin{addmargin}{-0.2\linewidth}
+   \centering 
+   \includegraphics[width=15cm]{Bilder/view_helper.png}
+ \end{addmargin} 
+ \caption[Helferübersicht]{Helferübersicht mit offenen Zuordnungen}
+ \label{fig:view_helper}
+\end{figure}
+
+\section{Status und Herkunft}
+\label{sec:helper_status}
+Jeder Helfer hat einen Status:
+\begin{description}
+	\item[\textbf{aktiv:}] kommt zu Diensten, Einsätzen und Übungen.
+	\item[\textbf{gelegentlich aktiv:}] kommt gegebenenfalls zu größeren Einsätzen.
+	\item[\textbf{nicht aktiv:}] kommt zurzeit nicht. Die Person bleibt gespeichert und bekommt weiterhin E-Mails.
+\end{description}
+
+\noindent Die Herkunft gibt an, aus welcher Gliederung ein Helfer kommt und ob er intern oder extern ist. Status und Herkunft werden von den Administratoren gepflegt, entweder beim Bearbeiten eines Benutzers oder für mehrere Personen auf einmal (Kapitel \ref{sec:admin_benutzerverwaltung} \nameref{sec:admin_benutzerverwaltung}). Bei einer Änderung des Status wird ein Grund angegeben. Dieser bleibt dauerhaft gespeichert, deshalb gehören dort keine Angaben zur Gesundheit hinein.
+
+\section{Empfehlungen}
+\label{sec:helper_recommendation}
+Unter \glqq Offene Zuordnungen\grqq{} stehen Personen ohne Herkunft und Personen, bei denen der Status nicht mehr zu den Teilnahmen passt. Das Portal schlägt dann einen neuen Status vor. \textbf{Er ändert sich nur, wenn ein Administrator die Empfehlung übernimmt.} Mehrere Personen können gleichzeitig ausgewählt und bearbeitet werden.
+
+\vspace*{5mm} \noindent So entsteht die Empfehlung:
+\begin{itemize}
+	\item Ab der eingestellten Zahl an Teilnahmen in der Saison (Standard: 3) gilt ein Helfer als aktiv, darunter als gelegentlich aktiv.
+	\item Wer mehr als eine Saison nicht teilgenommen hat, gilt als nicht aktiv.
+	\item In den ersten sechs Monaten einer Saison zählt auch die letzte Saison.
+	\item Neue Mitglieder bekommen in ihrer ersten Saison keine Empfehlung, ebenso niemand in den ersten 90 Tagen nach einer Statusänderung.
+	\item Eine abgelehnte Empfehlung kommt erst wieder, wenn ein anderer Status empfohlen wird, sich der Status ändert oder eine neue Saison beginnt.
+\end{itemize}
+
+\section{Auswertung und Export}
+\label{sec:helper_export}
+Die Seite zeigt außerdem die Zahl der Helfer je Qualifikation und je Herkunfts-Gliederung. Über den CSV-Export kann die Liste heruntergeladen werden, zum Beispiel für eine Tabellenkalkulation. Sie enthält Name, Handynummer, Status, Herkunft, Qualifikationen und Tags, auch interne. Sie kann nach Status, Qualifikation und Tags eingeschränkt werden.
+
+\begin{lamp}[frametitle={Umgang mit dem Export}]
+	Die Datei enthält persönliche Daten. Sie sollte nur an Personen gegeben werden, die sie für ihre Aufgabe brauchen, und danach gelöscht werden. Jeder Export wird im Änderungsprotokoll vermerkt.
+\end{lamp}

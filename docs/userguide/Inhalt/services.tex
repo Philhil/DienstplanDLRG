@@ -1,8 +1,8 @@
 \chapter{Dienste}
 \label{cha:dienste}
-Die Dienstübersicht zeigt alle zukünftigen Dienste absteigend sortiert nach Datum. Jeder Dienst wird als Block klar getrennt und übersichtlich dargestellt. In Abbildung \ref{fig:view_service} \textit{\nameref{fig:view_service}} ist ein einzelner Dienst exemplarisch abgebildet.
+Die Dienstübersicht zeigt alle zukünftigen Dienste sortiert nach Datum, der nächste Termin steht oben. Jeder Dienst wird als Block klar getrennt und übersichtlich dargestellt. In Abbildung \ref{fig:view_service} \textit{\nameref{fig:view_service}} ist ein einzelner Dienst exemplarisch abgebildet.
 
-\begin{figure}[h]
+\begin{figure}[H]
  \begin{addmargin}{-0.2\linewidth}
    \centering 
    \includegraphics[width=20cm]{Bilder/view_service.png}
@@ -11,44 +11,67 @@ Die Dienstübersicht zeigt alle zukünftigen Dienste absteigend sortiert nach Da
  \label{fig:view_service}
 \end{figure}
 
-\noindent Jeder Dienst ist mit Tag und Datum beschriftet. Darunter kann eine Bemerkung bzw. Beschreibung hinterlegt sein. Die einzelnen Positionen des Dienstes werden als Tabelle dargestellt. Positionen welche für eine Mindestbesatzung notwendig sind, werden unterstrichen dargestellt.
-\noindent Dem Benutzer kann eine Position in fünf verschiedenen Ansichten präsentiert werden mit welchen er zum teil Interagieren kann.
-Diese sind in der folgenden Tabelle aufgezeigt. Beispiele beziehen sich immer auf die Abbildung \ref{fig:view_service} \textit{\nameref{fig:view_service}}
+\noindent Jeder Dienst ist mit Tag und Datum beschriftet. Darunter kann eine Bemerkung bzw. Beschreibung und der Ort hinterlegt sein. Rechts stehen die Tags des Dienstes. Die einzelnen Positionen des Dienstes werden als Tabelle dargestellt. Positionen welche für eine Mindestbesatzung notwendig sind, werden unterstrichen dargestellt.
+\noindent Dem Benutzer kann eine Position in verschiedenen Ansichten präsentiert werden, mit welchen er zum Teil interagieren kann. Die Beispiele beziehen sich auf die Abbildungen \ref{fig:view_service} \textit{\nameref{fig:view_service}} und \ref{fig:view_service_own} \textit{\nameref{fig:view_service_own}}.
 
 \begin{itemize}
-\item Melden (bsp. Position 4): Diese Position ist noch nicht zugeteilt. Der Benutzer kann sich hierzu melden.
-\item Melden deaktiviert (bsp. Position 1): Diese Position ist noch nicht zugeteilt. Der Benutzer hat aber nicht die entsprechende Qualifikation und kann sich somit für die Position nicht melden.
-\item Position bestätigt (bsp. Position 2): Die Position ist bereits zugeteilt.
-\item Position bestätigt (bsp. Position 3): Diese Position ist an den Benutzer zugeordnet. Alle zugeordneten Positionen des eigenen Benutzers werden zur besseren Übersicht hellgrün dargestellt.
-\item Für Position gemeldet, noch nicht bestätigt (bsp. Position 5): Für diese Position hat der Benutzer sich bereits gemeldet. Solange dies durch die Administratoren noch nicht bestätigt ist, kann die Meldung zurück gezogen werden.
+\item Melden (Abbildung \ref{fig:view_service}, Rettungsschwimmer): Diese Position ist noch nicht zugeteilt. Der Benutzer kann sich hierzu melden. Bei Diensten ohne Freigabe steht hier \glqq Eintragen\grqq{}.
+\item Melden deaktiviert (Abbildung \ref{fig:view_service}, Sanitäter): Diese Position ist noch nicht zugeteilt. Der Benutzer hat aber nicht die entsprechende Qualifikation oder ist in diesem Dienst bereits auf einer anderen Position eingeteilt.
+\item Position zugeteilt (Abbildung \ref{fig:view_service}, Bootsführer): Die Position ist bereits an eine andere Person zugeteilt.
+\item Meldung zurückziehen (Abbildung \ref{fig:view_service}, Praktikant): Für diese Position hat der Benutzer sich bereits gemeldet. Solange dies durch die Administratoren noch nicht bestätigt ist, kann die Meldung zurückgezogen werden.
+\item Eigene Position (Abbildung \ref{fig:view_service_own}, Rettungsschwimmer): Diese Position ist dem Benutzer zugeordnet. Eigene Positionen werden zur besseren Übersicht hellgrün dargestellt.
 \end{itemize}
 
-\noindent Die in den orangenen Kästen dargestellten Zahlen stehen für die Anzahl an bereits gemeldeten Benutzern für diese Position. Ein Benutzer kann sich für beliebig viele Positionen eines Dienstes melden. Ebenso können beliebig viele Benutzer sich für eine Position melden. Durch die Administratoren wird nur einer Benutzer für eine Position bestätigt.
+\begin{figure}[H]
+ \begin{addmargin}{-0.2\linewidth}
+   \centering 
+   \includegraphics[width=20cm]{Bilder/view_service_own.png}
+ \end{addmargin} 
+ \caption[Dienst mit eigener Position]{Dienst mit eigener Position}
+ \label{fig:view_service_own}
+\end{figure}
 
-\noindent Positionen können Kommentare beinhalten (bsp. Position 1). Mit Kommentaren können geteilte Positionen (Position 1 nur bis 14 Uhr) realisiert werden. Des weiteren können mit Kommentaren auch auf Besonderheiten zu dieser Position hingewiesen werden.
+\noindent Die in den orangenen Kästen dargestellten Zahlen stehen für die Anzahl an bereits gemeldeten Benutzern für diese Position. Ein Benutzer kann sich für beliebig viele Positionen eines Dienstes melden. Ebenso können beliebig viele Benutzer sich für eine Position melden. Die Administratoren bestätigen für jede Position nur einen Benutzer.
 
+\noindent Positionen können Kommentare beinhalten (Abbildung \ref{fig:view_service}, Sanitäter). Mit Kommentaren können geteilte Positionen (Sanitäter nur bis 14 Uhr) realisiert werden. Des weiteren können mit Kommentaren auch auf Besonderheiten zu dieser Position hingewiesen werden.
+
+
+\section{Filtern und Sortieren}
+\label{sec:dienste_filter}
+Oberhalb der Dienste kann nach Tags gefiltert werden, zum Beispiel nur \glqq Wache See\grqq{}. Der Filter bleibt gespeichert und gilt auch beim nächsten Besuch, bis wieder alle Dienste angezeigt werden. Dieselbe Funktion gibt es bei den Fortbildungen und Nachrichten.
+
+\section{Aus einem Dienst austragen}
+\label{sec:dienste_leave}
+\textit{{\small Diese Funktion ist nicht bei allen Gliederungen aktiv.}}
+Erlaubt es die Gliederung, erscheint an der eigenen Position ein roter Papierkorb (Abbildung \ref{fig:view_service_own} \textit{\nameref{fig:view_service_own}}). Damit kann der Benutzer sich bis zu einer von der Gliederung festgelegten Frist selbst austragen. Die Position ist danach wieder frei und die Administratoren werden per E-Mail informiert. Nach Ablauf der Frist muss mit den Administratoren Kontakt aufgenommen werden.
+
+\section{Dienstverantwortliche und Helfer informieren}
+\label{sec:dienste_focal}
+Für einen Dienst können eine oder mehrere Personen als Dienstverantwortliche festgelegt werden. Sie sind an dem Symbol neben der Position zu erkennen (Abbildung \ref{fig:view_service_own}, Bootsführer).
+
+\vspace*{5mm} \noindent Dienstverantwortliche und Administratoren können über die drei kleinen Punkte rechts oben am Dienst \glqq Helfer informieren\grqq{} wählen und einen Text eingeben, zum Beispiel Treffpunkt oder Ausrüstung. Die eingeteilten Helfer bekommen den Text per E-Mail.
 
 \section{Mobile Ansicht}
 \label{sec:dienste_mobile}
-Die GUI auf Mobilgeräten, wie \zB Smartphones oder Tablets, weicht von der Desktopversion leicht ab. Die einzelnen Dienste sind eingeklappt und können mit einem Tippen auf den kleinen Pfeil oder das Datum ausgeklappt werden (\ref{fig:view_service_mobile_close} \textit{\nameref{fig:view_service_mobile_close}}). 
+Die Ansicht auf Mobilgeräten wie Smartphones oder Tablets weicht von der Desktopversion leicht ab. Die einzelnen Dienste sind eingeklappt und können mit einem Tippen auf den kleinen Pfeil oder das Datum ausgeklappt werden (Abbildung \ref{fig:view_service_mobile_close} \textit{\nameref{fig:view_service_mobile_close}}). 
 
 
-\begin{figure}[h]
+\begin{figure}[H]
  \begin{addmargin}{-0.2\linewidth}
    \centering 
-   \includegraphics[width=20cm]{Bilder/view_service_mobile_close.png}
+   \includegraphics[width=8cm]{Bilder/view_service_mobile_close.png}
  \end{addmargin} 
  \caption[Dienste Übersicht Mobil]{Dienstplan Dienste Übersicht Mobil eingeklappt}
  \label{fig:view_service_mobile_close}
 \end{figure}
 
 
-\noindent Die rot hinterlegte Zahl zwischen dem kleinen Pfeil und dem Datum gibt die Anzahl der noch nicht zugewiesenen Positionen eines Dienstes an. Die Berechnung stützt sich hierbei lediglich auf Positionen welche für eine Mindestbesatzung relevant sind. In Abbildung \ref{fig:view_service_mobile} \textit{\nameref{fig:view_service_mobile}} ist die Zahl 6 zu sehen da wie in der ausgeklappten Ansicht zu sehen ist, 6 Positionen noch nicht zugewiesen wurden.
+\noindent Die rot hinterlegte Zahl zwischen dem kleinen Pfeil und dem Datum gibt die Anzahl der noch nicht zugewiesenen Positionen eines Dienstes an. Die Berechnung stützt sich hierbei lediglich auf Positionen welche für eine Mindestbesatzung relevant sind. In Abbildung \ref{fig:view_service_mobile} \textit{\nameref{fig:view_service_mobile}} ist die Zahl 3 zu sehen, da drei der vier Positionen noch nicht zugewiesen sind.
 
-\begin{figure}[h]
+\begin{figure}[H]
  \begin{addmargin}{-0.2\linewidth}
    \centering 
-   \includegraphics[width=20cm]{Bilder/view_service_mobile.png}
+   \includegraphics[width=7cm]{Bilder/view_service_mobile.png}
  \end{addmargin} 
  \caption[Dienste Übersicht Mobil Ausgeklappt]{Dienstplan Dienste Übersicht Mobil ausgeklappt}
  \label{fig:view_service_mobile}
