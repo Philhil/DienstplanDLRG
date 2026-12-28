@@ -133,4 +133,21 @@ class ImportantPagesTest extends BrowserTestCase
             $browser->press('Filtern')->waitForLink('Zurücksetzen')->waitUntilMissingText('Bernd')->assertSee('Anna');
         });
     }
+
+    public function test_page_stays_in_place_when_the_last_helper_is_selected()
+    {
+        foreach (range(1, 30) as $number) {
+            $this->makePerson("Helfer$number");
+        }
+
+        $this->browse(function (Browser $browser) {
+            $last = '#helper-open-table tbody tr:last-child';
+            $this->login($browser, $this->admin, '/helper')
+                ->script("document.querySelector('$last label').scrollIntoView({block: 'center', behavior: 'instant'});");
+            $before = $browser->script('return Math.round(window.scrollY);')[0];
+            $browser->click("$last label")->assertChecked("$last input[type=checkbox]");
+
+            $this->assertEquals($before, $browser->script('return Math.round(window.scrollY);')[0]);
+        });
+    }
 }
