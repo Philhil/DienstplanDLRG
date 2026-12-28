@@ -1,6 +1,6 @@
 <?php
 
-// The packages of the offer page. The confirmation mail of an order uses the same texts.
+// What customers can order, shown on the offer page. The confirmation mail of an order uses the same texts.
 return [
     'basic' => [
         'name' => 'Basis Paket',

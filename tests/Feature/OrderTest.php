@@ -44,8 +44,8 @@ class OrderTest extends TestCase
 
         $html = Mail::queued(OrderDone::class)->sole()->render();
         $this->assertStringContainsString('Modul Dienstplan', $html);
-        $this->assertStringContainsString(config("packages.$package.name"), $html);
-        $this->assertStringContainsString(config("packages.$package.description"), $html);
+        $this->assertStringContainsString(config("offers.$package.name"), $html);
+        $this->assertStringContainsString(config("offers.$package.description"), $html);
         $this->assertStringNotContainsString('TODO', $html);
         $this->assertSame([$training, $statistic], [str_contains($html, 'Modul Training'), str_contains($html, 'Modul Erweiterte Analyse')]);
     }

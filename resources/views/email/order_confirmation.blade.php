@@ -11,8 +11,8 @@ Name: {{$client->name}}<br>
 Rechnungsadresse: {{$order['client_billing']}} <br>
 Gliederungsanschrift: {{$order['client_billing_address']}} <br>
 
-Gebuchtes Paket: {{ config('packages.'.$order['package'].'.name') }}<br>
-{{ config('packages.'.$order['package'].'.description') }}<br>
+Gebuchtes Paket: {{ config('offers.'.$order['package'].'.name') }}<br>
+{{ config('offers.'.$order['package'].'.description') }}<br>
 <br>
 Aktivierte Module: <br>
 @if(in_array('module_default', $order))- Modul Dienstplan + Grundfunktionen <br> @endif
