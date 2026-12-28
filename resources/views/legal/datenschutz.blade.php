@@ -23,6 +23,8 @@
                     <li><a class="index-link" href="#m13">Maßgebliche Rechtsgrundlagen</a></li>
                     <li><a class="index-link" href="#m27">Sicherheitsmaßnahmen</a></li>
                     <li><a class="index-link" href="#m12">Löschung von Daten</a></li>
+                    <li><a class="index-link" href="#profilbilder">Profilbilder</a></li>
+                    <li><a class="index-link" href="#aenderungsprotokoll">Änderungsprotokoll</a></li>
                     <li><a class="index-link" href="#m134">Einsatz von Cookies</a></li>
                     <li><a class="index-link" href="#m225">Bereitstellung des Onlineangebotes und Webhosting</a></li>
                     <li><a class="index-link" href="#m451">Single-Sign-On-Anmeldung</a></li>
@@ -50,10 +52,12 @@
 
                 <ul>
                     <li>Bestandsdaten (z.B. Namen, Adressen).</li>
+                    <li>Bilddaten (freiwillige Profilbilder).</li>
                     <li>Inhaltsdaten (z.B. Eingaben in Onlineformularen).</li>
                     <li>Kontaktdaten (z.B. E-Mail, Telefonnummern).</li>
                     <li>Meta-/Kommunikationsdaten (z.B. Geräte-Informationen, IP-Adressen).</li>
                     <li>Nutzungsdaten (z.B. besuchte Webseiten, Interesse an Inhalten, Zugriffszeiten).</li>
+                    <li>Protokolldaten (Änderungen an Benutzerkonten, Rechten, Qualifikationen und Status).</li>
                 </ul>
                 <h3>Kategorien betroffener Personen</h3>
                 <ul>
@@ -65,7 +69,9 @@
                     <li>Anmeldeverfahren.</li>
                     <li>Bereitstellung unseres Onlineangebotes und Nutzerfreundlichkeit.</li>
                     <li>Direktmarketing (z.B. per E-Mail oder postalisch).</li>
+                    <li>Gegenseitiges Erkennen der Mitglieder im Dienst.</li>
                     <li>Kontaktanfragen und Kommunikation.</li>
+                    <li>Nachvollziehbarkeit von Änderungen.</li>
                     <li>Erbringung vertraglicher Leistungen und Kundenservice.</li>
                 </ul>
                 <h3 id="m13">Maßgebliche Rechtsgrundlagen</h3>
@@ -138,6 +144,72 @@
 
                 <p>Unsere Datenschutzhinweise können ferner weitere Angaben zu der Aufbewahrung und Löschung von Daten
                     beinhalten, die für die jeweiligen Verarbeitungen vorrangig gelten.</p>
+
+                <h2 id="profilbilder">Profilbilder</h2>
+                <p>Sie können in Ihrem Profil ein Bild von sich hochladen. Das ist freiwillig. Ohne Bild haben Sie keine
+                    Nachteile, es werden dann Ihre Initialen angezeigt. Nur Sie selbst können ein Bild für Ihr Konto
+                    hochladen.</p>
+
+                <p>Das Bild wird vor dem Hochladen in Ihrem Browser zugeschnitten und verkleinert. Gespeichert wird nur
+                    dieses kleine Bild, ohne Zusatzinformationen wie Aufnahmeort oder Aufnahmezeit. Es liegt auf unserem
+                    Server und wird nicht zur automatischen Gesichtserkennung verwendet.</p>
+
+                <p>Sehen können das Bild nur angemeldete und freigegebene Mitglieder der Gliederungen, in denen Sie selbst
+                    freigegeben sind, sowie die Administratoren des Portals. Administratoren Ihrer Gliederung können ein
+                    ungeeignetes Bild löschen.</p>
+
+                <p>Mit dem Hochladen willigen Sie in diese Verarbeitung ein. Sie können die Einwilligung jederzeit für die
+                    Zukunft widerrufen, indem Sie das Bild in Ihrem Profil löschen. Die Verarbeitung bis dahin bleibt
+                    rechtmäßig.</p>
+
+                <ul class="m-elements">
+                    <li><strong>Verarbeitete Datenarten:</strong> Bilddaten (Profilbild).</li>
+                    <li><strong>Betroffene Personen:</strong> Nutzer, die ein Profilbild hochladen.</li>
+                    <li><strong>Zwecke der Verarbeitung:</strong> Gegenseitiges Erkennen der Mitglieder im Dienst.</li>
+                    <li><strong>Speicherdauer:</strong> Bis Sie das Bild löschen oder ersetzen oder bis Ihr Konto gelöscht
+                        wird. Im Zwischenspeicher eines Browsers, in dem das Bild schon angezeigt wurde, kann es länger
+                        vorhanden sein.
+                    </li>
+                    <li><strong>Rechtsgrundlagen:</strong> Einwilligung (Art. 6 Abs. 1 S. 1 lit. a. DSGVO).</li>
+                </ul>
+
+                <h2 id="aenderungsprotokoll">Änderungsprotokoll</h2>
+                <p>Wichtige Änderungen im Portal werden protokolliert, damit nachvollziehbar bleibt, wer was wann geändert
+                    hat. Festgehalten werden:</p>
+
+                <ul>
+                    <li>Anträge auf Aufnahme in eine Gliederung, Freigaben und das Entfernen aus einer Gliederung,</li>
+                    <li>Änderungen an Rechten, zum Beispiel als Administrator,</li>
+                    <li>das Zuordnen und Entfernen von Qualifikationen,</li>
+                    <li>Änderungen am Einsatzstatus und an der Herkunft eines Helfers sowie abgelehnte Empfehlungen,</li>
+                    <li>Änderungen an Benutzerdaten (z.B. Name, E-Mail-Adresse, Handynummer) durch andere Personen und das
+                        Löschen eines Kontos. Änderungen an den eigenen Daten werden nicht protokolliert,
+                    </li>
+                    <li>das Herunterladen der Helferliste.</li>
+                </ul>
+
+                <p>Ein Eintrag enthält den Zeitpunkt, die Person, die geändert hat, die betroffene Person, die Art der
+                    Änderung, in der Regel den alten und den neuen Wert und gegebenenfalls einen Grund. Passwörter
+                    werden nicht protokolliert. Sehen können die Einträge nur die Administratoren der jeweiligen
+                    Gliederung und des Portals.</p>
+
+                <ul class="m-elements">
+                    <li><strong>Verarbeitete Datenarten:</strong> Bestandsdaten (z.B. Namen), Kontaktdaten (z.B. E-Mail,
+                        Telefonnummern), Protokolldaten.
+                    </li>
+                    <li><strong>Betroffene Personen:</strong> Nutzer.</li>
+                    <li><strong>Zwecke der Verarbeitung:</strong> Nachvollziehbarkeit von Änderungen, Aufklärung von Fehlern
+                        und Schutz vor Missbrauch von Rechten.
+                    </li>
+                    <li><strong>Speicherdauer:</strong> Die Einträge werden dauerhaft gespeichert, auch über die Löschung
+                        eines Kontos hinaus.
+                    </li>
+                    <li><strong>Rechtsgrundlagen:</strong> Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f. DSGVO). Unser
+                        Interesse ist, Änderungen an Rechten, Qualifikationen und Status nachvollziehen zu können. Sie können
+                        dieser Verarbeitung aus Gründen, die sich aus Ihrer besonderen Situation ergeben, widersprechen
+                        (Art. 21 DSGVO).
+                    </li>
+                </ul>
 
                 <h2 id="m134">Einsatz von Cookies</h2>
                 <p>Cookies sind Textdateien, die Daten von besuchten Websites oder Domains enthalten und von einem
