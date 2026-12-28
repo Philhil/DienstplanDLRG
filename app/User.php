@@ -25,7 +25,7 @@ class User extends Authenticatable
             }
         });
 
-        //the database also deletes the memberships and the services finalized by the user
+        //the database also deletes the memberships
         static::deleted(function ($user) {
             Tag::removeOrphans();
             DB::afterCommit(fn () => ProfilePicture::delete($user));
