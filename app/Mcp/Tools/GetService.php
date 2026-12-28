@@ -12,7 +12,7 @@ class GetService extends ClientTool
     protected string $name = 'get_service';
 
     protected string $description = 'Shows one service with all its positions, equal positions as one line with their ids. '
-        . 'A position is only "free" or "assigned", never who has it. Comments are not given, only whether there is one.';
+        . 'A position is only "free" or "assigned", never who has it.';
 
     public function schema(JsonSchema $schema): array
     {

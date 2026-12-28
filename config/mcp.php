@@ -15,7 +15,7 @@ return [
 
     /* Applications may only register with redirect addresses below these prefixes (comma separated in .env). */
     'redirect_domains' => array_values(array_filter(array_map('trim', explode(',',
-        env('MCP_REDIRECT_DOMAINS', 'https://claude.ai/api/mcp,https://claude.com/api/mcp,http://localhost')
+        env('MCP_REDIRECT_DOMAINS', 'https://claude.ai/api/mcp,https://claude.com/api/mcp,https://chatgpt.com/connector/oauth,http://localhost')
     )))),
 
     /* Custom schemes like "cursor" for desktop applications, none are allowed. */

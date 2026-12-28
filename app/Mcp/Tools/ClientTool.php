@@ -17,8 +17,8 @@ use Laravel\Mcp\Server\Tool;
 /**
  * Base of all tools: only for admins and only for objects of their current client.
  *
- * No tool may return personal data. Texts typed in by people (comment, location) can contain names, so they are never
- * returned, only whether there is one. Always use serviceData() and groupPositions() for the answers.
+ * No tool may return data of users (name, mail, phone, status, id). Locations and comments of services and positions are
+ * allowed. Always use serviceData() and groupPositions() for the answers.
  */
 abstract class ClientTool extends Tool
 {
@@ -136,8 +136,8 @@ abstract class ClientTool extends Tool
         return ($service->exists ? ['id' => $service->id, 'link' => route('service.edit', $service->id)] : []) + [
             'date' => $service->date->format(self::DATE_FORMAT),
             'end' => $service->dateEnd?->format(self::DATE_FORMAT),
-            'has_location' => (string) $service->location !== '',
-            'has_comment' => (string) $service->comment !== '',
+            'location' => $service->location ?: null,
+            'comment' => $service->comment ?: null,
             'hastoauthorize' => (bool) $service->hastoauthorize,
             'tags' => $service->tags->pluck('name')->all(),
         ];
@@ -160,7 +160,7 @@ abstract class ClientTool extends Tool
                 'count' => $group->count(),
                 'required' => (bool) $group[0]['requiredposition'],
                 'status' => $group[0]['user_id'] === null ? 'free' : 'assigned',
-                'has_comment' => (string) $group[0]['comment'] !== '',
+                'comment' => $group[0]['comment'] ?: null,
             ] + (isset($group[0]['id']) ? ['position_ids' => $group->pluck('id')->all()] : []))->values()->all();
     }
 

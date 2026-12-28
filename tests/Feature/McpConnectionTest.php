@@ -143,10 +143,10 @@ class McpConnectionTest extends TestCase
 
     public function test_only_allowed_redirect_domains()
     {
-        foreach ([self::REDIRECT, 'http://127.0.0.1:1234/callback'] as $redirect) {
+        foreach ([self::REDIRECT, 'https://chatgpt.com/connector/oauth/abc', 'http://127.0.0.1:1234/callback'] as $redirect) {
             $this->register($redirect)->assertCreated();
         }
-        foreach (['https://evil.example/callback', 'https://claude.ai/share/x', 'https://claude.ai/api/mcp/%2e%2e/x', 'cursor://callback/x'] as $redirect) {
+        foreach (['https://evil.example/callback', 'https://claude.ai/share/x', 'https://chatgpt.com/share/x', 'https://claude.ai/api/mcp/%2e%2e/x', 'cursor://callback/x'] as $redirect) {
             $this->register($redirect)->assertStatus(400);
         }
     }

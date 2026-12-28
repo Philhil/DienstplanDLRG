@@ -174,9 +174,9 @@
                             </tr>
                             @if(config('mcp.enabled'))
                             <tr class="strikeout">
-                                <td>KI-Assistent</td>
+                                <td>KI-Assistent (MCP)</td>
                                 <td>
-                                    <p>Admins dieser Gliederung können einen KI-Assistenten wie Claude verbinden, der große Dienste anlegt, kopiert und ändert. Der Anbieter des Assistenten erhält Dienste, Qualifikationen und Tags, aber keine Daten von Personen.</p>
+                                    <p>Admins dieser Gliederung können einen KI-Assistenten wie Claude oder ChatGPT über die Schnittstelle MCP (Model Context Protocol) verbinden, der große Dienste anlegt, kopiert und ändert. Der Anbieter des Assistenten erhält Dienste mit Ort und Bemerkungen, Qualifikationen und Tags, aber keine Daten von Nutzern wie Name oder Handynummer.</p>
                                 </td>
                                 <td>
                                     <div class="switch">

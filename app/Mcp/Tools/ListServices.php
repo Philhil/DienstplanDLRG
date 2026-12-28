@@ -14,8 +14,8 @@ class ListServices extends ClientTool
 {
     protected string $name = 'list_services';
 
-    protected string $description = 'Lists the services of the client in a period, sorted by date, with their tags and the number of positions. '
-        . 'Title, comment and location are not given: identify a service by its date and tags or let the user open the link. Use get_service for the positions.';
+    protected string $description = 'Lists the services of the client in a period, sorted by date, with location, comment, tags and the number of positions. '
+        . 'Use get_service for the positions.';
 
     public function schema(JsonSchema $schema): array
     {

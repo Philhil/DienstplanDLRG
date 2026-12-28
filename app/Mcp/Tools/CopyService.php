@@ -14,7 +14,7 @@ class CopyService extends ClientTool
     protected string $name = 'copy_service';
 
     protected string $description = 'Creates a new service on another date from an existing (also past) one. Copies positions with their comments, location, comment, tags and duration, '
-        . 'but no persons: all positions of the new service are free. The copied texts are not shown to you, the user has to check them in the Dienstplan. '
+        . 'but no persons: all positions of the new service are free. '
         . 'Each successful call with dry_run = false creates another service. ' . self::PREVIEW_HINT;
 
     public function schema(JsonSchema $schema): array

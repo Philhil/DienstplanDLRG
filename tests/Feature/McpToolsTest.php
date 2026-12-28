@@ -118,7 +118,7 @@ class McpToolsTest extends TestCase
         return $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => (object) $params])->assertOk();
     }
 
-    public function test_no_tool_gives_personal_data()
+    public function test_no_tool_gives_data_of_users()
     {
         config(['app.debug' => true]); //errors would be sent with their message
         $a = $this->makeClient('A');
@@ -127,11 +127,11 @@ class McpToolsTest extends TestCase
         $helper = $this->makeMember($a, false, $person('Helfer') + ['id' => 987654321]);
         $applicant = $this->makeMember($a, false, $person('Bewerber') + ['id' => 987654322]);
         $qualification = $this->makeQualification($a);
-        $service = $this->makeService($a, '+1 day', ['location' => 'Ortgeheim bei Helfernachname', 'comment' => 'Dienstgeheim: Helfernachname fragen']);
+        $service = $this->makeService($a, '+1 day', ['location' => 'Seebad', 'comment' => 'Sommerfest']);
         $service->finalized_by = $helper->id;
         $service->save();
-        $this->makePosition($service, $qualification, $helper, 'Posgeheim Helfernachname');
-        PositionCandidature::create(['user_id' => $applicant->id, 'position_id' => $this->makePosition($service, $qualification, null, 'Posgeheim')->id]);
+        $this->makePosition($service, $qualification, $helper, 'Turm');
+        PositionCandidature::create(['user_id' => $applicant->id, 'position_id' => $this->makePosition($service, $qualification, null, 'Boot')->id]);
 
         Passport::actingAs($admin, ['mcp:use']);
         $tools = $this->postMcp('tools/list')->json('result.tools');
@@ -164,6 +164,9 @@ class McpToolsTest extends TestCase
         $secrets = ['geheim', '98765432'];
         foreach ([$admin, $helper, $applicant] as $user) {
             array_push($secrets, $user->name, $user->first_name, $user->email, $user->mobilenumber, $user->ical_token);
+        }
+        foreach (['Seebad', 'Sommerfest', 'Turm', 'Boot'] as $text) {
+            $this->assertStringContainsString($text, implode("\n", $answers)); //places and comments are allowed
         }
         foreach ($secrets as $secret) {
             $this->assertStringNotContainsStringIgnoringCase($secret, implode("\n", $answers));
@@ -207,7 +210,7 @@ class McpToolsTest extends TestCase
         $service = $this->ask($admin, ListServices::class, ['tag_ids' => [Tag::sole()->id]])['services'];
         $this->assertSame([[
             'id' => $next->id, 'link' => route('service.edit', $next->id), 'date' => $next->date->format('Y-m-d H:i'), 'end' => null,
-            'has_location' => false, 'has_comment' => true, 'hastoauthorize' => true, 'tags' => ['Seefest'],
+            'location' => null, 'comment' => 'Fest', 'hastoauthorize' => true, 'tags' => ['Seefest'],
             'positions' => 2, 'free_positions' => 1, 'free_required_positions' => 1,
         ]], $service);
     }
@@ -229,8 +232,8 @@ class McpToolsTest extends TestCase
         $preview = $this->ask($admin, CreateService::class, $arguments);
         $this->assertSame([0, 0, 0], [Service::count(), Position::count(), ActivityLog::count()]);
         $this->assertSame([
-            ['qualification_id' => $swimmer->id, 'qualification' => 'Schwimmer', 'count' => 30, 'required' => false, 'status' => 'free', 'has_comment' => true],
-            ['qualification_id' => $driver->id, 'qualification' => 'Bootsführer', 'count' => 1, 'required' => true, 'status' => 'free', 'has_comment' => false],
+            ['qualification_id' => $swimmer->id, 'qualification' => 'Schwimmer', 'count' => 30, 'required' => false, 'status' => 'free', 'comment' => 'Strand'],
+            ['qualification_id' => $driver->id, 'qualification' => 'Bootsführer', 'count' => 1, 'required' => true, 'status' => 'free', 'comment' => null],
         ], $preview['positions']);
         $this->assertSame(['Intern'], $preview['service']['tags']);
 

@@ -1,15 +1,16 @@
 # KI-Assistent (MCP-Server)
 
-Admins können einen KI-Assistenten wie Claude mit dem Dienstplan verbinden. Der Assistent liest eine Liste
+Admins können einen KI-Assistenten wie Claude oder ChatGPT mit dem Dienstplan verbinden, über die offene Schnittstelle
+MCP (Model Context Protocol). Der Assistent liest eine Liste
 (Excel, CSV, Text) und legt daraus einen Dienst mit vielen Positionen an, übernimmt einen früheren Dienst für ein neues
 Datum oder ändert viele Positionen auf einmal. Die Funktion ist ausgeschaltet, bis der Betreiber sie einschaltet: einmal für die ganze
-Installation (`.env`) und zusätzlich für jede Gliederung einzeln (Modul *KI-Assistent*). In der
+Installation (`.env`) und zusätzlich für jede Gliederung einzeln (Modul *KI-Assistent (MCP)*). In der
 Demo (`IS_DEMO=true`) bleibt sie immer aus.
 
 ## Für Admins
 
 1. Im Menü unter *Administration* **KI-Assistent** öffnen. Dort stehen die Adresse und die Anleitung.
-2. Die Adresse im Assistenten als Konnektor eintragen, sich im Dienstplan anmelden und den Zugriff erlauben.
+2. Die Adresse im Assistenten als eigene Verbindung (Konnektor, App, MCP-Server) eintragen, sich im Dienstplan anmelden und den Zugriff erlauben.
 3. Dem Assistenten sagen, was er tun soll, die Vorschau prüfen und zustimmen.
 4. Den Dienst über den Link öffnen und prüfen.
 
@@ -44,10 +45,10 @@ Grenzen:
 |---|---|
 | Name der Gliederung | Namen, Mailadressen, Telefonnummern, Status und IDs von Personen |
 | Namen der Qualifikationen und Tags, auch der internen | wer eingeteilt ist oder sich beworben hat |
-| Dienste: ID, Link, Beginn, Ende, Freigabe nötig | Bemerkung und Ort von Diensten, nur ob etwas eingetragen ist |
-| Positionen: ID, Qualifikation, Pflicht, frei oder eingeteilt | Bemerkungen von Positionen, nur ob etwas eingetragen ist |
+| Dienste: ID, Link, Beginn, Ende, Ort, Bemerkung, Freigabe nötig | |
+| Positionen: ID, Qualifikation, Pflicht, Bemerkung, frei oder eingeteilt | |
 
-- Bemerkungen und Orte sind freie Texte und können Namen enthalten. `copy_service` übernimmt sie, ohne sie auszugeben.
+- Orte und Bemerkungen sind freie Texte und werden unverändert ausgegeben. Dort keine Namen oder Telefonnummern eintragen.
 - Alles, was der Admin dem Assistenten schreibt oder hochlädt, erhält der Anbieter direkt. Listen vorher von Namen befreien.
   Deshalb auch keine Personennamen in Qualifikationen und Tags verwenden.
 - Beim Verbinden erhält die Anwendung ein Zugriffstoken. Darin steht die interne Nummer des Admins, der sie verbindet,
@@ -73,7 +74,7 @@ Grenzen:
    APP_URL=https://dienstplan.example.de
    MCP_ENABLED=true
    ```
-   Danach `php artisan config:clear`. Dann als Superadmin die Gliederung öffnen und bei den Modulen *KI-Assistent*
+   Danach `php artisan config:clear`. Dann als Superadmin die Gliederung öffnen und bei den Modulen *KI-Assistent (MCP)*
    einschalten, für jede Gliederung einzeln. Ausschalten sperrt ihre Verbindungen sofort. Wer `route:cache` benutzt, muss es nach jeder Änderung von `MCP_ENABLED` neu ausführen.
 5. **Webserver:** `/.well-known/oauth-…` muss bei Laravel ankommen (Regeln wie `location ~ /\.` sperren es oft), und der
    Header `Authorization` muss an PHP weitergereicht werden.
@@ -89,7 +90,8 @@ Grenzen:
 
 `config/mcp.php`: Zugriffstoken gelten 60 Minuten. Eine Verbindung endet, wenn sie 30 Tage nicht benutzt wird.
 `MCP_REDIRECT_DOMAINS` legt fest, zu welchen Adressen (Anfang der URL) die Anmeldung zurückführen darf, Standard:
-`https://claude.ai/api/mcp,https://claude.com/api/mcp,http://localhost`. Für andere Assistenten deren Adresse ergänzen.
+`https://claude.ai/api/mcp,https://claude.com/api/mcp,https://chatgpt.com/connector/oauth,http://localhost`.
+Das sind Claude, ChatGPT und Programme auf dem eigenen Rechner. Für andere Assistenten deren Adresse ergänzen.
 
 ### Ausschalten
 
