@@ -476,10 +476,9 @@ class TagTest extends TestCase
         $second = $this->makeMember($this->client);
         $this->membership($this->member)->syncTags([$kept->id]);
         $this->membership($second)->syncTags([$kept->id]);
-        //the database deletes the services finalized by a user together with the user
+        //the service stays when the user who closed it is deleted
         $finalized = $this->makeService('Abgeschlossen', $kept);
         $finalized->forceFill(['finalized_by' => $second->id])->save();
-        $last = $this->makeService('Letzter', $kept);
 
         $this->actingAs($this->admin)->get($this->tagList())->assertOk()->assertSee('bei 2 Einträgen verwendet');
         $this->delete("/tag/$tag->id")->assertRedirect($this->tagList());
@@ -488,13 +487,13 @@ class TagTest extends TestCase
         $this->get("/training/$training->id/delete")->assertRedirect();
         $this->get("/news/$news->id/delete")->assertRedirect();
         $this->delete("/qualification/$qualification->id")->assertRedirect();
-        $this->assertSame(4, DB::table('taggables')->count());
-        $this->delete('/client/' . $this->client->id . '/removeuser/' . $this->member->id)->assertRedirect();
         $this->assertSame(3, DB::table('taggables')->count());
+        $this->delete('/client/' . $this->client->id . '/removeuser/' . $this->member->id)->assertRedirect();
+        $this->assertSame(2, DB::table('taggables')->count());
 
         $superadmin = $this->makeMember($this->other, false, ['role' => 'admin']);
         $this->actingAs($superadmin)->delete("/user/$second->id")->assertRedirect();
-        $this->assertEquals([['service', $last->id]], DB::table('taggables')->get()->map(fn ($row) => [$row->taggable_type, $row->taggable_id])->all());
+        $this->assertEquals([['service', $finalized->id]], DB::table('taggables')->get()->map(fn ($row) => [$row->taggable_type, $row->taggable_id])->all());
 
         User::where('currentclient_id', $this->client->id)->update(['currentclient_id' => null]);
         $this->delete('/client/' . $this->client->id)->assertRedirect();
