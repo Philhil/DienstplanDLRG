@@ -23,10 +23,13 @@
                     <li><a class="index-link" href="#m13">Maßgebliche Rechtsgrundlagen</a></li>
                     <li><a class="index-link" href="#m27">Sicherheitsmaßnahmen</a></li>
                     <li><a class="index-link" href="#m12">Löschung von Daten</a></li>
+                    <li><a class="index-link" href="#profilbilder">Profilbilder</a></li>
+                    <li><a class="index-link" href="#aenderungsprotokoll">Änderungsprotokoll</a></li>
                     <li><a class="index-link" href="#m134">Einsatz von Cookies</a></li>
                     <li><a class="index-link" href="#m225">Bereitstellung des Onlineangebotes und Webhosting</a></li>
                     <li><a class="index-link" href="#m17">Newsletter und elektronische Benachrichtigungen</a></li>
                     <li><a class="index-link" href="#m328">Plugins und eingebettete Funktionen sowie Inhalte</a></li>
+                    <li><a class="index-link" href="#rechte">Ihre Rechte</a></li>
                 </ul>
                 <h2 id="m3">Verantwortlicher</h2>
 
@@ -49,10 +52,12 @@
 
                 <ul>
                     <li>Bestandsdaten (z.B. Namen, Adressen).</li>
+                    <li>Bilddaten (freiwillige Profilbilder).</li>
                     <li>Inhaltsdaten (z.B. Eingaben in Onlineformularen).</li>
                     <li>Kontaktdaten (z.B. E-Mail, Telefonnummern).</li>
                     <li>Meta-/Kommunikationsdaten (z.B. Geräte-Informationen, IP-Adressen).</li>
                     <li>Nutzungsdaten (z.B. besuchte Webseiten, Interesse an Inhalten, Zugriffszeiten).</li>
+                    <li>Protokolldaten (Änderungen an Benutzerkonten, Rechten, Qualifikationen und Status).</li>
                 </ul>
                 <h3>Kategorien betroffener Personen</h3>
                 <ul>
@@ -64,7 +69,9 @@
                     <li>Anmeldeverfahren.</li>
                     <li>Bereitstellung unseres Onlineangebotes und Nutzerfreundlichkeit.</li>
                     <li>Direktmarketing (z.B. per E-Mail oder postalisch).</li>
+                    <li>Gegenseitiges Erkennen der Mitglieder im Dienst.</li>
                     <li>Kontaktanfragen und Kommunikation.</li>
+                    <li>Nachvollziehbarkeit von Änderungen.</li>
                     <li>Erbringung vertraglicher Leistungen und Kundenservice.</li>
                 </ul>
                 <h3 id="m13">Maßgebliche Rechtsgrundlagen</h3>
@@ -137,6 +144,74 @@
 
                 <p>Unsere Datenschutzhinweise können ferner weitere Angaben zu der Aufbewahrung und Löschung von Daten
                     beinhalten, die für die jeweiligen Verarbeitungen vorrangig gelten.</p>
+
+                <h2 id="profilbilder">Profilbilder</h2>
+                <p>Sie können in Ihrem Profil ein Bild von sich hochladen. Das ist freiwillig. Ohne Bild haben Sie keine
+                    Nachteile, es werden dann Ihre Initialen angezeigt. Nur Sie selbst können ein Bild für Ihr Konto
+                    hochladen.</p>
+
+                <p>Das Bild wird vor dem Hochladen in Ihrem Browser zugeschnitten und verkleinert. Gespeichert wird nur
+                    dieses kleine Bild, ohne Zusatzinformationen wie Aufnahmeort oder Aufnahmezeit. Es liegt auf unserem
+                    Server und wird nicht zur automatischen Gesichtserkennung verwendet.</p>
+
+                <p>Sehen können das Bild nur angemeldete und freigegebene Mitglieder der Gliederungen, in denen Sie selbst
+                    freigegeben sind, sowie die Administratoren des Portals. Administratoren Ihrer Gliederung können ein
+                    ungeeignetes Bild löschen.</p>
+
+                <p>Mit dem Hochladen willigen Sie in diese Verarbeitung ein. Sie können die Einwilligung jederzeit für die
+                    Zukunft widerrufen, indem Sie das Bild in Ihrem Profil löschen. Die Verarbeitung bis dahin bleibt
+                    rechtmäßig.</p>
+
+                <ul class="m-elements">
+                    <li><strong>Verarbeitete Datenarten:</strong> Bilddaten (Profilbild).</li>
+                    <li><strong>Betroffene Personen:</strong> Nutzer, die ein Profilbild hochladen.</li>
+                    <li><strong>Zwecke der Verarbeitung:</strong> Gegenseitiges Erkennen der Mitglieder im Dienst.</li>
+                    <li><strong>Speicherdauer:</strong> Bis Sie das Bild löschen oder ersetzen oder bis Ihr Konto gelöscht
+                        wird. Im Zwischenspeicher eines Browsers, in dem das Bild schon angezeigt wurde, kann es länger
+                        vorhanden sein.
+                    </li>
+                    <li><strong>Rechtsgrundlagen:</strong> Einwilligung (Art. 6 Abs. 1 S. 1 lit. a. DSGVO).</li>
+                </ul>
+
+                <h2 id="aenderungsprotokoll">Änderungsprotokoll</h2>
+                <p>Wichtige Änderungen im Portal werden protokolliert, damit nachvollziehbar bleibt, wer was wann geändert
+                    hat. Festgehalten werden:</p>
+
+                <ul>
+                    <li>Anträge auf Aufnahme in eine Gliederung, Freigaben und das Entfernen aus einer Gliederung,</li>
+                    <li>Änderungen an Rechten, zum Beispiel als Administrator,</li>
+                    <li>das Zuordnen und Entfernen von Qualifikationen,</li>
+                    <li>Änderungen am Einsatzstatus und an der Herkunft eines Helfers sowie abgelehnte Empfehlungen,</li>
+                    <li>Änderungen an Benutzerdaten (z.B. Name, E-Mail-Adresse, Handynummer) durch andere Personen und das
+                        Löschen eines Kontos. Änderungen an den eigenen Daten werden nicht protokolliert,
+                    </li>
+                    <li>das Herunterladen der Helferliste.</li>
+                </ul>
+
+                <p>Ein Eintrag enthält den Zeitpunkt, die Person, die geändert hat, die betroffene Person, die Art der
+                    Änderung, in der Regel den alten und den neuen Wert und gegebenenfalls einen Grund. Passwörter
+                    werden nicht protokolliert. Sehen können die Einträge nur die Administratoren der jeweiligen
+                    Gliederung und des Portals.</p>
+
+                <ul class="m-elements">
+                    <li><strong>Verarbeitete Datenarten:</strong> Bestandsdaten (z.B. Namen), Kontaktdaten (z.B. E-Mail,
+                        Telefonnummern), Protokolldaten.
+                    </li>
+                    <li><strong>Betroffene Personen:</strong> Nutzer.</li>
+                    <li><strong>Zwecke der Verarbeitung:</strong> Nachvollziehbarkeit von Änderungen, Aufklärung von Fehlern
+                        und Schutz vor Missbrauch von Rechten.
+                    </li>
+                    <li><strong>Speicherdauer:</strong> Die Einträge werden gespeichert, solange das Konto der betroffenen Person
+                        besteht. Ein Jahr nach der Löschung des Kontos werden alle Einträge über diese Person entfernt. In
+                        Einträgen über andere Personen, die sie geändert hat, steht statt des Namens nur noch eine Nummer.
+                        In Sicherungskopien können die Einträge noch enthalten sein, bis diese gelöscht werden.
+                    </li>
+                    <li><strong>Rechtsgrundlagen:</strong> Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f. DSGVO). Unser
+                        Interesse ist, Änderungen an Rechten, Qualifikationen und Status nachvollziehen zu können. Sie können
+                        dieser Verarbeitung aus Gründen, die sich aus Ihrer besonderen Situation ergeben, widersprechen
+                        (Art. 21 DSGVO).
+                    </li>
+                </ul>
 
                 <h2 id="m134">Einsatz von Cookies</h2>
                 <p>Cookies sind Textdateien, die Daten von besuchten Websites oder Domains enthalten und von einem
@@ -400,6 +475,43 @@
                                                  target="_blank">https://wiki.openstreetmap.org/wiki/Privacy_Policy</a>.
                     </li>
                 </ul>
+
+                <h2 id="rechte">Ihre Rechte</h2>
+                <p>Nach der DSGVO haben Sie uns gegenüber folgende Rechte. Schreiben Sie uns dazu einfach eine E-Mail an <a
+                            href="mailto:{{ env('impressum.mail') }}">{{ env('impressum.mail') }}</a>. Das ist für Sie
+                    kostenlos.</p>
+
+                <ul>
+                    <li><strong>Auskunft (Art. 15 DSGVO):</strong> Sie können erfahren, ob und welche Daten wir über Sie
+                        verarbeiten, und eine Kopie dieser Daten erhalten.
+                    </li>
+                    <li><strong>Berichtigung (Art. 16 DSGVO):</strong> Sie können falsche Daten berichtigen und unvollständige
+                        Daten ergänzen lassen. Name, E-Mail-Adresse und Handynummer können Sie in Ihrem Profil auch selbst
+                        ändern.
+                    </li>
+                    <li><strong>Löschung (Art. 17 DSGVO):</strong> Sie können verlangen, dass wir Ihre Daten löschen, soweit
+                        wir sie nicht aus einem gesetzlich erlaubten Grund weiter benötigen.
+                    </li>
+                    <li><strong>Einschränkung der Verarbeitung (Art. 18 DSGVO):</strong> Unter bestimmten Voraussetzungen
+                        können Sie verlangen, dass wir Ihre Daten nur noch speichern und nicht anderweitig verwenden.
+                    </li>
+                    <li><strong>Datenübertragbarkeit (Art. 20 DSGVO):</strong> Daten, die Sie uns gegeben haben und die wir
+                        aufgrund einer Einwilligung oder eines Vertrags automatisiert verarbeiten, können Sie in einem
+                        gängigen, maschinenlesbaren Format erhalten.
+                    </li>
+                    <li><strong>Widerruf einer Einwilligung (Art. 7 Abs. 3 DSGVO):</strong> Eine Einwilligung können Sie
+                        jederzeit für die Zukunft widerrufen. Die Verarbeitung bis dahin bleibt rechtmäßig.
+                    </li>
+                </ul>
+
+                <p><strong>Widerspruchsrecht (Art. 21 DSGVO): Verarbeiten wir Ihre Daten auf Grundlage berechtigter Interessen
+                        (Art. 6 Abs. 1 S. 1 lit. f. DSGVO), können Sie aus Gründen, die sich aus Ihrer besonderen Situation
+                        ergeben, jederzeit widersprechen. Der Verarbeitung für Direktwerbung können Sie jederzeit ohne
+                        Angabe von Gründen widersprechen.</strong></p>
+
+                <p><strong>Beschwerde (Art. 77 DSGVO):</strong> Sie können sich bei einer Datenschutz-Aufsichtsbehörde
+                    beschweren, zum Beispiel in dem Bundesland, in dem Sie wohnen oder arbeiten oder in dem der
+                    Verantwortliche seinen Sitz hat.</p>
                 <p class="seal"><a href="https://datenschutz-generator.de/?l=de"
                                    title="Rechtstext von Dr. Schwenke - für weitere Informationen bitte anklicken."
                                    target="_blank" rel="noopener noreferrer nofollow">Erstellt mit kostenlosem
