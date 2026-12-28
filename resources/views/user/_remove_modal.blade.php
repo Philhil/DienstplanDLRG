@@ -12,7 +12,7 @@
                 </div>
                 <div class="modal-body">
                     <ul data-kind="remove">
-                        <li>Das <strong>Konto bleibt bestehen</strong>, auch in anderen Gliederungen.</li>
+                        <li>Das Konto bleibt für andere Gliederungen bestehen, die Freigabe für <strong>{{$clientName}}</strong> wird gelöscht.</li>
                         <li>Rechte, Status, Herkunft und Tags in dieser Gliederung gehen verloren.</li>
                         <li>Für eine Rückkehr muss die Person die Aufnahme neu beantragen und freigegeben werden.</li>
                         <li>Offene Meldungen für Dienste bleiben stehen.</li>
