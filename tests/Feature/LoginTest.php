@@ -104,6 +104,13 @@ class LoginTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_link_of_the_reset_mail_fills_in_the_address()
+    {
+        $user = $this->user();
+        $url = (new \Illuminate\Auth\Notifications\ResetPassword(Password::createToken($user)))->toMail($user)->actionUrl;
+        $this->get($url)->assertOk()->assertSee('name="email" placeholder="Email" value="' . e($user->email) . '"', false);
+    }
+
     public function test_reset_does_not_log_in_an_unapproved_account()
     {
         $user = $this->user(['approved' => false]);
