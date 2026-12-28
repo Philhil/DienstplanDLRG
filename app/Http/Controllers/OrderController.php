@@ -57,11 +57,6 @@ class OrderController extends Controller
      */
     protected function validator(array $data)
     {
-        if ($data['zip'] != "spamprevention" || !empty($data['street']))
-        {
-            return back()->withErrors('No.');
-        }
-
         return Validator::make($data, [
             'first_name' => 'required|string|max:255',
             'name' => 'required|string|max:255',
@@ -74,6 +69,18 @@ class OrderController extends Controller
         ], ['email.regex' => 'Die E-Mail-Adresse darf keine Umlaute oder Sonderzeichen enthalten.']);
     }
 
+    /** The modules of the ordered package. Browsers do not send the disabled checkboxes of the form, so they are not read from it. */
+    private function modules(Request $request, $package)
+    {
+        $optional = ['module_training', 'module_stats'];
+
+        return array_merge(['module_default'], match ($package) {
+            'support' => $optional,
+            'module' => array_values(array_filter($optional, fn ($module) => $request->has($module))),
+            default => [],
+        });
+    }
+
     /**
      * Store a newly created resource in storage.
      *
@@ -82,6 +89,13 @@ class OrderController extends Controller
      */
     public function store(Request $request, $package)
     {
+        //hidden fields, only bots change them
+        if ($request->get('zip') != "spamprevention" || !empty($request->get('street'))) {
+            return redirect('/order/create/' . $package)
+                ->withErrors(['captcha' => 'Die Bestellung wurde vom Spamschutz abgelehnt.'])
+                ->withInput($request->except('password', 'password_confirmation'));
+        }
+
         $validator = $this->validator($request->all());
 
         if ($validator->fails()) {
@@ -90,7 +104,9 @@ class OrderController extends Controller
                 ->withInput();
         }
 
-        [$client, $user] = DB::transaction(function () use ($request) {
+        $modules = $this->modules($request, $package);
+
+        [$client, $user] = DB::transaction(function () use ($request, $modules) {
             $client = Client::create([
                 'name' => $request->get('client_name'),
                 'seasonStart' => "2000-01-01",
@@ -99,8 +115,9 @@ class OrderController extends Controller
                 'mailinglistAddress' => null,
                 'mailSenderName' => "Dienstplan",
                 'mailReplyAddress' => $request->get('email'),
-                'module_training' => $request->has('module_training') ? true : false,
-                'module_training_credit' => $request->has('module_training') ? true : false
+                'module_training' => in_array('module_training', $modules),
+                'module_training_credit' => in_array('module_training', $modules),
+                'module_statistic' => in_array('module_stats', $modules)
             ]);
 
             $user = User::create([
@@ -136,7 +153,8 @@ class OrderController extends Controller
             return [$client, $user];
         });
 
-        $order = $request->except('_token', 'captcha', 'zip', 'street', 'password', 'password_confirmation');
+        $order = $request->except('_token', 'captcha', 'zip', 'street', 'password', 'password_confirmation', 'module_default', 'module_training', 'module_stats');
+        $order += array_combine($modules, $modules);
         $order["package"] = $package;
 
         event(new ClientRegistered($client, $user, $order));
