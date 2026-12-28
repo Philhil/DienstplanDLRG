@@ -34,7 +34,7 @@ class ServiceController extends Controller
         if(Auth::user()->isAdmin())
         {
             $services = Service::where('date','>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
-                ->orderBy('date')->with('openpositions')->withCount('openpositions_required')
+                ->orderBy('date')->with('client')->with('openpositions')->withCount('openpositions_required')
                 ->withVisibleTags()->withTags($filterTags)
                 ->with('positions.qualification')
                 ->with('positions.user')
@@ -44,7 +44,7 @@ class ServiceController extends Controller
         } else {
             $userId = Auth::user()->id;
             $services = Service::where('date','>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
-                ->orderBy('date')->with('openpositions')
+                ->orderBy('date')->with('client')->with('openpositions')
                 ->withCount('openpositions_required')
                 ->withVisibleTags()->withTags($filterTags)
                 ->with('positions.qualification')
@@ -59,6 +59,9 @@ class ServiceController extends Controller
                 }])
                 ->get();
         }
+
+        //the check for leaving a service asks the position for its service, do not load it again
+        $services->each(fn ($service) => $service->positions->each->setRelation('service', $service));
 
         $user = User::where(['id' => Auth::user()->id])->with('qualifications')->first();
         $isAdmin = $user->isAdmin();

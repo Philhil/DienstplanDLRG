@@ -230,7 +230,7 @@ button.avatar:focus-visible,
     align-items: center;
     gap: 6px;
     padding: 3px 9px 3px 4px;
-    border-radius: 14px;
+    border-radius: 4px; /* like the tags */
 }
 
 .badge-person .avatar {
