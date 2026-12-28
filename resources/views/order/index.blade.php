@@ -20,14 +20,14 @@
 
             <div class="col-lg-4 col-md-6">
                 <div class="card card-offer-focus">
-                    <h3 class="card-offer-header text-center">Basis Paket</h3>
+                    <h3 class="card-offer-header text-center">{{ config('packages.basic.name') }}</h3>
                     <p class="text-center">Perfekt für den Einstieg</p>
                     <div class="card-offer-body">
                         <div class="offer-icon">
                             <i class="material-icons"  style="font-size: 75px;">home</i>
                         </div>
                         <h3>3€ / Monat</h3>
-                        <p>Das Basispaket enthält alle grundlegenden Dienstplan Funktionen. Wie in jedem Paket sind Updates, automatische Backups sowie Basis Support enthalten.</p>
+                        <p>{{ config('packages.basic.description') }}</p>
                     </div>
                     <div class="card-offer-footer">
                         <a href="{{ action('OrderController@create', "basic") }}">
@@ -39,14 +39,14 @@
 
             <div class="col-lg-4 col-md-6">
                 <div class="card card-offer">
-                    <h3 class="card-offer-header text-center">Modulares Paket</h3>
+                    <h3 class="card-offer-header text-center">{{ config('packages.module.name') }}</h3>
                     <p class="text-center">Für den ambitionierten Gebrauch</p>
                     <div class="card-offer-body">
                         <div class="offer-icon">
                             <i class="material-icons"  style="font-size: 75px;">dashboard</i>
                         </div>
                         <h3>ab 5€ / Monat</h3>
-                        <p>Das Basispaket inc. ein frei wählbares Modul wie z.B. Übungs-Verwaltung. Wie in jedem Paket sind Updates, automatische Backups sowie Basis Support enthalten.</p>
+                        <p>{{ config('packages.module.description') }}</p>
                     </div>
                     <div class="card-offer-footer">
                         <a href="{{ action('OrderController@create', "module") }}">
@@ -58,14 +58,14 @@
 
             <div class="col-lg-4 col-md-6">
                 <div class="card card-offer">
-                    <h3 class="card-offer-header text-center">Support Paket</h3>
+                    <h3 class="card-offer-header text-center">{{ config('packages.support.name') }}</h3>
                     <p class="text-center">Rundum umsorgt</p>
                     <div class="card-offer-body">
                         <div class="offer-icon">
                             <i class="material-icons"  style="font-size: 75px;">headset</i>
                         </div>
                         <h3>15€ / Monat</h3>
-                        <p>Alle Funktionen sowie voller Support. Es sind Dienstleistungen wie Datenimporte, anlegen von Diensten etc inbegriffen. Wie in jedem Paket sind Updates und automatische Backups enthalten.</p>
+                        <p>{{ config('packages.support.description') }}</p>
                     </div>
                     <div class="card-offer-footer">
                         <a href="{{ action('OrderController@create', "support") }}">
