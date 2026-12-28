@@ -14,7 +14,7 @@
 
                 <p>Die verwendeten Begriffe sind nicht geschlechtsspezifisch.</p>
 
-                <p>Stand: 5. Oktober 2021</p>
+                <p>Stand: 28. Dezember 2026</p>
                 <h2>Inhaltsübersicht</h2>
                 <ul class="index">
                     <li><a class="index-link" href="#m1870">Einleitung</a></li>
