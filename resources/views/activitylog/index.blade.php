@@ -12,7 +12,7 @@
                 <div class="header">
                     <h2>
                         Änderungsprotokoll - {{$client->name}}
-                        <small>Einträge bleiben dauerhaft erhalten. Ein Jahr nach dem Löschen eines Benutzers wird er darin durch einen Hash ersetzt.</small>
+                        <small>Einträge bleiben dauerhaft erhalten. Wird ein Benutzer gelöscht, werden die Einträge über ihn nach einem Jahr entfernt.</small>
                     </h2>
                 </div>
                 <div class="body">
