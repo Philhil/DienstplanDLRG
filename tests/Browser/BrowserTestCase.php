@@ -2,7 +2,11 @@
 
 namespace Tests\Browser;
 
+use App\Position;
+use App\Qualification;
+use App\Service;
 use App\User;
+use Carbon\Carbon;
 use Closure;
 use Facebook\WebDriver\Chrome\ChromeOptions;
 use Facebook\WebDriver\Remote\DesiredCapabilities;
@@ -26,6 +30,10 @@ abstract class BrowserTestCase extends TestCase
         UsesClients::setUp as private setUpClients;
         UsesClients::tearDown as private tearDownClients;
     }
+
+    protected $phone = false;
+    protected $client;
+    protected $admin;
 
     private static $processes = [];
     private static $serverUrl;
@@ -79,6 +87,32 @@ abstract class BrowserTestCase extends TestCase
         $this->setUpClients();
         Browser::$waitSeconds = 15; //enough for a slow computer
         Browser::$ignoreConsoleMessages = ['net::ERR_NAME_NOT_RESOLVED']; //other hosts, see driver()
+        $this->client = $this->makeClient('Testgliederung');
+        $this->admin = $this->makePerson('Admin', true);
+    }
+
+    /** Fixed names, a random one could contain the name that a test looks for. */
+    protected function makePerson($name, $isAdmin = false)
+    {
+        return $this->makeMember($this->client, $isAdmin, ['first_name' => $name, 'name' => 'Test', 'email' => strtolower($name) . '@example.com']);
+    }
+
+    protected function makeQualification($name)
+    {
+        $qualification = new Qualification(['name' => $name, 'short' => substr($name, 0, 5)]);
+        $qualification->client_id = $this->client->id;
+        $qualification->save();
+
+        return $qualification;
+    }
+
+    protected function makePosition($qualification)
+    {
+        $service = new Service(['date' => Carbon::tomorrow(), 'comment' => 'Dienst']);
+        $service->client_id = $this->client->id;
+        $service->save();
+
+        return Position::create(['service_id' => $service->id, 'qualification_id' => $qualification->id, 'requiredposition' => 1]);
     }
 
     protected function tearDown(): void
@@ -98,6 +132,13 @@ abstract class BrowserTestCase extends TestCase
             '--headless=new', '--window-size=1600,1000', '--disable-search-engine-choice-screen',
             '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', //the tests do not need the internet
         ]);
+        if ($this->phone) {
+            $options->setExperimentalOption('mobileEmulation', [
+                'deviceMetrics' => ['width' => 390, 'height' => 844, 'pixelRatio' => 1.0, 'mobile' => true, 'touch' => true],
+            ]);
+            //the application closes the cards for phones. Not as mobileEmulation: that does not reach the service worker
+            $options->addArguments(['--user-agent=Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36']);
+        }
 
         return RemoteWebDriver::create(self::$driverUrl, DesiredCapabilities::chrome()->setCapability(ChromeOptions::CAPABILITY, $options));
     }

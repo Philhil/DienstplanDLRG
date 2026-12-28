@@ -3,12 +3,9 @@
 namespace Tests\Browser;
 
 use App\News;
-use App\Position;
 use App\PositionCandidature;
-use App\Qualification;
 use App\Service;
 use App\Tag;
-use Carbon\Carbon;
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverKeys;
 use Laravel\Dusk\Browser;
@@ -16,40 +13,6 @@ use Laravel\Dusk\Browser;
 /** The scripts of the most important pages work, for example after an update of the plugins. */
 class ImportantPagesTest extends BrowserTestCase
 {
-    private $client;
-    private $admin;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->client = $this->makeClient('Testgliederung');
-        $this->admin = $this->makePerson('Admin', true);
-    }
-
-    /** Fixed names, a random one could contain the name that a test looks for. */
-    private function makePerson($name, $isAdmin = false)
-    {
-        return $this->makeMember($this->client, $isAdmin, ['first_name' => $name, 'name' => 'Test', 'email' => strtolower($name) . '@example.com']);
-    }
-
-    private function makeQualification($name)
-    {
-        $qualification = new Qualification(['name' => $name, 'short' => substr($name, 0, 5)]);
-        $qualification->client_id = $this->client->id;
-        $qualification->save();
-
-        return $qualification;
-    }
-
-    private function makePosition($qualification)
-    {
-        $service = new Service(['date' => Carbon::tomorrow(), 'comment' => 'Dienst']);
-        $service->client_id = $this->client->id;
-        $service->save();
-
-        return Position::create(['service_id' => $service->id, 'qualification_id' => $qualification->id, 'requiredposition' => 1]);
-    }
-
     public function test_login()
     {
         $this->browse(function (Browser $browser) {

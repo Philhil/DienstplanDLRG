@@ -80,7 +80,7 @@ docker compose down -v                              # stop and delete the databa
 
 ### Browser tests
 
-The tests in `tests/Browser` open the most important pages in Chrome. They fail if a page does not work or has a JavaScript error. GitHub runs them for every push, `vendor/bin/phpunit` alone does not.
+The tests in `tests/Browser` open the most important pages in Chrome. Some of them imitate a phone. They fail if a page does not work or has a JavaScript error. GitHub runs them for every push, `vendor/bin/phpunit` alone does not.
 
 To run them on your computer you need PHP, the database of the tests, Chrome or Chromium, and the ChromeDriver of the same version (Debian: `chromium` and `chromium-driver`):
 
