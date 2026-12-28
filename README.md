@@ -97,7 +97,7 @@ The JavaScript and CSS plugins are part of the repository in `public/plugins`, n
 1. Update the files:
    - **FullCalendar** (calendar): `npm install --save-exact fullcalendar@5 && npm run calendar` downloads the newest 5.x version, enters it in `package.json` and copies its files
    - **All other plugins**, e.g. TinyMCE (editor), Chart.js (statistics) or bootstrap-table (lists): `npm install --save-exact <package>@<version>` downloads the version to `node_modules` and enters it in `package.json`, then copy its files to the folder of the plugin
-2. Raise `CACHE_VERSION` in `public/sw.js`, otherwise browsers may keep the old files.
+2. Raise `CACHE_VERSION` in `public/sw.js`, otherwise browsers may keep old images, fonts and files which a plugin loads itself. Links to CSS and JavaScript files in the views get a version automatically (`app/Assets.php`).
 3. Run the browser tests (see above) and check the pages that use the plugin.
 
 Please note:
