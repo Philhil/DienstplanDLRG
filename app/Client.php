@@ -5,7 +5,6 @@ namespace App;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class Client extends Model
 {
@@ -130,7 +129,7 @@ class Client extends Model
     /** Services from today until the given day, $content is a key of WEEKLY_CONTENTS. */
     public function servicesForMail(Carbon $until, $content)
     {
-        $services = $this->Services()->where([['date', '>=', DB::raw('CURDATE()')], ['date', '<=', $until]])->orderBy('date');
+        $services = $this->Services()->where([['date', '>=', today()], ['date', '<=', $until]])->orderBy('date');
 
         if ($content == 'open') {
             $services->has('openpositions');
