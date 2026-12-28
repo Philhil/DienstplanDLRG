@@ -168,6 +168,23 @@ class McpConnectionTest extends TestCase
         $this->assertSame(0, Passport::authCode()->count());
     }
 
+    public function test_switch_of_the_client()
+    {
+        $admin = $this->admin();
+        $clientId = $this->register()->json('client_id');
+        $token = $this->connect($admin, $clientId)['access_token'];
+        $this->callTool($token, 'list_services')->assertJsonPath('result.isError', false);
+        $this->actingAs($admin, 'web')->get('/service')->assertSee('KI-Assistent');
+
+        $superadmin = $this->makeMember($this->makeClient('B'), false, ['role' => 'admin']);
+        $this->actingAs($superadmin, 'web')->post('/client/module', ['client_id' => $admin->currentclient_id, 'module' => 'module_assistant', 'state' => 'false'])->assertOk();
+
+        $this->callTool($token, 'list_services')->assertJsonPath('result.isError', true);
+        $this->actingAs($admin, 'web')->get('/service')->assertDontSee('KI-Assistent');
+        $this->actingAs($admin, 'web')->get('/assistant')->assertStatus(402);
+        $this->actingAs($admin, 'web')->get($this->authorizeUrl($clientId))->assertForbidden();
+    }
+
     public function test_deny()
     {
         $page = $this->actingAs($this->admin(), 'web')->get($this->authorizeUrl($this->register()->json('client_id')));

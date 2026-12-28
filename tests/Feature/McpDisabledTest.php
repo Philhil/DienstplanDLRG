@@ -19,6 +19,7 @@ class McpDisabledTest extends TestCase
         $this->assertSame([], $routes->values()->all());
 
         $admin = $this->makeMember($this->makeClient('A'), true);
+        $this->assertFalse((bool) \App\Client::sole()->module_assistant); //off for new clients too
         foreach (['/mcp', '/oauth/authorize', '/assistant', '/.well-known/oauth-authorization-server'] as $url) {
             $this->actingAs($admin)->get($url)->assertNotFound();
         }
@@ -44,6 +45,8 @@ class McpDisabledTest extends TestCase
     public function test_menu_works_if_the_route_cache_is_older_than_the_switch()
     {
         config(['mcp.enabled' => true]); //the routes do not exist
-        $this->actingAs($this->makeMember($this->makeClient('A'), true))->get('/service')->assertOk()->assertDontSee('KI-Assistent');
+        $client = $this->makeClient('A');
+        $client->forceFill(['module_assistant' => true])->save();
+        $this->actingAs($this->makeMember($client, true))->get('/service')->assertOk()->assertDontSee('KI-Assistent');
     }
 }

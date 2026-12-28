@@ -87,10 +87,11 @@ class User extends Authenticatable implements OAuthenticatable
         return false;
     }
 
-    /** AI assistants work with the rights of an approved admin of the current client, nobody else can use them. */
+    /** AI assistants work with the rights of an approved admin of the current client, if this client has switched them on. */
     public function canUseMcp()
     {
-        return config('mcp.enabled') && $this->approved && $this->isAdminOfClient($this->currentclient_id);
+        return config('mcp.enabled') && $this->approved && $this->isAdminOfClient($this->currentclient_id)
+            && $this->currentclient()?->module_assistant;
     }
 
     /** End the access of all connected AI assistants or only of one application. */

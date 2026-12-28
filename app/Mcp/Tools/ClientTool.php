@@ -41,7 +41,7 @@ abstract class ClientTool extends Tool
     {
         //the rights can be withdrawn after the token was issued, so they are checked at every call
         if (!Auth::check() || !Auth::user()->canUseMcp()) {
-            return Response::error('Not allowed: the user is not an approved admin of the current client (Gliederung) in the Dienstplan.');
+            return Response::error('Not allowed: the user is not an approved admin of the current client (Gliederung) in the Dienstplan, or the assistant is not switched on for this client.');
         }
 
         try {

@@ -70,6 +70,7 @@ class ActivityLog extends Model
         'module_training_credit' => 'Modul Fortbildungspunkte',
         'module_statistic' => 'Modul Statistik',
         'module_survey' => 'Modul Abfragen',
+        'module_assistant' => 'Modul KI-Assistent',
         'service' => 'Dienst',
         'service_change' => 'Änderung',
     ];

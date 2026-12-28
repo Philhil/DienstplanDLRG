@@ -172,6 +172,19 @@
                                     </div>
                                 </td>
                             </tr>
+                            @if(config('mcp.enabled'))
+                            <tr class="strikeout">
+                                <td>KI-Assistent</td>
+                                <td>
+                                    <p>Admins dieser Gliederung können einen KI-Assistenten wie Claude verbinden, der große Dienste anlegt, kopiert und ändert. Der Anbieter des Assistenten erhält Dienste, Qualifikationen und Tags, aber keine Daten von Personen.</p>
+                                </td>
+                                <td>
+                                    <div class="switch">
+                                        <label><input type="checkbox" id="module_assistant" @if($client->module_assistant)checked=""@endif @if(!\Illuminate\Support\Facades\Auth::user()->isSuperAdmin())disabled=""@endif><span class="lever"></span></label>
+                                    </div>
+                                </td>
+                            </tr>
+                            @endif
                         </tbody>
                     </table>
                 </div>

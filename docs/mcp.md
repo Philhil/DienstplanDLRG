@@ -2,7 +2,8 @@
 
 Admins können einen KI-Assistenten wie Claude mit dem Dienstplan verbinden. Der Assistent liest eine Liste
 (Excel, CSV, Text) und legt daraus einen Dienst mit vielen Positionen an, übernimmt einen früheren Dienst für ein neues
-Datum oder ändert viele Positionen auf einmal. Die Funktion ist ausgeschaltet, bis der Betreiber sie einschaltet. In der
+Datum oder ändert viele Positionen auf einmal. Die Funktion ist ausgeschaltet, bis der Betreiber sie einschaltet: einmal für die ganze
+Installation (`.env`) und zusätzlich für jede Gliederung einzeln (Modul *KI-Assistent*). In der
 Demo (`IS_DEMO=true`) bleibt sie immer aus.
 
 ## Für Admins
@@ -72,7 +73,8 @@ Grenzen:
    APP_URL=https://dienstplan.example.de
    MCP_ENABLED=true
    ```
-   Danach `php artisan config:clear`. Wer `route:cache` benutzt, muss es nach jeder Änderung von `MCP_ENABLED` neu ausführen.
+   Danach `php artisan config:clear`. Dann als Superadmin die Gliederung öffnen und bei den Modulen *KI-Assistent*
+   einschalten, für jede Gliederung einzeln. Ausschalten sperrt ihre Verbindungen sofort. Wer `route:cache` benutzt, muss es nach jeder Änderung von `MCP_ENABLED` neu ausführen.
 5. **Webserver:** `/.well-known/oauth-…` muss bei Laravel ankommen (Regeln wie `location ~ /\.` sperren es oft), und der
    Header `Authorization` muss an PHP weitergereicht werden.
 6. **Prüfen:** `https://…/.well-known/oauth-authorization-server` muss JSON liefern, in dem alle Adressen mit `https://`

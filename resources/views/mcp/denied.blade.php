@@ -16,8 +16,8 @@
             <div class="card">
                 <div class="body">
                     <div class="msg">Verbindung nicht möglich</div>
-                    <p>Einen KI-Assistenten können nur Admins der ausgewählten Gliederung verbinden. Du bist angemeldet als {{ Auth::user()->email }}.</p>
-                    <p>Bist du Admin einer anderen Gliederung, wähle sie zuerst im Dienstplan aus und starte die Verbindung dann neu.</p>
+                    <p>Einen KI-Assistenten können nur Admins der ausgewählten Gliederung verbinden, und nur wenn er für diese Gliederung eingeschaltet ist. Du bist angemeldet als {{ Auth::user()->email }}.</p>
+                    <p>Soll es eine andere Gliederung sein, wähle sie zuerst im Dienstplan aus und starte die Verbindung dann neu.</p>
                     <a href="/"><button type="button" class="btn btn-block btn-nicered waves-effect">Zum Dienstplan</button></a>
                 </div>
             </div>

@@ -164,7 +164,7 @@ class ClientController extends Controller
         ], ['activeFrom.*' => 'Bitte eine ganze Zahl von 2 bis 100 angeben.']);
         
         $client = Client::findorfail($id);
-        $client->fill($request->except(['id', 'module_training', 'module_training_credit', 'module_statistic', 'module_survey']));
+        $client->fill($request->except(['id', 'module_training', 'module_training_credit', 'module_statistic', 'module_survey', 'module_assistant']));
         $client->seasonStart = Carbon::createFromFormat('d.m', $request->get("seasonStart"));
         $client->weeklyServiceviewEmail = isset($request['weeklyServiceviewEmail']);
         $client->isMailinglistCommunication = isset($request['isMailinglistCommunication']);
@@ -364,7 +364,7 @@ class ClientController extends Controller
 
         $client = Client::findorfail($request->get('client_id'));
         $modules = function () use ($client) {
-            return array_map('boolval', $client->only(['module_survey', 'module_training', 'module_training_credit', 'module_statistic']));
+            return array_map('boolval', $client->only(['module_survey', 'module_training', 'module_training_credit', 'module_statistic', 'module_assistant']));
         };
         $old = $modules();
 
@@ -380,6 +380,9 @@ class ClientController extends Controller
                 break;
             case "module_statistic":
                 $client->module_statistic = $request->get('state') == "true" ? 1 : 0;
+                break;
+            case "module_assistant":
+                $client->module_assistant = $request->get('state') == "true" ? 1 : 0;
                 break;
         }
 

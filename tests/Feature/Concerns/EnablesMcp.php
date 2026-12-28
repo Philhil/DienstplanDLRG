@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Concerns;
 
+use App\Client;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 
@@ -16,6 +17,7 @@ trait EnablesMcp
         $app = require __DIR__ . '/../../../bootstrap/app.php';
         $app->afterBootstrapping(LoadConfiguration::class, fn ($app) => $app['config']->set('mcp.enabled', true));
         $app->make(Kernel::class)->bootstrap();
+        Client::creating(fn ($client) => $client->module_assistant = true); //off by default
 
         if (!self::$keys) {
             $key = openssl_pkey_new(['private_key_bits' => 2048]);

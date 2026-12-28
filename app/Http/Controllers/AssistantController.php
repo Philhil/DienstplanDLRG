@@ -14,7 +14,7 @@ class AssistantController extends Controller
      */
     public function index()
     {
-        if(!Auth::user()->isAdmin()) {
+        if(!Auth::user()->isAdmin() || !Auth::user()->currentclient()->module_assistant) {
             abort(402, "Nope.");
         }
 
