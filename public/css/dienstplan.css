@@ -47,6 +47,31 @@
     white-space: normal;
 }
 
+/* the coloured header of a card gets the round corners of the card */
+.card > .header:first-child {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+}
+
+/* also at the bottom if the card is closed */
+.card > .header:has(+ .collapse:not(.in)) {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
+}
+
+.card > .body:only-child {
+    border-radius: inherit;
+}
+
+/* boxes with numbers and the box to repeat a service */
+.info-box,
+.info-box-3,
+.info-box-4,
+.panel-group .panel-col-grey,
+.panel-group .panel-col-grey .panel-title {
+    border-radius: 6px;
+}
+
 .tag-dot {
     display: inline-block;
     width: 12px;
