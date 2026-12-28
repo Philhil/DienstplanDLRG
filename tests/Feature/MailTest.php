@@ -116,10 +116,10 @@ class MailTest extends TestCase
         $this->post('/order/module', $this->applicant() + ['client_name' => 'Neustadt', 'client_billing' => 'kasse@test.dlrg.de', 'client_billing_address' => 'Weg 1', 'module_training' => 'module_training'])->assertOk();
         $this->assertTrue(Client::where(['name' => 'Neustadt', 'module_training' => true])->exists());
 
-        $order = ['Neustadt', 'Nora', 'kasse@test.dlrg.de', 'Weg 1', 'module', 'Modul Training'];
-        $this->assertTexts($order, $this->assertMail(ClientRegister::class, $superadmin->email));
+        $order = ['Neustadt', 'Nora', 'kasse@test.dlrg.de', 'Weg 1'];
+        $this->assertTexts([...$order, 'module', 'Modul Training'], $this->assertMail(ClientRegister::class, $superadmin->email));
         $html = $this->assertMail(OrderDone::class, 'nora@example.com');
-        $this->assertTexts($order, $html);
+        $this->assertTexts([...$order, 'Modulares Paket', 'Modul Training'], $html);
         $this->assertStringNotContainsString('geheim-1234', $html);
         Mail::assertQueuedCount(2);
     }
