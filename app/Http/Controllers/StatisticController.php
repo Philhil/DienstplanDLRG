@@ -38,8 +38,8 @@ class StatisticController extends Controller
         $to = null;
 
         if($request->has('from') && $request->has('to')) {
-            $from = Carbon::createFromFormat('d.m.Y', $request->input('from'));
-            $to = Carbon::createFromFormat('d.m.Y', $request->input('to'));
+            $from = Carbon::createFromFormat('d.m.Y', $request->input('from'))->startOfDay();
+            $to = Carbon::createFromFormat('d.m.Y', $request->input('to'))->endOfDay();
         }
 
         if(empty($from) || empty($to)) {
