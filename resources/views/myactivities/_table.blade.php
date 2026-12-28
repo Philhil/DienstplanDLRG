@@ -26,7 +26,7 @@
             <td data-label="Position">
                 <div>
                     {{$entry['qualification'] ?? '-'}}
-                    @if($entry['type'] == 'service' && $entry['date'] >= \Carbon\Carbon::today()) @include('position._leave', ['position' => $entry['position']]) @endif
+                    @if($entry['type'] == 'service' && $entry['date'] >= \Carbon\Carbon::today()) @include('position._leave', ['position' => $entry['position']]) @include('position._leave_hint', ['position' => $entry['position']]) @endif
                 </div>
             </td>
             @if($showCredits)<td data-label="Punkte" @class(['hidden-xs' => !isset($entry['credits'])])>{{isset($entry['credits']) ? str_replace('.', ',', $entry['credits']) : '-'}}</td>@endif

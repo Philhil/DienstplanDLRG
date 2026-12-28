@@ -96,11 +96,12 @@
                                             @if(isset($position->user))
                                                 <span class="badge @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
                                                     {{$position->user->first_name}} {{$position->user->name}}
+                                                    @include('position._leave')
                                                 </span>
                                                 @if(($isAdmin || $service->is_service_focal) && !empty($position->user->mobilenumber) && $position->user->id != $user->id )
                                                     <br><span style="color:#555; font-size:13px; padding-top:3px; display:inline-block;">{{$position->user->mobilenumberText()}}</span>
                                                 @endif
-                                                @include('position._leave')
+                                                @include('position._leave_hint')
                                                 {{-- user has a Candidature for that pos --}}
                                             @elseif($position->candidatures->contains('user', Auth::user()))
                                                 <button type="button" class="btn bg-orange waves-effect btn-unsubscribe" positionid="{{$position->id}}"><i class="material-icons">check_circle</i>
@@ -166,11 +167,12 @@
                                             @if(isset($position->user))
                                                 <span class="badge @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
                                                     {{$position->user->first_name}} {{$position->user->name}}
+                                                    @include('position._leave')
                                                 </span>
                                                 @if($isAdmin && !empty($position->user->mobilenumber))
                                                     <br><span style="color:#555; font-size:13px; padding-top:3px; display:inline-block;">{{$position->user->mobilenumberText()}}</span>
                                                 @endif
-                                                @include('position._leave')
+                                                @include('position._leave_hint')
                                                 {{-- user has a Candidature for that pos --}}
                                             @elseif($position->candidatures->contains('user', Auth::user()))
                                                 <button type="button" class="btn bg-orange waves-effect btn-unsubscribe" positionid="{{$position->id}}"><i class="material-icons">check_circle</i>
@@ -221,9 +223,9 @@
                 if (button.is('[data-qualified]')) {
                     subscribe.attr('data-qualified', '');
                 }
-                //the name before the button, the comment of the position after it stays
-                button.prevAll().remove();
-                button.replaceWith(subscribe);
+                //the name with the button, the comment of the position after it stays
+                button.closest('.badge').replaceWith(subscribe);
+                subscribe.prevAll().remove();
 
                 //no other position in this service: the user can apply again
                 if (card.find('.bg-light-green').length == 0) {
@@ -252,7 +254,7 @@
                                 $(tr).html($('#own-name').html());
                                 var leave = $(tr).closest('.collapse').attr('data-leave');
                                 if (leave) {
-                                    $(tr).append(' <button type="button" class="btn btn-default waves-effect btn-leave" positionid="'+data.id+'" date="'+leave+'" data-qualified><i class="material-icons">event_busy</i> Austragen</button>');
+                                    $(tr).find('.badge').append(' <button type="button" class="btn btn-xs btn-danger waves-effect btn-leave" positionid="'+data.id+'" date="'+leave+'" title="Austragen" aria-label="Austragen" data-qualified><i class="material-icons">delete</i></button>');
                                 }
                             } else {
                                 $(tr).html('<button type="button" class="btn bg-orange waves-effect btn-unsubscribe" positionid="'+data.id+'"><i class="material-icons">check_circle</i>Meldung zurückziehen</button>');
