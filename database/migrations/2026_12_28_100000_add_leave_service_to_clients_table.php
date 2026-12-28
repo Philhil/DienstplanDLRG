@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::table('clients', function (Blueprint $table) {
             //may users remove themselves from a service, and until how many days before it (#63)
             $table->boolean('leaveServiceAllowed')->default(false);
-            $table->unsignedSmallInteger('leaveServiceDays')->default(7);
+            $table->unsignedSmallInteger('leaveServiceDays')->default(14);
         });
     }
 

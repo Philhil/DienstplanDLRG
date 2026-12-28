@@ -61,7 +61,7 @@ class LeaveServiceTest extends TestCase
 
     public function test_on_the_last_day_the_position_becomes_free_and_the_admins_get_a_mail()
     {
-        $this->prepare(7);
+        $this->prepare(14);
 
         $this->actingAs($this->user)->get('/service')->assertSee('btn-leave" positionid="' . $this->position->id . '"', false);
         $this->actingAs($this->user)->get('/myactivities')->assertSee('btn-leave" positionid="' . $this->position->id . '"', false);
@@ -78,7 +78,7 @@ class LeaveServiceTest extends TestCase
 
     public function test_too_late_shows_only_a_hint()
     {
-        $this->prepare(6);
+        $this->prepare(13);
 
         $this->actingAs($this->user)->get('/service')->assertDontSee('btn-leave" positionid="' . $this->position->id . '"', false)
             ->assertSee('Austragen war bis ' . Carbon::yesterday()->format('d.m.Y'));
@@ -96,7 +96,7 @@ class LeaveServiceTest extends TestCase
 
     public function test_not_out_of_a_finalized_service()
     {
-        $this->prepare(7);
+        $this->prepare(14);
         $this->service->forceFill(['finalized_at' => now()])->save();
 
         $this->leave($this->user, 402);

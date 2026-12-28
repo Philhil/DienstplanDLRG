@@ -50,7 +50,7 @@ class Client extends Model
         'weeklyServiceviewContent' => 'all',
         'activeFrom' => 3,
         'leaveServiceAllowed' => false,
-        'leaveServiceDays' => 7,
+        'leaveServiceDays' => 14,
     ];
 
     public function user_all()
