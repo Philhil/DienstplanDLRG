@@ -3,7 +3,7 @@
 
 Das Menü untergliedert sich in eine \nameref{sec:menu_navigation} (Kapitel \ref{sec:menu_navigation}) und verschiedenen Übersichts- bzw Schnellzugriffs- Möglichkeiten (Kapitel \ref{sec:menu_approvedservice}, \ref{sec:menu_qualification}, \ref{sec:menu_profile}, \ref{sec:menu_logout}, \ref{sec:menu_applyclient}, \ref{sec:menu_changeclient})
 
-\begin{figure}[h]
+\begin{figure}[H]
  \begin{addmargin}{-0.2\linewidth}
    \centering 
    \includegraphics[width=14cm]{Bilder/view_menu.png}
@@ -42,7 +42,39 @@ Schnellzugriff auf das Benutzerprofil.
 
 \noindent (Abbildung \ref{fig:view_menu} \textit{\nameref{fig:view_menu}}, Markierung \textit{5})
 
-\vspace*{5mm} \noindent Im Profil kann ein Benutzer seine Daten ändern und auf dem Aktuellsten Stand halten. Wenn die Eingabe des Passwortes leer bleibt wird dieses nicht geändert. Beim erstmaligen Login empfiehlt es sich hier die Handynummer zu hinterlegen.  
+\vspace*{5mm} \noindent Im Profil kann ein Benutzer seine Daten ändern und auf dem aktuellsten Stand halten (Abbildung \ref{fig:view_profile} \textit{\nameref{fig:view_profile}}). Wenn die Eingabe des Passwortes leer bleibt wird dieses nicht geändert. Beim erstmaligen Login empfiehlt es sich, hier die Handynummer zu hinterlegen.
+
+\begin{description}
+	\item[\textbf{Profilbild:}] Das Bild ist freiwillig und nur für angemeldete Mitglieder der eigenen Gliederungen sichtbar. Es kann auf dem Handy direkt aus den Fotos gewählt und jederzeit wieder entfernt werden.
+	\item[\textbf{Handynummer:}] Sie dient zur Weitergabe an Führungskräfte, damit diese bei kurzfristigen Änderungen anrufen können. Ausländische Nummern werden mit Ländervorwahl eingegeben.
+	\item[\textbf{Deine Tags:}] Tags, welche die Administratoren dem Benutzer zugewiesen haben (Kapitel \ref{cha:tags} \nameref{cha:tags}).
+	\item[\textbf{Fortbildungspunkte:}] Übersicht der erreichten Punkte je Saison, wenn die Gliederung diese Funktion nutzt.
+\end{description}
+
+\begin{figure}[H]
+ \begin{addmargin}{-0.2\linewidth}
+   \centering 
+   \includegraphics[width=15cm]{Bilder/view_profile.png}
+ \end{addmargin} 
+ \caption[Profil]{Dienstplan Profil}
+ \label{fig:view_profile}
+\end{figure}
+
+\subsection{Kalender abonnieren}
+\label{sec:menu_ical}
+Die eigenen Dienste und Übungen können in den Kalender von Handy oder Computer übernommen werden. Hierzu wird im Profil ausgewählt, was enthalten sein soll, und mit \glqq Link generieren\grqq{} ein persönlicher Link erzeugt. Dieser Link wird in der Kalender-App als Abonnement eingetragen. Änderungen am Dienstplan erscheinen dort automatisch, je nach App mit etwas Verzögerung.
+
+\begin{figure}[H]
+ \begin{addmargin}{-0.2\linewidth}
+   \centering 
+   \includegraphics[width=15cm]{Bilder/view_ical.png}
+ \end{addmargin} 
+ \caption[Kalender abonnieren]{Dienste und Übungen als Kalender abonnieren}
+ \label{fig:view_ical}
+\end{figure}
+
+\noindent Der Link ist persönlich und sollte nicht weitergegeben werden. Mit \glqq Link zurücksetzen\grqq{} wird ein alter Link ungültig.
+
 
 \section{Logout}
 \label{sec:menu_logout}
@@ -52,13 +84,17 @@ Schnellzugriff auf das Benutzerprofil.
 
 \section{Navigation}
 \label{sec:menu_navigation}
-Aufgrund einer niedrigen Auflösung oder kleineren Displaygröße wird bei manchen Geräten das Menü auf der Linken Seite \noindent (Abbildung \ref{fig:view_menu} \textit{\nameref{fig:view_menu}}, Markierung \textit{7}) nicht dargestellt. Das Menü kann dort über die links oben dargestellten drei Striche ein bzw. ausgeblendet werden.
+Aufgrund einer niedrigen Auflösung oder kleineren Displaygröße wird bei manchen Geräten das Menü auf der linken Seite \noindent (Abbildung \ref{fig:view_menu} \textit{\nameref{fig:view_menu}}, Markierung \textit{7}) nicht dargestellt. Das Menü kann dort über die links oben dargestellten drei Striche ein bzw. ausgeblendet werden.
 
 \noindent Die Navigation enthält bei einem Benutzer folgende Einträge: 
 \begin{itemize}
 \item \nameref{cha:dashboard} (Kapitel: \ref{cha:dashboard})
 \item \nameref{cha:dienste} (Kapitel: \ref{cha:dienste})
 \item \nameref{cha:fortbildungen} (Kapitel: \ref{cha:fortbildungen}) \textit{Nur verfügbar, wenn diese für die jeweilige Gliederung freigeschaltet ist.}
+\item \nameref{cha:myactivities} (Kapitel: \ref{cha:myactivities})
+\item \nameref{cha:calendar} (Kapitel: \ref{cha:calendar})
 \item \nameref{cha:nachrichten} (Kapitel: \ref{cha:nachrichten})
+\item Abwesenheit (Kapitel: \ref{cha:holidays})
+\item Anleitung: öffnet dieses Benutzerhandbuch
 
 \end{itemize}
