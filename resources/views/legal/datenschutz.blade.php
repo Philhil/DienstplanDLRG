@@ -30,6 +30,7 @@
                     <li><a class="index-link" href="#m451">Single-Sign-On-Anmeldung</a></li>
                     <li><a class="index-link" href="#m17">Newsletter und elektronische Benachrichtigungen</a></li>
                     <li><a class="index-link" href="#m328">Plugins und eingebettete Funktionen sowie Inhalte</a></li>
+                    <li><a class="index-link" href="#rechte">Ihre Rechte</a></li>
                 </ul>
                 <h2 id="m3">Verantwortlicher</h2>
 
@@ -201,8 +202,10 @@
                     <li><strong>Zwecke der Verarbeitung:</strong> Nachvollziehbarkeit von Änderungen, Aufklärung von Fehlern
                         und Schutz vor Missbrauch von Rechten.
                     </li>
-                    <li><strong>Speicherdauer:</strong> Die Einträge werden dauerhaft gespeichert, auch über die Löschung
-                        eines Kontos hinaus.
+                    <li><strong>Speicherdauer:</strong> Die Einträge werden dauerhaft gespeichert. Ein Jahr nach der Löschung
+                        eines Kontos wird darin der Name der gelöschten Person durch einen Hash (eine zufällig wirkende
+                        Zeichenfolge) ersetzt. Protokollierte Kontaktdaten und Gründe werden entfernt. In Sicherungskopien
+                        können die ursprünglichen Angaben noch enthalten sein, bis diese gelöscht werden.
                     </li>
                     <li><strong>Rechtsgrundlagen:</strong> Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f. DSGVO). Unser
                         Interesse ist, Änderungen an Rechten, Qualifikationen und Status nachvollziehen zu können. Sie können
@@ -574,6 +577,43 @@
                                                  target="_blank">https://wiki.openstreetmap.org/wiki/Privacy_Policy</a>.
                     </li>
                 </ul>
+
+                <h2 id="rechte">Ihre Rechte</h2>
+                <p>Nach der DSGVO haben Sie uns gegenüber folgende Rechte. Schreiben Sie uns dazu einfach eine E-Mail an <a
+                            href="mailto:{{ env('impressum.mail') }}">{{ env('impressum.mail') }}</a>. Das ist für Sie
+                    kostenlos.</p>
+
+                <ul>
+                    <li><strong>Auskunft (Art. 15 DSGVO):</strong> Sie können erfahren, ob und welche Daten wir über Sie
+                        verarbeiten, und eine Kopie dieser Daten erhalten.
+                    </li>
+                    <li><strong>Berichtigung (Art. 16 DSGVO):</strong> Sie können falsche Daten berichtigen und unvollständige
+                        Daten ergänzen lassen. Name, E-Mail-Adresse und Handynummer können Sie in Ihrem Profil auch selbst
+                        ändern.
+                    </li>
+                    <li><strong>Löschung (Art. 17 DSGVO):</strong> Sie können verlangen, dass wir Ihre Daten löschen, soweit
+                        wir sie nicht aus einem gesetzlich erlaubten Grund weiter benötigen.
+                    </li>
+                    <li><strong>Einschränkung der Verarbeitung (Art. 18 DSGVO):</strong> Unter bestimmten Voraussetzungen
+                        können Sie verlangen, dass wir Ihre Daten nur noch speichern und nicht anderweitig verwenden.
+                    </li>
+                    <li><strong>Datenübertragbarkeit (Art. 20 DSGVO):</strong> Daten, die Sie uns gegeben haben und die wir
+                        aufgrund einer Einwilligung oder eines Vertrags automatisiert verarbeiten, können Sie in einem
+                        gängigen, maschinenlesbaren Format erhalten.
+                    </li>
+                    <li><strong>Widerruf einer Einwilligung (Art. 7 Abs. 3 DSGVO):</strong> Eine Einwilligung können Sie
+                        jederzeit für die Zukunft widerrufen. Die Verarbeitung bis dahin bleibt rechtmäßig.
+                    </li>
+                </ul>
+
+                <p><strong>Widerspruchsrecht (Art. 21 DSGVO): Verarbeiten wir Ihre Daten auf Grundlage berechtigter Interessen
+                        (Art. 6 Abs. 1 S. 1 lit. f. DSGVO), können Sie aus Gründen, die sich aus Ihrer besonderen Situation
+                        ergeben, jederzeit widersprechen. Der Verarbeitung für Direktwerbung können Sie jederzeit ohne
+                        Angabe von Gründen widersprechen.</strong></p>
+
+                <p><strong>Beschwerde (Art. 77 DSGVO):</strong> Sie können sich bei einer Datenschutz-Aufsichtsbehörde
+                    beschweren, zum Beispiel in dem Bundesland, in dem Sie wohnen oder arbeiten oder in dem der
+                    Verantwortliche seinen Sitz hat.</p>
                 <p class="seal"><a href="https://datenschutz-generator.de/?l=de"
                                    title="Rechtstext von Dr. Schwenke - für weitere Informationen bitte anklicken."
                                    target="_blank" rel="noopener noreferrer nofollow">Erstellt mit kostenlosem
