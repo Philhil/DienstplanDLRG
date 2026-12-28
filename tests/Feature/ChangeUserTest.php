@@ -179,4 +179,17 @@ class ChangeUserTest extends TestCase
         $this->actingAs($user)->put('/user/' . $user->id, ['first_name' => 'Neu', 'password' => 'geheim-1234'])->assertRedirect();
         $this->assertSame([$old, 'Neu'], [$user->fresh()->password, $user->fresh()->first_name]);
     }
+
+    public function test_the_admin_gets_back_to_the_list_with_the_user()
+    {
+        [$client, $other] = [$this->makeClient('A'), $this->makeClient('B')];
+        [$admin, $superadmin] = [$this->makeMember($client, true), $this->makeMember($client, true, ['role' => 'admin'])];
+        [$member, $foreign] = [$this->makeMember($client), $this->makeMember($other)];
+
+        $this->actingAs($admin)->post('/user/approve/' . $member->id)->assertRedirect('/user');
+        $this->put('/user/' . $member->id, ['name' => 'Neu'])->assertRedirect('/user');
+        $this->actingAs($superadmin)->put('/user/' . $member->id, ['name' => 'Neuer'])->assertRedirect('/user');
+        $this->put('/user/' . $foreign->id, ['name' => 'Fremd'])->assertRedirect('/superadmin/user');
+        $this->assertStringContainsString('href="' . url('/user') . '"', view('email.new_user_register', ['user' => $member, 'client' => $client])->render());
+    }
 }

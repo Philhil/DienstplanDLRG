@@ -266,7 +266,11 @@ class UserController extends Controller
             }
         });
 
-        return redirect($isSelf ? action('HomeController@index') : action('UserController@index'));
+        if ($isSelf) {
+            return redirect(route('home'));
+        }
+        //a superadmin also changes users of other clients, they are only in the list of all users
+        return redirect(route($user->clientUserOf(Auth::user()->currentclient_id) ? 'user.index' : 'superadmin.user'));
     }
 
     /** Account data for the history. */
@@ -367,7 +371,7 @@ class UserController extends Controller
         event(new UserApproved($user, Client::find(Auth::user()->currentclient_id), Auth::user()));
 
         Session::flash('successmessage', $user->first_name .' '. $user->name .' wurde freigegeben');
-        return redirect(action('UserController@index'));
+        return redirect(route('user.index'));
     }
 
     public function setcurrentclient($id)
