@@ -64,8 +64,8 @@
                             <table class="table">
                                 <tr>
                                     @foreach($service->positions as $position)
-                                        <th @if($position->requiredposition) class="font-underline"@endif>
-                                            {{$position->qualification->name}}
+                                        <th>
+                                            <span @if($position->requiredposition) class="font-underline"@endif>{{$position->qualification->name}}</span>
                                             @if($position->service_focal)
                                                 <i class="material-icons" style="font-size: 16px; vertical-align: middle; color: #555;" title="Dienstverantwortlicher">groups_2</i>
                                             @endif
@@ -139,8 +139,8 @@
                                 <div class="col-xs-12 col-sm-4 col-md-3 col-lg-2">
                                     <div class="panel panel-default">
 
-                                        <b @if($position->requiredposition) class="font-underline"@endif>
-                                            {{$position->qualification->name}}
+                                        <b>
+                                            <span @if($position->requiredposition) class="font-underline"@endif>{{$position->qualification->name}}</span>
                                             @if($position->service_focal)
                                                 <i class="material-icons" style="font-size: 16px; vertical-align: middle; color: #FFD700;" title="Dienstverantwortlicher">emoji_events</i>
                                             @endif
