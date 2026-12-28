@@ -24,8 +24,8 @@ class StoreCalendarRequest extends FormRequest
     public function rules()
     {
         return [
-            'date' => 'required|date_format:d m Y H:i',
-            'dateEnd' => 'nullable|date_format:d m Y H:i|after_or_equal:date',
+            'date' => 'required|date_format:Y-m-d\TH:i',
+            'dateEnd' => 'nullable|date_format:Y-m-d\TH:i|after_or_equal:date',
             'title' => 'required|max:255'
         ];
     }

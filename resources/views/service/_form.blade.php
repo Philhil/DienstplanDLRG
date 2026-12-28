@@ -1,3 +1,18 @@
+@php
+    $client = \Illuminate\Support\Facades\Auth::user()->currentclient();
+    $editing = !empty($service->id);
+
+    //default duration of a service, a default end before the start is on the next day
+    $defaultStart = today()->setTimeFromTimeString($client->defaultServiceStart);
+    $defaultEnd = today()->setTimeFromTimeString($client->defaultServiceEnd);
+    if ($defaultEnd <= $defaultStart) {
+        $defaultEnd->addDay();
+    }
+    $defaultMinutes = (int) $defaultStart->diffInMinutes($defaultEnd);
+
+    $dateStart = $editing ? $service->date : $defaultStart;
+    $dateEnd = $editing ? $service->dateEnd : $defaultEnd;
+@endphp
 @if(\Illuminate\Support\Facades\Route::current()->getName() == 'service.edit')
     {{ html()->modelForm($service->toArray() + $positions->toArray(), 'PUT', action('ServiceController@update', $service->id))->open() }}
 @else
@@ -11,7 +26,7 @@
             <div class="form-group {{ $errors->has('date') ? 'has-error' : ''}}">
                 <div class="form-line">
                     {{ html()->label('Datum:', 'date') }}
-                    {{ html()->text('date', old('date', !empty($service->date) ? $service->date->format('d m Y H:i') : ''))->class('datepicker form-control')->id('date-start')->required()->placeholder('Datum auswählen...') }}
+                    {{ html()->datetime('date', old('date', $dateStart?->format('Y-m-d\TH:i')), false)->class('form-control')->id('date-start')->required()->attributes(['min' => $editing ? '2000-01-01T00:00' : today()->format('Y-m-d\TH:i'), 'max' => '2099-12-31T23:59', 'data-end' => '#date-end', 'data-minutes' => $defaultMinutes]) }}
                     {!! $errors->first('date', '<p class="help-block">:message</p>') !!}
                 </div>
             </div>
@@ -23,7 +38,7 @@
             <div class="form-group {{ $errors->has('dateEnd') ? 'has-error' : ''}}">
                 <div class="form-line">
                     {{ html()->label('Datum Ende:', 'dateEnd') }}
-                    {{ html()->text('dateEnd', old('dateEnd', !empty($service->dateEnd) ? $service->dateEnd->format('d m Y H:i') : ''))->class('datepicker form-control')->id('date-end')->placeholder('Datum auswählen...') }}
+                    {{ html()->datetime('dateEnd', old('dateEnd', $dateEnd?->format('Y-m-d\TH:i')), false)->class('form-control')->id('date-end')->attributes(['max' => '2099-12-31T23:59']) }}
                     {!! $errors->first('dateEnd', '<p class="help-block">:message</p>') !!}
                 </div>
             </div>
@@ -192,11 +207,8 @@
 
 
 @section('post_body')
-    <!-- Moment Plugin Js -->
-    <script src="/plugins/momentjs/moment.js"></script>
-
-    <!-- Bootstrap Material Datetime Picker Plugin Js -->
-    <script src="/plugins/bootstrap-material-datetimepicker/js/bootstrap-material-datetimepicker.js"></script>
+    <!-- Start and end of the date fields -->
+    <script src="/js/datetime.js"></script>
 
     <!-- Select Plugin Js -->
     <script src="/plugins/bootstrap-select/js/bootstrap-select.js"></script>
@@ -205,43 +217,6 @@
 
     <script>
         $( document ).ready(function() {
-            var today = new Date();
-            today.setHours(0,0,0,0);
-
-            $('#date-end').bootstrapMaterialDatePicker({
-                format: 'DD MM YYYY HH:mm',
-                clearButton: true,
-                weekStart: 1,
-                lang : 'de',
-                minDate : today
-            });
-
-            $('#date-start').bootstrapMaterialDatePicker({
-                format: 'DD MM YYYY HH:mm',
-                clearButton: true,
-                weekStart: 1,
-                lang : 'de',
-                minDate : today
-            }).on('change', function(e, date)
-            {
-                <!-- date holds the old value :( -->
-                date = $('#date-start').bootstrapMaterialDatePicker().val();
-
-                var dateStart = moment(date, 'DD MM YYYY hh:mm');
-                {{-- Take diff of defaultStart and defaultEnd as default time gap --}}
-                var dateEnd = dateStart.clone();
-                dateEnd.add({{\Carbon\Carbon::parse(\Illuminate\Support\Facades\Auth::user()->currentclient()->defaultServiceStart)->diffInHours(\Illuminate\Support\Facades\Auth::user()->currentclient()->defaultServiceEnd)}}, 'hours');
-
-                $('#date-end').bootstrapMaterialDatePicker('setMinDate', dateStart);
-                $('#date-end').val(dateEnd.format('DD MM YYYY HH:mm'));
-            });
-
-            @if(\Illuminate\Support\Facades\Route::current()->getName() != 'service.edit')
-            $('#date-start').val("{{\Carbon\Carbon::today()->setDateTimeFrom(\Illuminate\Support\Facades\Auth::user()->currentclient()->defaultServiceStart)->format('d m Y H:i')}}");
-                @if(!empty(\Illuminate\Support\Facades\Auth::user()->currentclient()->defaultServiceEnd))
-                    $('#date-end').val("{{\Carbon\Carbon::today()->setDateTimeFrom(\Illuminate\Support\Facades\Auth::user()->currentclient()->defaultServiceEnd)->format('d m Y H:i')}}");
-                @endif
-            @endif
 
             $('#add_qualification').on("click", function () {
                 var date = new Date;
@@ -298,6 +273,8 @@
                 }
 
                 if (!exsist) {
+                    //local date, toISOString() would give the day before
+                    var day = [e.date.getFullYear(), ('0' + (e.date.getMonth() + 1)).slice(-2), ('0' + e.date.getDate()).slice(-2)].join('-');
                     var event = {
                         id: id,
                         startDate: e.date,
@@ -306,7 +283,7 @@
                     };
                     dataSource.push(event);
 
-                    $("#calendar_list").append('<input class="form-control" id="calendar_dates_'+ id +'" type="date" value="'+ moment(e.date).format("YYYY-MM-DD")+'" name="calendar_dates[]" >');
+                    $("#calendar_list").append('<input class="form-control" id="calendar_dates_'+ id +'" type="date" value="'+ day+'" name="calendar_dates[]" >');
                 }
                 else
                 {

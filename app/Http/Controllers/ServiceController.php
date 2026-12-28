@@ -129,14 +129,14 @@ class ServiceController extends Controller
                 if ($repeatdate->greaterThan(Carbon::now()->startOfDay())) {
 
                     $repeaterequest = $request->duplicate();
-                    $date = Carbon::createFromFormat('d m Y H:i', $repeaterequest->get('date'));
+                    $date = Carbon::createFromFormat('Y-m-d\TH:i', $repeaterequest->get('date'));
                     if ($repeaterequest->get('dateEnd')) {
-                        $dateEnd = Carbon::createFromFormat('d m Y H:i', $repeaterequest->get('dateEnd'));
+                        $dateEnd = Carbon::createFromFormat('Y-m-d\TH:i', $repeaterequest->get('dateEnd'));
                         //a service over midnight ends the same number of calendar days later
                         $days = (int) $date->copy()->startOfDay()->diffInDays($dateEnd->copy()->startOfDay());
-                        $repeaterequest->merge(['dateEnd' => $dateEnd->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->addDays($days)->format("d m Y H:i")]);
+                        $repeaterequest->merge(['dateEnd' => $dateEnd->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->addDays($days)->format('Y-m-d\TH:i')]);
                     }
-                    $repeaterequest->merge(['date' => $date->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->format("d m Y H:i")]);
+                    $repeaterequest->merge(['date' => $date->setDate($repeatdate->year, $repeatdate->month, $repeatdate->day)->format('Y-m-d\TH:i')]);
 
                     if($this->store_create($repeaterequest, $tags)) {$count++;} else { $error = true;}
                 }
@@ -195,8 +195,8 @@ class ServiceController extends Controller
         }
 
         app(CreateService::class)->create([
-            'date' => Carbon::createFromFormat('d m Y H:i', $request->get('date')),
-            'dateEnd' => empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd')),
+            'date' => Carbon::createFromFormat('Y-m-d\TH:i', $request->get('date')),
+            'dateEnd' => empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('dateEnd')),
             'comment' => $request->get('comment'),
             'hastoauthorize' => $request->get('hastoauthorize'),
             'location' => $request->get('location'),
@@ -257,8 +257,8 @@ class ServiceController extends Controller
         $this->ensureCurrentClient($service->client_id);
         $this->ensureAssignableUsers($request, $service->positions()->pluck('user_id')->all());
         $tags = $this->requestedTags($request);
-        $service->date = Carbon::createFromFormat('d m Y H:i', $request->get('date'));
-        $dateEnd =  empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('d m Y H:i', $request->get('dateEnd'));
+        $service->date = Carbon::createFromFormat('Y-m-d\TH:i', $request->get('date'));
+        $dateEnd =  empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('dateEnd'));
         $service->dateEnd = ($dateEnd == null || $dateEnd->lessThanOrEqualTo($service->date)) ? null : $dateEnd;
         $service->comment = $request->get('comment');
         $service->location = $request->get('location');

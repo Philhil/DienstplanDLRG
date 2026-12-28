@@ -34,7 +34,7 @@ class CreateServiceTest extends TestCase
         $foreign = $this->makeQualification($this->makeClient('B'));
 
         $this->actingAs($admin)->post('/service', [
-            'date' => Carbon::tomorrow()->format('d m Y 20:00'), 'dateEnd' => Carbon::tomorrow()->addDay()->format('d m Y 02:00'),
+            'date' => Carbon::tomorrow()->format('Y-m-d\T20:00'), 'dateEnd' => Carbon::tomorrow()->addDay()->format('Y-m-d\T02:00'),
             'comment' => "Fest\n<b>", 'location' => 'See', 'hastoauthorize' => '0',
             'qualification' => [$own, $foreign, $own], 'user' => [$admin->id, 'null', 'null'],
             'position_comment' => ['Turm', 'x', null], 'position_required' => ['1', '0', '0'], 'service_focal' => ['1', '0', '0'],
@@ -60,7 +60,7 @@ class CreateServiceTest extends TestCase
     {
         $client = $this->makeClient('A');
         $this->actingAs($this->makeMember($client, true))->post('/service', [
-            'date' => Carbon::tomorrow()->format('d m Y 20:00'), 'dateEnd' => Carbon::tomorrow()->format('d m Y 19:00'), 'hastoauthorize' => '1',
+            'date' => Carbon::tomorrow()->format('Y-m-d\T20:00'), 'dateEnd' => Carbon::tomorrow()->format('Y-m-d\T19:00'), 'hastoauthorize' => '1',
             'qualification' => [$this->makeQualification($client)], 'user' => ['null'], 'position_comment' => [null], 'position_required' => ['0'],
         ])->assertSessionHas('successmessage');
 
@@ -70,7 +70,7 @@ class CreateServiceTest extends TestCase
     public function test_service_without_positions_is_not_created()
     {
         $this->actingAs($this->makeMember($this->makeClient('A'), true))
-            ->post('/service', ['date' => Carbon::tomorrow()->format('d m Y 20:00'), 'hastoauthorize' => '1'])
+            ->post('/service', ['date' => Carbon::tomorrow()->format('Y-m-d\T20:00'), 'hastoauthorize' => '1'])
             ->assertSessionHas('alert-danger');
 
         $this->assertSame(0, Service::count());
