@@ -13,7 +13,6 @@ use Carbon\Carbon;
 use App\Http\Requests\StoreTrainingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 
 class TrainingController extends Controller
@@ -42,14 +41,14 @@ class TrainingController extends Controller
         $isTrainingEditor = Auth::user()->isTrainingEditor();
 
         if($isAdmin || $isTrainingEditor) {
-            $trainings = Training::where('date', '>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
+            $trainings = Training::where('date', '>=', today())->where('client_id', '=', Auth::user()->currentclient_id)
                 ->withVisibleTags()->withTags($filterTags)->when($sortByTag, function ($query) { $query->orderByTag(); })
                 ->orderBy('date')->with('openpositions')->with('positions.qualification')->with('positions.user')
                 ->with('positions.candidatures')->with('positions.candidatures.user')
                 ->with('training_users')->with('training_users.user')->get();
         } else
         {
-            $trainings = Training::where('date','>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
+            $trainings = Training::where('date','>=', today())->where('client_id', '=', Auth::user()->currentclient_id)
                 ->withVisibleTags()->withTags($filterTags)->when($sortByTag, function ($query) { $query->orderByTag(); })
                 ->orderBy('date')->with('openpositions')->with('positions.qualification')->with('positions.user')
                 ->with('positions.candidatures')->with(['positions.candidatures.user'=> function ($query) {
