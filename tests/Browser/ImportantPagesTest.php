@@ -44,18 +44,19 @@ class ImportantPagesTest extends BrowserTestCase
     {
         $qualification = $this->makeQualification('Wachhelfer');
         [$approved, $declined] = [$this->makePosition($qualification), $this->makePosition($qualification)];
-        [$anna, $bernd] = [$this->makePerson('Anna'), $this->makePerson('Bernd')];
+        [$anna, $bernd, $clara] = [$this->makePerson('Anna'), $this->makePerson('Bernd'), $this->makePerson('Clara')];
         PositionCandidature::create(['user_id' => $anna->id, 'position_id' => $approved->id]);
         PositionCandidature::create(['user_id' => $bernd->id, 'position_id' => $declined->id]);
+        $other = PositionCandidature::create(['user_id' => $clara->id, 'position_id' => $declined->id]);
 
-        $this->browse(function (Browser $browser) use ($approved, $declined, $anna) {
+        $this->browse(function (Browser $browser) use ($approved, $declined, $anna, $other) {
             $this->login($browser, $this->admin, '/position/list_notAuthorized')->assertSee('Anna')->assertSee('Bernd')
                 ->click("tr[positionid='$approved->id'] .btn-authorize")->waitUntilMissingText('Anna')->assertSee('Bernd')
-                ->click("tr[positionid='$declined->id'] .btn-deauthorize")->waitUntilMissingText('Bernd');
+                ->click("tr[positionid='$declined->id'] .btn-deauthorize")->waitUntilMissingText('Bernd')->assertSee('Clara');
 
             $this->assertEquals($anna->id, $approved->fresh()->user_id);
             $this->assertNull($declined->fresh()->user_id);
-            $this->assertSame(0, PositionCandidature::count());
+            $this->assertSame([$other->id], PositionCandidature::pluck('id')->all());
         });
     }
 
