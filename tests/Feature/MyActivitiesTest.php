@@ -249,4 +249,39 @@ class MyActivitiesTest extends TestCase
         $admin = $this->makeMember($this->client, true);
         $this->actingAs($admin)->get('/user/' . $this->user->id)->assertOk()->assertDontSee('Meine Aktivitäten ansehen');
     }
+
+    public function test_admin_sees_the_activities_of_a_member()
+    {
+        $this->prepare();
+        $admin = $this->makeMember($this->client, true);
+        $this->service('Dienst-alt', '2026-05-01 10:00', $this->user, null, '2026-05-01 18:00');
+        $this->service('Dienst-kommend', '2026-08-01 10:00', $this->user);
+        $this->service('Dienst-Admin', '2026-05-02 10:00', $admin);
+        $this->service('Dienst-B', '2026-05-03 10:00', $this->user, $this->makeClient('B'));
+        $this->client->update(['leaveServiceAllowed' => true]);
+        $url = route('user.activities', $this->user->id);
+
+        $response = $this->actingAs($admin->fresh())->get($url)->assertOk()
+            ->assertSee('Aktivitäten von ' . $this->user->first_name)->assertDontSee('Deine Dienste')
+            ->assertSee('Dienst-alt')->assertSee('Dienst-kommend')->assertDontSee('Dienst-Admin')->assertDontSee('Dienst-B')
+            ->assertSee($url . '?season=2026&amp;type=service', false) //the filters stay with this user
+            ->assertDontSee('positionid=', false); //only the user can leave a service here
+        $this->assertEquals(8, $response->viewData('totals')['hours']);
+
+        $this->get('/user')->assertSee($url);
+        $this->get("/user/{$this->user->id}/edit")->assertSee($url);
+    }
+
+    public function test_activities_of_others_only_for_admins_and_only_of_members()
+    {
+        $this->prepare();
+        $url = route('user.activities', $this->user->id);
+
+        $this->actingAs($this->makeMember($this->client)->fresh())->get($url)->assertStatus(402);
+        $this->actingAs($this->makeMember($this->makeClient('B'), true)->fresh())->get($url)->assertStatus(402);
+
+        //an application is not a membership
+        Client_user::where('user_id', $this->user->id)->update(['approved' => false]);
+        $this->actingAs($this->makeMember($this->client, true)->fresh())->get($url)->assertStatus(402);
+    }
 }

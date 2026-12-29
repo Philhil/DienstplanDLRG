@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Client;
 use App\Position;
 use App\Training_user;
+use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -21,14 +22,39 @@ class MyActivitiesController extends Controller
      */
     public function index(Request $request)
     {
+        return $this->activities($request, Auth::user(), route('myactivities'));
+    }
+
+    /**
+     * The same page about an approved member of the current client, only for admins.
+     *
+     * @return \Illuminate\Contracts\View\View
+     */
+    public function show(Request $request, $id)
+    {
+        if (!Auth::user()->isAdmin() && !Auth::user()->isSuperAdmin()) {
+            abort(402, "Nope.");
+        }
+
+        $user = User::findOrFail($id);
+        if (!$user->isApprovedMemberOfClient(Auth::user()->currentclient_id)) {
+            abort(402, "Nope.");
+        }
+
+        return $this->activities($request, $user, route('user.activities', $user->id));
+    }
+
+    /** @param  string  $url  address of the page, the filters are added to it */
+    private function activities(Request $request, User $user, $url)
+    {
         $client = Auth::user()->currentclient();
 
         //every type delivers its entries in the same form, see entry()
         $types = ['service' => 'Dienst'];
-        $entries = $this->services($client);
+        $entries = $this->services($client, $user);
         if ($client->module_training) {
             $types['training'] = 'Fortbildung';
-            $entries = $entries->concat($this->trainings($client));
+            $entries = $entries->concat($this->trainings($client, $user));
         }
 
         $seasons = $this->seasons($client, $entries->min('date'));
@@ -38,7 +64,7 @@ class MyActivitiesController extends Controller
         $season = in_array($request->input('season'), array_map('strval', [...array_keys($seasons), 'all']), true)
             ? $request->input('season') : array_key_first($seasons);
 
-        //all tags of the own activities, so a tag can also be switched off in a season without it
+        //all tags of the activities, so a tag can also be switched off in a season without it
         $tags = $entries->pluck('tags')->flatten()->unique('id')->sortBy([['sortorder', 'asc'], ['name', 'asc']])->values();
         $filterTags = array_values(array_intersect($this->filterTags($request), $tags->pluck('id')->all()));
 
@@ -60,26 +86,26 @@ class MyActivitiesController extends Controller
         $totals = $this->totals($past);
 
         $page = LengthAwarePaginator::resolveCurrentPage();
-        $past = (new LengthAwarePaginator($past->forPage($page, self::PER_PAGE), $past->count(), self::PER_PAGE, $page, ['path' => route('myactivities')]))
+        $past = (new LengthAwarePaginator($past->forPage($page, self::PER_PAGE), $past->count(), self::PER_PAGE, $page, ['path' => $url]))
             ->appends(['season' => $season, 'type' => $type, 'tags' => $filterTags]);
 
         $showCredits = $client->module_training && $client->module_training_credit;
 
-        return view('myactivities.index', compact('types', 'type', 'tags', 'filterTags', 'seasons', 'season', 'upcoming', 'past', 'totals', 'showCredits'));
+        return view('myactivities.index', compact('user', 'url', 'types', 'type', 'tags', 'filterTags', 'seasons', 'season', 'upcoming', 'past', 'totals', 'showCredits'));
     }
 
-    private function services(Client $client)
+    private function services(Client $client, User $user)
     {
-        return Position::where('user_id', Auth::user()->id)
+        return Position::where('user_id', $user->id)
             ->whereHas('service', fn ($query) => $query->where('client_id', $client->id))
             ->with(['service' => fn ($query) => $query->with('client')->withVisibleTags(), 'qualification'])->get()
             ->map(fn ($position) => $this->entry('service', $position->service, $position->service->comment, $position));
     }
 
-    private function trainings(Client $client)
+    private function trainings(Client $client, User $user)
     {
         //the content of a training can be large and is not shown
-        return Training_user::where('user_id', Auth::user()->id)
+        return Training_user::where('user_id', $user->id)
             ->whereHas('training', fn ($query) => $query->where('client_id', $client->id))
             ->with(['training' => fn ($query) => $query->select('id', 'title', 'date', 'dateEnd', 'location')->withVisibleTags(),
                 'position.qualification', 'position.getCredit'])->get()

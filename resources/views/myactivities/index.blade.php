@@ -22,13 +22,17 @@
 @endsection
 
 @section('content')
+    @php($own = $user->id == Auth::id())
     <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
         <div class="card">
             <div class="header">
-                <h2>Meine Aktivitäten <small>{{isset($types['training']) ? 'Deine Dienste und Fortbildungen' : 'Deine Dienste'}}</small></h2>
+                <h2>
+                    {{$own ? 'Meine Aktivitäten' : 'Aktivitäten von ' . $user->first_name . ' ' . $user->name}}
+                    <small>{{$own ? 'Deine ' : ''}}{{isset($types['training']) ? 'Dienste und Fortbildungen' : 'Dienste'}}{{$own ? '' : ' in ' . Auth::user()->currentclient()->name}}</small>
+                </h2>
             </div>
             <div class="body">
-                <form method="GET" action="{{route('myactivities')}}" class="clearfix">
+                <form method="GET" action="{{$url}}" class="clearfix">
                     <div class="col-sm-4">
                         <label for="season">Saison</label>
                         <select name="season" id="season" class="form-control" onchange="this.form.submit()">
@@ -70,7 +74,7 @@
                     <h2>Kommende <small>unabhängig von der gewählten Saison</small></h2>
                 </div>
                 <div class="body">
-                    @include('myactivities._table', ['entries' => $upcoming, 'showLeave' => Auth::user()->currentclient()->leaveServiceAllowed])
+                    @include('myactivities._table', ['entries' => $upcoming, 'showLeave' => $own && Auth::user()->currentclient()->leaveServiceAllowed])
                 </div>
             </div>
         </div>
