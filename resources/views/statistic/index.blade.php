@@ -145,23 +145,21 @@
                         </div>
                         {{-- <!-- #END# neue user pro Monat --> --}}
 
-                        {{-- <!-- Services --> --}}
-                        <div class="col-lg-2 col-md-3 col-sm-3 col-xs-12">
-                            <div class="info-box-4 bg-grey hover-zoom-effect">
-                                <div class="icon">
-                                    <i class="material-icons">assignment</i>
-                                </div>
-                                <div class="content">
-                                    <div class="text">Anzahl Dienste</div>
-                                    <div class="number count-to" data-from="0" data-to="{{$timespanStats['services']}}" data-speed="1000" data-fresh-interval="20">{{$overviewStats['services']}}</div>
+                        {{-- <!-- Services and required positions --> --}}
+                        <div class="row">
+                            <div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
+                                <div class="info-box-4 bg-grey hover-zoom-effect">
+                                    <div class="icon">
+                                        <i class="material-icons">assignment</i>
+                                    </div>
+                                    <div class="content">
+                                        <div class="text">Anzahl Dienste</div>
+                                        <div class="number count-to" data-from="0" data-to="{{$timespanStats['services']}}" data-speed="1000" data-fresh-interval="20">{{$timespanStats['services']}}</div>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                        {{-- <!-- #END# Services --> --}}
 
-                        {{-- <!-- Positions --> --}}
-                        <div class="row">
-                            <div class="col-lg-3 col-md-3 col-sm-4 col-xs-12">
+                            <div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
                                 <div class="info-box-4 bg-deep-orange hover-zoom-effect">
                                     <div class="icon">
                                         <i class="material-icons">error_outline</i>
@@ -173,7 +171,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-3 col-md-3 col-sm-4 col-xs-12">
+                            <div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
                                 <div class="info-box-4 bg-red hover-zoom-effect">
                                     <div class="icon">
                                         <i class="material-icons">verified_user</i>
@@ -185,7 +183,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-3 col-md-3 col-sm-4 col-xs-12">
+                            <div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
                                 <div class="info-box-3 bg-deep-orange">
                                     <div class="icon">
                                         <div class="chart chart-pie">30, 35, 25, 8</div>
