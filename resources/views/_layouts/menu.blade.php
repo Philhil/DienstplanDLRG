@@ -167,7 +167,7 @@
                 @endcan
                 @canany(['administration', 'statisticeditor'])
                     @if(\Illuminate\Support\Facades\Auth::user()->currentclient()->module_statistic)
-                        <li class="{{active('statistic.*')}}">
+                        <li class="{{active('statistic')}}">
                             <a href="{{ action('StatisticController@index') }}">
                                 <i class="material-icons">show_chart</i>
                                 <span>Statistik</span>

@@ -2,6 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Client_user;
+use App\Holiday;
+use App\Tag;
+use App\Training_user;
+use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\MakesServices;
 use Tests\Feature\Concerns\UsesClients;
@@ -11,35 +16,209 @@ class StatisticTest extends TestCase
 {
     use RefreshDatabase, UsesClients, MakesServices;
 
+    private $client;
+    private $admin;
+    private $member;
+    private $qualification;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2030-08-15 12:00:00');
+        $this->client = $this->makeClient('A');
+        $this->client->update(['module_training' => true]);
+        $this->admin = $this->makeMember($this->client, true);
+        $this->member = $this->makeMember($this->client);
+        $this->qualification = $this->makeQualification($this->client, 'WF');
+    }
+
+    /** A service of four hours with required positions, null: nobody is assigned. */
+    private function service($date, array $users, array $attributes = [])
+    {
+        $service = $this->makeService($this->client, $attributes + ['date' => $date, 'dateEnd' => \Carbon\Carbon::parse($date)->addHours(4)]);
+        foreach ($users as $user) {
+            $this->makePosition($service, $this->qualification, ['requiredposition' => true, 'user_id' => $user?->id]);
+        }
+
+        return $service;
+    }
+
+    private function activeMember()
+    {
+        $user = $this->makeMember($this->client);
+        $this->membership($user)->forceFill(['activityStatus' => Client_user::STATUS_GREEN])->save();
+        $this->qualify($user, $this->qualification);
+
+        return $user;
+    }
+
+    private function membership(User $user)
+    {
+        return Client_user::where('user_id', $user->id)->first();
+    }
+
+    private function tag($name, $object, $internal = false)
+    {
+        $tag = $this->make(Tag::class, ['client_id' => $this->client->id, 'name' => $name, 'color' => 'bg-red', 'internal' => $internal]);
+        $object->tags()->attach($tag);
+
+        return $tag;
+    }
+
+    private function page($query, $user = null)
+    {
+        return $this->actingAs($user ?? $this->admin)->get('/statistic?' . $query)->assertOk();
+    }
+
     /** The first and the last day count completely, whatever time it is now. */
     public function test_numbers_for_a_period()
     {
-        $this->travelTo('2030-08-15 12:00:00');
-        $client = $this->makeClient('A');
-        $admin = $this->makeMember($client, true);
-        $member = $this->makeMember($client);
-        $qualification = $this->makeQualification($client, 'WF');
-
-        $morning = $this->makeService($client, ['date' => '2030-06-01 08:00:00', 'dateEnd' => '2030-06-01 12:00:00']);
-        $this->makePosition($morning, $qualification, ['requiredposition' => true, 'user_id' => $member->id]);
-        $this->makePosition($morning, $qualification, ['requiredposition' => true]);
-        $evening = $this->makeService($client, ['date' => '2030-07-31 18:00:00', 'dateEnd' => '2030-07-31 20:00:00']);
-        $this->makePosition($evening, $qualification, ['user_id' => $member->id]);
+        $morning = $this->service('2030-06-01 08:00', [$this->member, null], ['dateEnd' => '2030-06-01 12:30']);
+        $this->makePosition($morning, $this->qualification, ['user_id' => $this->member->id]); //second position of the same person
+        $this->service('2030-07-31 23:00', [$this->admin], ['dateEnd' => null]);
 
         //not counted: the days around the period and another client
-        $foreign = $this->makeClient('B');
-        foreach ([[$client, '2030-05-31 23:00:00'], [$client, '2030-08-01 00:00:00'], [$foreign, '2030-06-15 10:00:00']] as [$owner, $date]) {
-            $this->makePosition($this->makeService($owner, ['date' => $date]), $qualification, ['user_id' => $member->id]);
+        $this->service('2030-05-31 23:00', [$this->member]);
+        $this->service('2030-08-01 00:00', [$this->member]);
+        $this->makePosition($this->makeService($this->makeClient('B'), ['date' => '2030-06-15 10:00']), $this->qualification, ['user_id' => $this->member->id]);
+
+        $numbers = $this->page('from=01.06.2030&to=31.07.2030')->viewData('numbers');
+        $this->assertEquals(['services' => 2, 'helpers' => 2, 'hours' => 4.5, 'without_end' => 1, 'per_helper' => 1, 'required' => 3, 'required_filled' => 2,
+            'quota' => 2 / 3, 'optional' => 1, 'optional_filled' => 1, 'optional_quota' => 1, 'new_members' => 0, 'trainings' => 0, 'training_participants' => 0], $numbers);
+
+        $helpers = $this->page('view=helpers&from=01.06.2030&to=31.07.2030')->viewData('helpers')->keyBy('name');
+        $this->assertEquals([1, 4.5, 2], [$helpers[$this->member->name]->services, $helpers[$this->member->name]->hours, $helpers[$this->member->name]->positions[$this->qualification->id]]);
+
+        $this->actingAs($this->member)->get('/statistic')->assertStatus(402);
+    }
+
+    public function test_running_season_counts_the_past_and_is_compared_with_the_same_days()
+    {
+        $this->service('2030-03-01 08:00', [$this->member]);
+        $this->service('2030-04-01 08:00', [$this->member]);
+        $this->service('2030-10-01 08:00', [null]); //planned
+        $this->service('2029-03-01 08:00', [$this->member]);
+        $this->service('2029-10-01 08:00', [$this->member]); //later than today one year ago
+        $training = $this->makeTraining($this->client, ['date' => '2030-05-01 19:00']);
+        Training_user::create(['training_id' => $training->id, 'user_id' => $this->member->id, 'position_id' => $this->makePosition($training, $this->qualification)->id]);
+
+        $page = $this->page('')->assertSee('▲ +100 %');
+        $this->assertEquals([2, 1.0, 1, 1], array_values(\Illuminate\Support\Arr::only($page->viewData('numbers'), ['services', 'quota', 'trainings', 'training_participants'])));
+        $this->assertEquals(1, $page->viewData('previous')['services']);
+        $this->assertEquals(['services' => 1, 'open' => 1], $page->viewData('planned'));
+
+        //a whole season has nothing planned
+        $this->assertEquals(2, $this->page('season=2029')->viewData('numbers')['services']);
+        $this->assertNull($this->page('season=2029')->viewData('planned'));
+
+        //unknown values show the current season
+        foreach (['season=1999', 'season[]=1', 'from=x&to=y', 'from=02.01.2030&to=01.01.2030', 'view=x', 'view[]=x', 'tags=x&helper_tags[]=999', 'from=01%00.01.2030&to=01.01.2030', 'from=01.01.0000&to=01.01.2030', 'from[]=1&to[]=1'] as $query) {
+            $this->assertEquals(2030, $this->page($query)->assertViewIs('statistic.overview')->viewData('period')['season']);
+        }
+    }
+
+    public function test_seasons_next_to_each_other()
+    {
+        $new = $this->makeMember($this->client);
+        $this->service('2028-10-01 08:00', [$this->member]);
+        $this->service('2029-10-01 08:00', [$this->member]);
+        $this->service('2030-03-01 08:00', [$this->member, $new]);
+        $this->service('2030-03-02 08:00', [null]);
+        $first = $this->tag('Seefest', $this->service('2030-03-03 08:00', [$this->member]));
+
+        $compare = fn ($query) => array_map(fn ($season) => [$season['label'], $season['services'], $season['returning'], $season['first_time']], $this->page($query)->viewData('compared'));
+        $this->assertSame([['Saison 2028', 1, null, null], ['Saison 2029', 1, 1, 0], ['Saison 2030', 3, 1, 1]], $compare('view=seasons'));
+        $this->assertSame([['Saison 2028', 0, null, null], ['Saison 2029', 0, 0, 0], ['Saison 2030', 3, 1, 1]], $compare('view=seasons&same_day=1'));
+        //the first service with this tag, but not the first at all
+        $this->assertSame(['Saison 2030', 1, 0, 0], last($compare("view=seasons&tags[]=$first->id")));
+    }
+
+    public function test_demand_and_helpers_of_a_qualification()
+    {
+        [$busy, $unused] = [$this->activeMember(), $this->activeMember()];
+        $resting = $this->activeMember();
+        $this->membership($resting)->forceFill(['activityStatus' => Client_user::STATUS_YELLOW])->save();
+        foreach (range(1, 5) as $day) {
+            $this->service("2030-06-0$day 08:00", [$busy]);
+        }
+        $this->service('2030-06-08 08:00', [null]);
+        $this->service('2029-06-08 08:00', [null]); //more than a year ago
+        $gap = $this->service('2030-09-01 08:00', [null, null]);
+        $this->make(\App\PositionCandidature::class, ['position_id' => $gap->positions->first()->id, 'user_id' => $unused->id]);
+        Holiday::create(['user_id' => $unused->id, 'from' => '2030-08-30', 'to' => '2030-09-01']);
+
+        $page = $this->page('view=staff&target=2')->assertSee('ausbilden: 1 zu wenig');
+        $row = $page->viewData('staff')->first();
+        $this->assertEquals([6, 5 / 6, 2, 3, 1, 3, 1, 2], [$row->required, $row->quota, $row->helpers, $row->needed, $row->missing, $row->load, $row->assigned, $row->open]);
+        $this->assertEquals([$unused->id], $row->unused->pluck('id')->all());
+        $this->assertEquals([5, 1], [$page->viewData('months')->sum('filled'), $page->viewData('months')->sum('open')]);
+        $this->assertEquals([5, 1], [$page->viewData('weekdays')->sum('filled'), $page->viewData('weekdays')->sum('open')]);
+        $this->assertEquals([['WF' => 2], 1, 1], [$page->viewData('gaps')->sole()->open->all(), $page->viewData('gaps')->sole()->applied, $page->viewData('gaps')->sole()->absent]);
+
+        foreach (['target[]=5', 'target=0', 'target=x'] as $query) {
+            $this->assertSame(10, $this->page('view=staff&' . $query)->viewData('target'));
         }
 
-        $stats = $this->actingAs($admin)->post('/statistic', ['from' => '01.06.2030', 'to' => '31.07.2030'])->assertOk()->viewData('timespanStats');
-        $this->assertEquals([
-            'services' => 2, 'positions_required' => 2, 'positions_assigned_required' => 1, 'positions_optional' => 1, 'positions_assigned_optional' => 1,
-            'positions_per_user_avg' => 1, 'users_min1pos' => 1, 'totalservice_hours' => 6, 'users_countpos' => [$member->id => 2],
-            'quali_byMonth_pos' => [$qualification->id => ['2030 6' => 2, '2030 7' => 1]],
-        ], $stats->only(['services', 'positions_required', 'positions_assigned_required', 'positions_optional', 'positions_assigned_optional',
-            'positions_per_user_avg', 'users_min1pos', 'totalservice_hours', 'users_countpos', 'quali_byMonth_pos'])->all());
+        //enough helpers, but only 5 of 6 filled
+        $this->assertSame('motivate', $this->page('view=staff&target=3')->viewData('staff')->first()->assessment);
+        $this->makePosition($this->makeService($this->client, ['date' => '2030-06-20 08:00']), $this->qualification); //optional, no demand
+        $this->service('2030-06-09 08:00', [$busy, $busy, $busy, $busy]);
+        $this->assertSame('fits', $this->page('view=staff&target=5')->viewData('staff')->first()->assessment);
+        $this->assertSame('reserve', $this->page('view=staff&target=10')->viewData('staff')->first()->assessment);
+    }
 
-        $this->actingAs($member)->get('/statistic')->assertStatus(402);
+    public function test_filter_by_tags_of_services_and_of_helpers()
+    {
+        $colleague = $this->activeMember();
+        $event = $this->tag('Veranstaltung', $this->service('2030-03-01 08:00', [$this->member, $colleague, null]));
+        $this->service('2030-04-01 08:00', [$colleague]);
+        $this->service('2030-05-01 08:00', [$this->member]);
+        $group = $this->tag('Einsatzgruppe', $this->membership($colleague));
+
+        $numbers = fn ($query) => array_values(\Illuminate\Support\Arr::only($this->page($query)->viewData('numbers'), ['services', 'helpers', 'hours']));
+        $this->assertEquals([3, 2, 16], $numbers(''));
+        $this->assertEquals([1, 2, 8], $numbers("tags[]=$event->id"));
+        $this->assertEquals([2, 1, 8], $numbers("helper_tags[]=$group->id"));
+        $this->assertEquals([1, 1, 4], $numbers("tags[]=$event->id&helper_tags[]=$group->id"));
+
+        $page = $this->page('');
+        $this->assertEquals([1, 2, 8], [$page->viewData('eventTags')->sole()->services, $page->viewData('eventTags')->sole()->helpers, $page->viewData('eventTags')->sole()->hours]);
+        $this->assertEquals([2, 1, 8], [$page->viewData('helperTags')->sole()->services, $page->viewData('helperTags')->sole()->helpers, $page->viewData('helperTags')->sole()->hours]);
+
+        $this->page("view=staff&helper_tags[]=$group->id")->assertDontSee('Plätze je Helfer');
+        $this->page("view=staff&tags[]=$event->id&helper_tags[]=$group->id")->assertSee('Plätze je Helfer');
+
+        //the other parts, too; the quota of a group of helpers would be wrong
+        $this->assertEquals([$colleague->id], User::whereIn('name', $this->page("view=helpers&helper_tags[]=$group->id")->viewData('helpers')->pluck('name'))->pluck('id')->all());
+        $this->assertSame(3, $this->page("view=staff&tags[]=$event->id&helper_tags[]=$group->id")->viewData('staff')->first()->required);
+        $this->page("view=seasons&helper_tags[]=$group->id")->assertDontSee('Pflichtplätze besetzt')->assertSee("view=staff&amp;season=2030&amp;helper_tags%5B0%5D=$group->id", false);
+    }
+
+    public function test_tags_of_helpers_and_internal_tags_only_for_admins()
+    {
+        $editor = $this->makeMember($this->client);
+        $this->membership($editor)->forceFill(['isStatisticEditor' => true])->save();
+        $internal = $this->tag('Intern-Dienst', $this->service('2030-03-01 08:00', [$this->member]), true);
+        $group = $this->tag('Einsatzgruppe', $this->membership($this->member));
+        $this->service('2030-04-01 08:00', [$editor]);
+
+        $this->page('')->assertSee('Intern-Dienst')->assertSee('Einsatzgruppe');
+        foreach (['overview', 'seasons', 'staff', 'helpers'] as $view) {
+            $this->page("view=$view&tags[]=$internal->id&helper_tags[]=$group->id", $editor)->assertViewIs('statistic.' . $view)
+                ->assertDontSee('Intern-Dienst')->assertDontSee('Einsatzgruppe');
+        }
+        $this->assertSame(2, $this->page("tags[]=$internal->id&helper_tags[]=$group->id", $editor)->viewData('numbers')['services']);
+    }
+
+    public function test_former_members_stay_in_the_numbers_and_an_empty_client_works()
+    {
+        foreach (['overview', 'seasons', 'staff', 'helpers'] as $view) {
+            $this->page('view=' . $view);
+        }
+
+        $this->service('2030-03-01 08:00', [$this->member]);
+        $this->membership($this->member)->delete();
+        $this->assertSame(1, $this->page('')->viewData('numbers')['helpers']);
+        $this->assertTrue($this->page('view=helpers')->viewData('helpers')->firstWhere('name', $this->member->name)->former);
     }
 }
