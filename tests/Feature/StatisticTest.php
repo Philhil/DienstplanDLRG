@@ -83,7 +83,7 @@ class StatisticTest extends TestCase
         $this->makePosition($this->makeService($this->makeClient('B'), ['date' => '2030-06-15 10:00']), $this->qualification, ['user_id' => $this->member->id]);
 
         $numbers = $this->page('from=01.06.2030&to=31.07.2030')->viewData('numbers');
-        $this->assertEquals(['services' => 2, 'helpers' => 2, 'hours' => 4.5, 'without_end' => 1, 'per_helper' => 1, 'required' => 3, 'required_filled' => 2,
+        $this->assertEquals(['services' => 2, 'helpers' => 2, 'internal' => 0, 'external' => 0, 'unassigned' => 2, 'hours' => 4.5, 'without_end' => 1, 'per_helper' => 1, 'required' => 3, 'required_filled' => 2,
             'quota' => 2 / 3, 'optional' => 1, 'optional_filled' => 1, 'optional_quota' => 1, 'new_members' => 0, 'trainings' => 0, 'training_participants' => 0], $numbers);
 
         $helpers = $this->page('view=helpers&from=01.06.2030&to=31.07.2030')->viewData('helpers')->keyBy('name');
@@ -210,6 +210,24 @@ class StatisticTest extends TestCase
         $this->assertSame(2, $this->page("tags[]=$internal->id&helper_tags[]=$group->id", $editor)->viewData('numbers')['services']);
     }
 
+    public function test_internal_and_external_helpers()
+    {
+        [$internal, $external, $former] = [$this->member, $this->makeMember($this->client), $this->makeMember($this->client)];
+        $this->membership($internal)->forceFill(['helperOriginType' => Client_user::ORIGIN_INTERNAL])->save();
+        $this->membership($external)->forceFill(['helperOriginType' => Client_user::ORIGIN_EXTERNAL])->save();
+        $this->service('2030-03-01 08:00', [$internal, $external, $former, $this->admin]);
+        $this->service('2030-03-02 08:00', [$internal]);
+        $this->membership($former)->delete();
+        //the origin in another client does not matter
+        $this->make(Client_user::class, ['client_id' => $this->makeClient('B')->id, 'user_id' => $this->admin->id, 'approved' => true, 'helperOriginType' => Client_user::ORIGIN_EXTERNAL]);
+
+        $numbers = $this->page('')->assertSee('Externe Einsatzkräfte')->assertSee('Neue Einsatzkräfte')->viewData('numbers');
+        $this->assertSame([4, 1, 1, 2], [$numbers['helpers'], $numbers['internal'], $numbers['external'], $numbers['unassigned']]);
+        $origins = $this->page('view=helpers')->viewData('helpers')->pluck('origin', 'name');
+        $this->assertSame(['intern', 'extern', 'nicht zugeteilt', 'nicht zugeteilt'],
+            [$origins[$internal->name], $origins[$external->name], $origins[$former->name], $origins[$this->admin->name]]);
+    }
+
     public function test_former_members_stay_in_the_numbers_and_an_empty_client_works()
     {
         foreach (['overview', 'seasons', 'staff', 'helpers'] as $view) {
@@ -219,6 +237,6 @@ class StatisticTest extends TestCase
         $this->service('2030-03-01 08:00', [$this->member]);
         $this->membership($this->member)->delete();
         $this->assertSame(1, $this->page('')->viewData('numbers')['helpers']);
-        $this->assertTrue($this->page('view=helpers')->viewData('helpers')->firstWhere('name', $this->member->name)->former);
+        $this->assertTrue($this->page('view=helpers')->viewData('helpers')->contains('name', $this->member->name));
     }
 }

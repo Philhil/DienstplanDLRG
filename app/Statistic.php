@@ -27,13 +27,16 @@ class Statistic
     const LABELS = [
         'services' => ['Dienste', '', null],
         'helpers' => ['Helfer im Einsatz', '', 'Personen mit mindestens einem Dienst'],
+        'internal' => ['Interne Einsatzkräfte', '', 'Helfer im Einsatz mit der Herkunft intern, nach heutigem Stand'],
+        'external' => ['Externe Einsatzkräfte', '', 'Helfer im Einsatz mit der Herkunft extern, nach heutigem Stand'],
+        'unassigned' => ['Nicht zugeteilte Einsatzkräfte', '', 'Helfer im Einsatz, bei denen weder intern noch extern eingetragen ist'],
         'hours' => ['Helferstunden', '', 'Dauer der Dienste mal Anzahl der Helfer'],
         'per_helper' => ['Dienste je Helfer', 'decimal', 'Durchschnitt aller Helfer mit mindestens einem Dienst'],
         'quota' => ['Pflichtplätze besetzt', '%', null],
         'optional_quota' => ['Optionale Plätze besetzt', '%', null],
         'returning' => ['davon schon im Vorjahr dabei', '', 'Helfer im Einsatz, die auch in den 12 Monaten vor der Saison einen Dienst hatten'],
         'first_time' => ['davon zum ersten Mal dabei', '', 'Helfer im Einsatz, die vorher noch nie einen Dienst hatten'],
-        'new_members' => ['Neue Mitglieder', '', 'In diesem Zeitraum in die Gliederung aufgenommen und noch dabei'],
+        'new_members' => ['Neue Einsatzkräfte', '', 'In diesem Zeitraum in die Gliederung aufgenommen und noch dabei'],
         'trainings' => ['Fortbildungen', '', null],
         'training_participants' => ['Teilnahmen an Fortbildungen', '', null],
     ];
@@ -101,6 +104,7 @@ class Statistic
             //of a group of helpers only the services in which it took part
             'services' => $this->helperTags ? (int) $participations->services : $this->services($from, $to)->count(),
             'helpers' => (int) $participations->helpers,
+            ...$this->origins($from, $to),
             'hours' => $participations->minutes / 60,
             'without_end' => (int) $participations->without_end,
             'per_helper' => $participations->helpers ? $participations->number / $participations->helpers : null,
@@ -124,6 +128,16 @@ class Statistic
         }
 
         return $numbers;
+    }
+
+    /** Helpers of the period by their origin of today. Former members have none any more. */
+    private function origins(Carbon $from, Carbon $to)
+    {
+        $types = $this->assignments($from, $to)->leftJoin('client_user', fn ($join) => $join->on('client_user.user_id', '=', 'positions.user_id')
+            ->where('client_user.client_id', $this->client->id))->distinct()->select('positions.user_id', 'client_user.helperOriginType')->get()->countBy('helperOriginType');
+        $counts = ['internal' => $types[Client_user::ORIGIN_INTERNAL] ?? 0, 'external' => $types[Client_user::ORIGIN_EXTERNAL] ?? 0];
+
+        return $counts + ['unassigned' => $types->sum() - array_sum($counts)];
     }
 
     /** Helpers of the period who had already helped in the year before, and those who did it for the first time. */
@@ -319,13 +333,13 @@ class Statistic
             ->selectRaw('user_id, count(*) services, coalesce(sum(minutes), 0) / 60 hours')->get()->keyBy('user_id');
         $positions = $this->assignments($from, $to)->groupBy('positions.user_id', 'positions.qualification_id')
             ->selectRaw('positions.user_id, positions.qualification_id, count(*) number')->get()->groupBy('user_id');
-        $members = $this->ofHelpers($this->client->user(), 'users.id')->pluck('users.id')->flip();
+        $members = $this->ofHelpers($this->client->user(), 'users.id')->pluck('client_user.helperOriginType', 'users.id');
 
         return User::whereIn('id', $members->keys()->merge($totals->keys())->unique())->orderBy('name')->orderBy('first_name')
             ->get(['id', 'name', 'first_name'])->map(fn ($user) => (object) [
                 'name' => $user->name,
                 'first_name' => $user->first_name,
-                'former' => !$members->has($user->id),
+                'origin' => Client_user::ORIGIN_LABELS[$members[$user->id] ?? null] ?? 'nicht zugeteilt',
                 'services' => $totals[$user->id]->services ?? 0,
                 'hours' => $totals[$user->id]->hours ?? 0,
                 'positions' => isset($positions[$user->id]) ? $positions[$user->id]->pluck('number', 'qualification_id') : collect(),

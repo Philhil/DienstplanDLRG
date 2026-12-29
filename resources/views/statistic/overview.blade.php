@@ -5,7 +5,7 @@
     use App\Statistic;
     $ofGroup = !empty($tagFilters['helper_tags']['chosen']);
     //the quotas do not belong to a group of helpers
-    $tiles = array_diff(array_intersect(array_keys(Statistic::LABELS), array_keys($numbers)), $ofGroup ? ['quota', 'optional_quota'] : []);
+    $tiles = array_diff(array_intersect(array_keys(Statistic::LABELS), array_keys($numbers)), $ofGroup ? ['quota', 'optional_quota'] : [], $numbers['unassigned'] ? [] : ['unassigned']);
     $isFiltered = $ofGroup || !empty($tagFilters['tags']['chosen']);
 @endphp
 
@@ -31,6 +31,7 @@
                         <div class="stat-tile" @if($explanation) title="{{$explanation}}" @endif>
                             {{$label}}
                             <div class="value">{{Statistic::format($numbers[$key], $unit)}}</div>
+                            @if(in_array($key, ['internal', 'external', 'unassigned']) && $numbers['helpers']) <small>{{Statistic::format($numbers[$key] / $numbers['helpers'], '%')}} der Helfer im Einsatz</small> @endif
                             @if($key == 'quota') <small>{{$numbers['required_filled']}} von {{$numbers['required']}}</small> @endif
                             @if($key == 'optional_quota') <small>{{$numbers['optional_filled']}} von {{$numbers['optional']}}</small> @endif
                             @if($change) <small>{{$change}} (vorher {{Statistic::format($previous[$key], $unit)}})</small> @endif

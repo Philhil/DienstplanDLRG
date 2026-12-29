@@ -5,7 +5,6 @@
 @endsection
 
 @section('statistic')
-    @php $hasFormer = $helpers->contains('former', true); @endphp
     <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
         <div class="card">
             <div class="header">
@@ -25,7 +24,7 @@
                     <tr>
                         <th data-sortable="true" data-field="Name" data-filter-control="input">Name</th>
                         <th data-sortable="true" data-field="Vorname" data-filter-control="input">Vorname</th>
-                        @if($hasFormer)<th data-sortable="true" data-field="Mitglied">Mitglied</th>@endif
+                        <th data-sortable="true" data-field="Herkunft">Herkunft</th>
                         <th data-sortable="true" data-field="Summe">Dienste</th>
                         <th data-sortable="true" data-field="Stunden" data-sorter="germanNumberSorter">Stunden</th>
                         @foreach($qualifications as $qualification)
@@ -38,7 +37,7 @@
                         <tr>
                             <td>{{$helper->name}}</td>
                             <td>{{$helper->first_name}}</td>
-                            @if($hasFormer)<td>{{$helper->former ? 'ausgeschieden' : 'ja'}}</td>@endif
+                            <td>{{$helper->origin}}</td>
                             <td>{{$helper->services}}</td>
                             <td>{{str_replace('.', ',', round($helper->hours, 1))}}</td>
                             @foreach($qualifications as $qualification)

@@ -3,8 +3,8 @@
 @php
     use App\Statistic;
     $ofGroup = !empty($tagFilters['helper_tags']['chosen']);
-    //returning and first_time belong directly below the helpers
-    $rows = array_values(array_diff(array_intersect(['services', 'helpers', 'returning', 'first_time', 'hours', 'per_helper', 'quota', 'optional_quota', 'new_members', 'trainings', 'training_participants'],
+    //origin, returning and first_time belong directly below the helpers
+    $rows = array_values(array_diff(array_intersect(['services', 'helpers', 'internal', 'external', 'unassigned', 'returning', 'first_time', 'hours', 'per_helper', 'quota', 'optional_quota', 'new_members', 'trainings', 'training_participants'],
         array_keys($compared[0])), $ofGroup ? ['quota', 'optional_quota'] : []));
     $labels = array_column($compared, 'label');
 @endphp
