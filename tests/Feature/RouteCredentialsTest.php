@@ -132,6 +132,8 @@ class RouteCredentialsTest extends TestCase
         //own services
         $this->followingRedirects()->get('/myactivities')->assertStatus(200)->assertViewIs('auth.login');
 
+        $this->followingRedirects()->get('/user/1/activities')->assertStatus(200)->assertViewIs('auth.login');
+
         //userguide
         $this->followingRedirects()->get('/userguide')->assertStatus(200)->assertViewIs('auth.login');
 

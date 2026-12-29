@@ -53,6 +53,7 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::resource('tag', 'TagController')->except('show');
 
     Route::resource('user', 'UserController');
+    Route::get('user/{id}/activities', 'MyActivitiesController@show')->name('user.activities');
     Route::match(['get', 'post'], 'user/approve/{id}', 'UserController@approve_user');
     Route::post('user/{id}/revoke-ical-token', 'UserController@revokeIcalToken')->name('user.revokeIcalToken');
     Route::post('user/picture', 'UserController@storePicture')->name('user.storePicture');

@@ -117,6 +117,9 @@
                                         <i class="material-icons">mode_edit</i>
                                     </button>
                                 </a>
+                                @if($membership?->approved)
+                                    <a href="{{ route('user.activities', $user->id) }}" class="btn btn-info waves-effect" title="Aktivitäten ansehen" aria-label="Aktivitäten ansehen"><i class="material-icons">event_note</i></a>
+                                @endif
 
                                 @if(Auth::user()->isSuperAdmin() && \Illuminate\Support\Facades\Route::current()->getPrefix() == '/superadmin')
                                     <button type="button" class="btn btn-danger waves-effect btn-remove" data-kind="delete" data-url="/user/{{$user->id}}"
