@@ -25,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::morphMap(Tag::TAGGABLES);
         Blade::prepareStringsForCompilationUsing([Assets::class, 'addVersions']);
 
-        //Not from the Host header: whoever requests the mail chooses it and could lead the link to another website
+        //Override Host header: otherwise whoever requests the mail chooses it and could lead the link to another website
         ResetPassword::createUrlUsing(fn ($user, $token) => rtrim(config('app.url'), '/')
             . route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false));
     }
