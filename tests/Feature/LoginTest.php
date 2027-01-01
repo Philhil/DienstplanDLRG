@@ -111,6 +111,17 @@ class LoginTest extends TestCase
         $this->get($url)->assertOk()->assertSee('name="email" placeholder="Email" value="' . e($user->email) . '"', false);
     }
 
+    public function test_the_reset_link_ignores_the_host_of_the_request()
+    {
+        Notification::fake();
+        $user = $this->user();
+
+        $this->post('http://fremd.example/password/email', ['email' => $user->email]);
+
+        Notification::assertSentTo($user, \Illuminate\Auth\Notifications\ResetPassword::class,
+            fn ($mail) => str_starts_with($mail->toMail($user)->actionUrl, config('app.url') . '/password/reset/'));
+    }
+
     public function test_reset_does_not_log_in_an_unapproved_account()
     {
         $user = $this->user(['approved' => false]);
