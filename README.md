@@ -188,6 +188,8 @@ MAIL_ENCRYPTION=tls
 
 <code>php artisan migrate</code>
 
+<code>php artisan passport:keys</code> (only for the AI assistant, see below)
+
 #### Create Superadmin
 <code>php artisan tinker</code>
 
@@ -199,6 +201,11 @@ $user = \App\User::create(['name' => 'LastName','first_name' => 'FirstName','ema
 
 #### AI assistant (MCP server, optional)
 Admins can create and change services with an AI assistant. It is off by default, setup see [docs/mcp.md](docs/mcp.md) (German).
+It needs the keys created by <code>php artisan passport:keys</code>, otherwise <code>/mcp</code> answers with error 500. They must belong to the user of the web server:
+```bash
+chown www-data:www-data storage/oauth-*.key
+chmod 600 storage/oauth-*.key
+```
 
 #### Cron and Autostart
 <code>crontab -e</code> and paste:
