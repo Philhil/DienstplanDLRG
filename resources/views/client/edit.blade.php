@@ -185,7 +185,7 @@
             @endif
 
             $('.time24').inputmask('hh:mm', { placeholder: '__:__ _m', alias: 'time24', hourFormat: '24' });
-            $('.saison').inputmask('d.m', { placeholder: '__.__', alias: 'saison'});
+            $('.saison').inputmask('99.99', { placeholder: '__.__' });
             $('.email').inputmask({ alias: "email" });
 
             $('.modules input:checkbox').change(function () {
