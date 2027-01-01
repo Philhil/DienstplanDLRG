@@ -160,7 +160,10 @@ class PositionController extends Controller
     private function unsubscribe_implementation($position, $user_id)
     {
         //is user at same client lice position?
-        if (User::FindOrFail($user_id)->clients()->pluck('client_id')->contains($position->getClientId()))
+        //admins can also remove users who are not approved any more
+        $user = User::findOrFail($user_id);
+        $clients = $user->id == Auth::id() ? $user->approvedClients() : $user->clients();
+        if ($clients->pluck('client_id')->contains($position->getClientId()))
         {
             //Training
             if (!empty($position->training_id)) {

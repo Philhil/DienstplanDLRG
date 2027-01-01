@@ -112,6 +112,11 @@
                                 </td>
                             @endforeach
                             <td style="white-space: nowrap;">
+                                @if(!$showHelperStatus)
+                                    @foreach($user->client_user->filter->isBlocked() as $blocked)
+                                        <div>Gesperrt in {{$user->clients->firstWhere('id', $blocked->client_id)?->name}}</div>
+                                    @endforeach
+                                @endif
                                 <a href="/user/{{$user->id}}/edit">
                                     <button type="button" class="btn btn-warning waves-effect">
                                         <i class="material-icons">mode_edit</i>

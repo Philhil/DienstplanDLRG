@@ -15,7 +15,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        //blocked members are not approved, without the column they look like applicants: still no access
+        //blocked members are not approved, without the column they look like applicants:
+        //still no access, but every admin could approve them
         Schema::table('client_user', function (Blueprint $table) {
             $table->dropColumn('blocked_at');
         });

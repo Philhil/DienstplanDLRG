@@ -109,6 +109,44 @@ class BlockMemberTest extends TestCase
         $this->assertEquals(0, $locked->fresh()->approved);
     }
 
+    public function test_blocked_member_cannot_remove_the_own_past_from_another_client()
+    {
+        [$client, $other] = [$this->makeClient('A'), $this->makeClient('B')];
+        $admin = $this->makeMember($client, true, ['role' => 'admin']);
+        $member = $this->makeMember($other);
+        $this->joinClient($client, $member);
+        $guard = $this->makeQualification($client, 'Wache');
+        $training = $this->makeTraining($client, ['date' => now()->subDays(3)]);
+        $position = $this->makePosition($training, $guard);
+        $participation = $this->make(\App\Training_user::class, ['user_id' => $member->id, 'training_id' => $training->id, 'position_id' => $position->id]);
+        $this->membership($client, $member)->forceFill(['approved' => false, 'blocked_at' => now()])->save();
+
+        $this->actingAs($member)->delete('/training/training_user/' . $participation->id . '/delete')->assertStatus(402);
+        $this->post('/position/' . $position->id . '/unsubscribe')->assertStatus(402);
+        $this->assertNotNull($participation->fresh());
+
+        $this->actingAs($admin)->get('/superadmin/user')->assertOk()->assertSee('Gesperrt in A');
+        $this->get('/position/' . $position->id . '/position_user')->assertStatus(402); //module is off
+        $client->forceFill(['module_training' => true])->save();
+        $this->get('/position/' . $position->id . '/position_user')->assertOk()->assertSee('user_id="' . $member->id . '"', false);
+        $this->delete('/training/training_user/' . $participation->id . '/delete')->assertRedirect();
+        $this->assertNull($participation->fresh());
+    }
+
+    public function test_survey_counts_missing_votes_only_of_members()
+    {
+        $client = $this->makeClient('A');
+        $client->forceFill(['module_survey' => true])->save();
+        $admin = $this->makeMember($client, true);
+        $member = $this->makeMember($client);
+        $survey = $this->make(\App\Survey::class, ['client_id' => $client->id, 'title' => 'Frage', 'content' => 'Text']);
+        $this->make(\App\Survey_user::class, ['survey_id' => $survey->id, 'user_id' => $member->id, 'vote' => true]);
+        $this->membership($client, $member)->forceFill(['approved' => false, 'blocked_at' => now()])->save();
+
+        $page = $this->actingAs($admin)->get('/survey/' . $survey->id)->assertOk();
+        $this->assertSame([1, 1], [$page->viewData('countNoVote'), $page->viewData('countAccept')]);
+    }
+
     public function test_name_stays_in_services_but_nothing_new_reaches_the_member()
     {
         $client = $this->makeClient('A');
@@ -140,6 +178,13 @@ class BlockMemberTest extends TestCase
         $this->make(\App\ServiceInformation::class, ['service_id' => $future->id, 'user_id' => $admin->id, 'client_id' => $client->id, 'content' => 'Text']);
         event(new \App\Events\OnCreateServiceInformation($future));
         Mail::assertNothingQueued();
+
+        foreach ([$planned->id => 0, $this->makePosition($future, $guard, ['user_id' => $admin->id])->id => 1] as $id => $mails) {
+            $mailer = \Mockery::mock(\Illuminate\Contracts\Mail\Mailer::class);
+            $mailer->shouldReceive('send')->times($mails);
+            $position = \App\Position::find($id);
+            (new \App\Mail\PositionAssigned($position, $admin, $position->user_id))->send($mailer);
+        }
 
         $member->forceFill(['ical_token' => 'abc'])->save();
         $this->get('/ical/abc')->assertOk()->assertDontSee('BEGIN:VEVENT');

@@ -38,6 +38,10 @@ class PositionAssigned extends Mailable implements ShouldQueue
         if ($this->position->user_id === null || $this->position->user_id != $this->user_id_original) {
             return null;
         }
+        //a blocked member can stay assigned, but gets no mails
+        if ($this->position->user->clientUserOf($this->position->getClientId())?->isBlocked()) {
+            return null;
+        }
 
         return parent::send($mailer);
     }
