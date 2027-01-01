@@ -160,7 +160,10 @@ class PositionController extends Controller
     private function unsubscribe_implementation($position, $user_id)
     {
         //is user at same client lice position?
-        if (User::FindOrFail($user_id)->clients()->pluck('client_id')->contains($position->getClientId()))
+        //admins can also remove users who are not approved any more
+        $user = User::findOrFail($user_id);
+        $clients = $user->id == Auth::id() ? $user->approvedClients() : $user->clients();
+        if ($clients->pluck('client_id')->contains($position->getClientId()))
         {
             //Training
             if (!empty($position->training_id)) {
@@ -287,6 +290,9 @@ class PositionController extends Controller
         $selected_users = collect();
         if (!empty($position->user_id)) $selected_users->push($position->user_id);
         if (!empty($position->training)) $selected_users = $selected_users->merge(Training_user::where(["position_id" => $position->id])->pluck('user_id'));
+
+        //blocked members can only be removed, they are not in the list for a new assignment
+        $users = $users->concat(Client::findOrFail($position->getClientId())->blockedUsers()->whereIn('users.id', $selected_users)->with('qualifications')->get());
 
         //HOLIDAY //Service or Training
         $parent = empty($position->training) ? $position->service : $position->training;

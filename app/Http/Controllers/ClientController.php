@@ -317,12 +317,60 @@ class ClientController extends Controller
     public function applyrevert($id)
     {
         DB::transaction(function () use ($id) {
-            if (Client_user::where(['user_id' => Auth::user()->id, 'client_id' => $id, 'approved' => 0])->forceDelete() > 0) {
+            if (Client_user::where(['user_id' => Auth::user()->id, 'client_id' => $id, 'approved' => 0, 'blocked_at' => null])->forceDelete() > 0) {
                 ActivityLog::record(ActivityLog::MEMBER_WITHDRAWN, $id, Auth::user());
             }
         });
         Tag::removeOrphans();
         return redirect()->back();
+    }
+
+    /** Every admin of the client can block a member, only for this client. */
+    public function blockuser(Request $request, $client_id, $user_id)
+    {
+        $membership = $this->membershipToBlock($client_id, $user_id);
+        if ($membership->user->isSuperAdmin()) {
+            abort(402, "Nope.");
+        }
+        $request->validate(['reason' => 'nullable|string|max:191']);
+
+        DB::transaction(function () use ($membership, $request) {
+            $membership = Client_user::lockForUpdate()->findOrFail($membership->id);
+            if ($membership->approved) {
+                $membership->block($request->input('reason'));
+            }
+        });
+
+        return redirect(route('user.index'))->with('successmessage', $membership->user->first_name . ' ' . $membership->user->name . ' wurde gesperrt');
+    }
+
+    public function unblockuser($client_id, $user_id)
+    {
+        $membership = $this->membershipToBlock($client_id, $user_id);
+
+        DB::transaction(function () use ($membership) {
+            $membership = Client_user::lockForUpdate()->findOrFail($membership->id);
+            if ($membership->isBlocked()) {
+                $membership->unblock();
+            }
+        });
+
+        return redirect(route('user.index'))->with('successmessage', $membership->user->first_name . ' ' . $membership->user->name . ' ist nicht mehr gesperrt');
+    }
+
+    private function membershipToBlock($client_id, $user_id)
+    {
+        if ((!Auth::user()->isAdminOfClient($client_id) && !Auth::user()->isSuperAdmin()) || env("IS_DEMO", false)) {
+            abort(402, "Nope.");
+        }
+
+        $membership = Client_user::where(['client_id' => $client_id, 'user_id' => $user_id])->firstOrFail();
+        //nobody blocks himself, so an admin always remains
+        if ($membership->user_id == Auth::id()) {
+            abort(402, "Nope.");
+        }
+
+        return $membership;
     }
 
     public function removeuser($client_id, $user_id)

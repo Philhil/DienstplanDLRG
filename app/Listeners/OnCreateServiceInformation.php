@@ -35,7 +35,11 @@ class OnCreateServiceInformation
         $service = $event->service;
         $serviceInformation = $event->serviceInformation;
         foreach ($service->assignpositions()->get() as $position) {
-            Mail::to($position->user()->first()->email)->queue(new ServiceInformationMail($serviceInformation, $position));
+            //a blocked member stays assigned until an admin changes it, but gets no mails
+            if ($position->user->clientUserOf($service->client_id)?->isBlocked()) {
+                continue;
+            }
+            Mail::to($position->user->email)->queue(new ServiceInformationMail($serviceInformation, $position));
         }
     }
 }

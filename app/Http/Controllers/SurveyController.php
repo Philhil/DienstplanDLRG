@@ -136,17 +136,16 @@ class SurveyController extends Controller
                 $countAccept = $survey->survey_user()->where('vote', true)->count();
                 $countDeny = $survey->survey_user()->where('vote', false)->count();
                 if ($survey->qualification_id == NULL) {
-                    $countNoVote = Client::findOrFail($survey->client_id)->user()->count();
                     $users_with_user_survey = Client::findOrFail($survey->client_id)->user()->with('mySurveyUsers', function ($query) use($survey) {
                         $query->where('survey_id','=',$survey->id);
                     })->get();
                 } else {
-                    $countNoVote = Qualification::findOrFail($survey->qualification_id)->users()->count();
-                    $users_with_user_survey = Qualification::findOrFail($survey->qualification_id)->users()->with('mySurveyUsers', function ($query) use($survey) {
+                    $users_with_user_survey = Qualification::findOrFail($survey->qualification_id)->users()->approvedInClient($survey->client_id)->with('mySurveyUsers', function ($query) use($survey) {
                         $query->where('survey_id', $survey->id);
                     })->get();
                 }
-                $countNoVote -= $survey->survey_user()->whereNotNull('vote')->count();
+                //votes of former and blocked members still count, but they are not missing
+                $countNoVote = $users_with_user_survey->unique('id')->reject(fn ($user) => $user->mySurveyUsers->whereNotNull('vote')->isNotEmpty())->count();
                 return view('survey.show', compact('survey', 'isAdmin', 'survey_user', 'countAccept', 'countDeny', 'countNoVote', 'users_with_user_survey'));
             }
         }

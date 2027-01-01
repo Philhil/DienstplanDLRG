@@ -112,6 +112,11 @@
                                 </td>
                             @endforeach
                             <td style="white-space: nowrap;">
+                                @if(!$showHelperStatus)
+                                    @foreach($user->client_user->filter->isBlocked() as $blocked)
+                                        <div>Gesperrt in {{$user->clients->firstWhere('id', $blocked->client_id)?->name}}</div>
+                                    @endforeach
+                                @endif
                                 <a href="/user/{{$user->id}}/edit">
                                     <button type="button" class="btn btn-warning waves-effect">
                                         <i class="material-icons">mode_edit</i>
@@ -132,7 +137,7 @@
                                 function($value, $key) use ($authuser) {
                                         return (
                                                    $value->client_id == $authuser->currentclient_id &&
-                                                   $value->approved == false
+                                                   $value->approved == false && !$value->isBlocked()
                                                );
                                 }))
                                      <a href="{{action('UserController@approve_user', $user->id)}}">
@@ -141,6 +146,13 @@
                                         </button>
                                     </a>
                                 @elseif($user->id != $authuser->id && $user->clientUserOf($authuser->currentclient_id))
+                                    @if($membership?->approved && !$user->isSuperAdmin())
+                                        <button type="button" class="btn btn-danger waves-effect btn-remove" data-kind="block" title="In der Gliederung sperren"
+                                                data-url="{{ route('client.blockuser', [$authuser->currentclient_id, $user->id], false) }}"
+                                                data-id="{{$user->id}}" data-name="{{$user->first_name}} {{$user->name}}">
+                                            <i class="material-icons">block</i> Sperren
+                                        </button>
+                                    @endif
                                     <button type="button" class="btn btn-danger waves-effect btn-remove" data-kind="remove" title="Aus Gliederung entfernen"
                                             data-url="/client/{{$authuser->currentclient_id}}/removeuser/{{$user->id}}"
                                             data-id="{{$user->id}}" data-name="{{$user->first_name}} {{$user->name}}">
@@ -153,6 +165,24 @@
                     @endforeach
                     </tbody>
                 </table>
+                @if($blockedUsers->isNotEmpty())
+                    <details class="m-t-20" id="blocked-users">
+                        <summary style="display: list-item; cursor: pointer;">Gesperrte Benutzer ({{$blockedUsers->count()}})</summary>
+                        <ul class="list-unstyled m-t-10">
+                            @foreach($blockedUsers as $user)
+                                <li class="m-b-10">
+                                    <form method="POST" action="{{ route('client.unblockuser', [$authuser->currentclient_id, $user->id], false) }}">
+                                        @csrf
+                                        {{$user->first_name}} {{$user->name}}, gesperrt seit {{\Carbon\Carbon::parse($user->pivot->blocked_at)->format('d.m.Y')}}
+                                        @if($user->id != $authuser->id)
+                                            <button type="submit" class="btn btn-default waves-effect m-l-10">Sperre aufheben</button>
+                                        @endif
+                                    </form>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </details>
+                @endif
                 @if($showHelperStatus)
                     <p class="text-muted m-t-20">
                         @foreach(\App\Client_user::STATUS_DESCRIPTIONS as $status => $description)
@@ -229,8 +259,10 @@
                 });
                 var $modal = $('#removeModal');
                 $modal.find('form').attr('action', button.url);
+                $modal.find('[name=_method]').prop('disabled', button.kind === 'block');
+                $modal.find('[name=reason]').val('').prop('disabled', button.kind !== 'block');
                 $modal.find('.remove-name').text(button.name);
-                $modal.find('[data-kind]').hide().filter('[data-kind=' + button.kind + ']').show();
+                $modal.find('[data-kind]').hide().filter('[data-kind~=' + button.kind + ']').show();
                 $modal.find('.remove-upcoming').toggle(entries.length > 0).find('ul').empty().append(entries.map(function (entry) {
                     return $('<li>').append(entry.url ? $('<a target="_blank">').attr('href', entry.url).text(entry.text) : document.createTextNode(entry.text));
                 }));

@@ -4,8 +4,8 @@
     use App\Http\Controllers\StatisticController;
     use App\Statistic;
     $ofGroup = !empty($tagFilters['helper_tags']['chosen']);
-    //the quotas do not belong to a group of helpers
-    $tiles = array_diff(array_intersect(array_keys(Statistic::LABELS), array_keys($numbers)), $ofGroup ? ['quota', 'optional_quota'] : [], $numbers['unassigned'] ? [] : ['unassigned']);
+    //the quotas do not belong to a group of helpers, and removed members have no tags any more
+    $tiles = array_diff(array_intersect(array_keys(Statistic::LABELS), array_keys($numbers)), $ofGroup ? ['quota', 'optional_quota', 'left_members'] : [], $numbers['unassigned'] ? [] : ['unassigned']);
     $isFiltered = $ofGroup || !empty($tagFilters['tags']['chosen']);
 @endphp
 

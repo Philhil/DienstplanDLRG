@@ -52,7 +52,8 @@ class Client_user extends Model
     ];
 
     protected $casts = [
-        'create_at' => 'datetime'
+        'create_at' => 'datetime',
+        'blocked_at' => 'datetime',
     ];
 
     public function user()
@@ -82,6 +83,39 @@ class Client_user extends Model
     public function isAvailable()
     {
         return in_array($this->activityStatus, self::AVAILABLE_STATUSES);
+    }
+
+    public function isBlocked()
+    {
+        return $this->blocked_at !== null;
+    }
+
+    /**
+     * Blocks the member in this client only. A blocked member is not approved, so every check of the approval counts:
+     * no access, no mails, not in any list. Rights, status, tags and the assigned services stay. Open candidatures in the
+     * future are removed. Call it inside of a transaction.
+     */
+    public function block($reason = null)
+    {
+        $this->approved = false;
+        $this->blocked_at = now();
+        $this->save();
+
+        PositionCandidature::where('user_id', $this->user_id)
+            ->whereHas('position.service', fn ($query) => $query->where('client_id', $this->client_id)->where('date', '>=', today()))
+            ->delete();
+
+        ActivityLog::record(ActivityLog::MEMBER_BLOCKED, $this->client_id, $this->user, [], $reason);
+    }
+
+    /** The member is approved again as before. Call it inside of a transaction. */
+    public function unblock()
+    {
+        $this->approved = true;
+        $this->blocked_at = null;
+        $this->save();
+
+        ActivityLog::record(ActivityLog::MEMBER_UNBLOCKED, $this->client_id, $this->user);
     }
 
     /**

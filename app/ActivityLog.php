@@ -24,6 +24,8 @@ class ActivityLog extends Model
     const MEMBER_WITHDRAWN = 'member.withdrawn';
     const MEMBER_APPROVED = 'member.approved';
     const MEMBER_RIGHTS = 'member.rights';
+    const MEMBER_BLOCKED = 'member.blocked';
+    const MEMBER_UNBLOCKED = 'member.unblocked';
     const MEMBER_REMOVED = 'member.removed';
     const QUALIFICATION_ASSIGNED = 'qualification.assigned';
     const QUALIFICATION_REMOVED = 'qualification.removed';
@@ -45,6 +47,8 @@ class ActivityLog extends Model
         self::MEMBER_WITHDRAWN => 'Antrag zurückgezogen',
         self::MEMBER_APPROVED => 'Benutzer freigegeben',
         self::MEMBER_RIGHTS => 'Rechte geändert',
+        self::MEMBER_BLOCKED => 'In der Gliederung gesperrt',
+        self::MEMBER_UNBLOCKED => 'Sperre aufgehoben',
         self::MEMBER_REMOVED => 'Aus Gliederung entfernt',
         self::QUALIFICATION_ASSIGNED => 'Qualifikation zugeordnet',
         self::QUALIFICATION_REMOVED => 'Qualifikation entfernt',

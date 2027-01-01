@@ -145,6 +145,25 @@ class ImportantPagesTest extends BrowserTestCase
         });
     }
 
+    public function test_block_a_member_and_lift_the_block()
+    {
+        $anna = $this->makePerson('Anna');
+
+        $this->browse(function (Browser $browser) use ($anna) {
+            $this->login($browser, $this->admin, '/user')->waitForText('Anna')
+                ->click(".btn-remove[data-kind='block'][data-id='$anna->id']")->waitForText('hat keinen Zugriff mehr')->pause(500)
+                ->type('reason', 'Ausgetreten');
+            $this->clickXPath($browser, "//*[@id='removeModal']//button[@type='submit' and @data-kind='block']");
+            $browser->waitForText('Gesperrte Benutzer (1)');
+            $this->assertFalse($anna->isApprovedMemberOfClient($this->client->id));
+
+            $browser->click('#blocked-users summary')->waitForText('Sperre aufheben');
+            $this->clickXPath($browser, "//*[@id='blocked-users']//button");
+            $browser->waitUntilMissing('#blocked-users');
+            $this->assertTrue($anna->isApprovedMemberOfClient($this->client->id));
+        });
+    }
+
     public function test_question_before_a_user_is_removed()
     {
         $anna = $this->makePerson('Anna');
@@ -153,10 +172,10 @@ class ImportantPagesTest extends BrowserTestCase
 
         $this->browse(function (Browser $browser) use ($anna, $position) {
             $this->login($browser, $this->admin, '/user')->waitForText('Anna')
-                ->click(".btn-remove[data-id='$anna->id']")->waitForText('Das Konto bleibt')->pause(500)
+                ->click(".btn-remove[data-kind='remove'][data-id='$anna->id']")->waitForText('Das Konto bleibt')->pause(500)
                 ->assertSeeIn('#removeModal a[href$="/service/' . $position->service_id . '/edit"]', 'Wachhelfer')
                 ->press('Abbrechen')->waitUntilMissingText('Das Konto bleibt')->assertSee('Anna')
-                ->click(".btn-remove[data-id='$anna->id']")->waitForText('Das Konto bleibt')->pause(500);
+                ->click(".btn-remove[data-kind='remove'][data-id='$anna->id']")->waitForText('Das Konto bleibt')->pause(500);
             $this->clickXPath($browser, "//*[@id='removeModal']//button[@type='submit' and @data-kind='remove']");
             $browser->waitUntilMissingText('Anna');
             $this->assertNotNull($anna->fresh());

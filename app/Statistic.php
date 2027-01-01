@@ -37,6 +37,7 @@ class Statistic
         'returning' => ['davon schon im Vorjahr dabei', '', 'Helfer im Einsatz, die auch in den 12 Monaten vor der Saison einen Dienst hatten'],
         'first_time' => ['davon zum ersten Mal dabei', '', 'Helfer im Einsatz, die vorher noch nie einen Dienst hatten'],
         'new_members' => ['Neue Einsatzkräfte', '', 'In diesem Zeitraum in die Gliederung aufgenommen und noch dabei'],
+        'left_members' => ['Ausgeschiedene Einsatzkräfte', '', 'In diesem Zeitraum gesperrt, entfernt oder gelöscht und nicht zurückgekehrt, soweit das Änderungsprotokoll zurückreicht'],
         'trainings' => ['Fortbildungen', '', null],
         'training_participants' => ['Teilnahmen an Fortbildungen', '', null],
     ];
@@ -44,6 +45,7 @@ class Statistic
     private $client;
     private $eventTags;
     private $helperTags;
+    private $departures;
 
     public function __construct(Client $client, array $eventTags = [], array $helperTags = [])
     {
@@ -116,6 +118,7 @@ class Statistic
             'optional_quota' => $this->quota($positions->optional_filled, $positions->optional),
             'new_members' => $this->ofHelpers(DB::table('client_user')->where('client_id', $this->client->id)->where('approved', true)
                 ->where('created_at', '>=', $from)->where('created_at', '<', $to), 'client_user.user_id')->count(),
+            'left_members' => $this->leftMembers($from, $to),
         ];
 
         if ($this->client->module_training) {
@@ -128,6 +131,42 @@ class Statistic
         }
 
         return $numbers;
+    }
+
+    /** Null if it is not known: before the history started, and for a group of helpers, because removed members have no tags any more. */
+    private function leftMembers(Carbon $from, Carbon $to)
+    {
+        $start = ActivityLog::min('created_at');
+        if ($this->helperTags || !$start || $to <= $start = Carbon::parse($start)) {
+            return null;
+        }
+        $number = $this->departures()->filter(fn ($date) => $date >= $from && $date < $to)->count();
+
+        //the history started within the period: nobody is not the same as none
+        return $number == 0 && $from < $start ? null : $number;
+    }
+
+    /** When each member left the client: blocked, removed or deleted. Without those who came back and applicants who were never approved. */
+    private function departures()
+    {
+        return $this->departures ??= ActivityLog::ofClient($this->client->id)->where('subject_type', 'user')
+            ->whereIn('action', [ActivityLog::MEMBER_APPLIED, ActivityLog::MEMBER_APPROVED, ActivityLog::MEMBER_BLOCKED,
+                ActivityLog::MEMBER_UNBLOCKED, ActivityLog::MEMBER_REMOVED, ActivityLog::USER_DELETED])
+            ->orderBy('id')->get(['subject_id', 'action', 'created_at'])->groupBy('subject_id')
+            ->map(function ($entries) {
+                [$left, $applicant] = [null, false];
+                foreach ($entries as $entry) {
+                    if ($entry->action == ActivityLog::MEMBER_APPLIED) {
+                        $applicant = true;
+                    } elseif (in_array($entry->action, [ActivityLog::MEMBER_APPROVED, ActivityLog::MEMBER_UNBLOCKED])) {
+                        [$left, $applicant] = [null, false];
+                    } elseif (!$applicant) {
+                        $left ??= $entry->created_at;
+                    }
+                }
+
+                return $left;
+            })->filter();
     }
 
     /** Helpers of the period by their origin of today. Former members have none any more. */
@@ -333,13 +372,15 @@ class Statistic
             ->selectRaw('user_id, count(*) services, coalesce(sum(minutes), 0) / 60 hours')->get()->keyBy('user_id');
         $positions = $this->assignments($from, $to)->groupBy('positions.user_id', 'positions.qualification_id')
             ->selectRaw('positions.user_id, positions.qualification_id, count(*) number')->get()->groupBy('user_id');
-        $members = $this->ofHelpers($this->client->user(), 'users.id')->pluck('client_user.helperOriginType', 'users.id');
+        $members = $this->ofHelpers($this->client->user(), 'users.id')->pluck('users.id');
+        //as in origins(): blocked members keep their origin
+        $origins = DB::table('client_user')->where('client_id', $this->client->id)->pluck('helperOriginType', 'user_id');
 
-        return User::whereIn('id', $members->keys()->merge($totals->keys())->unique())->orderBy('name')->orderBy('first_name')
+        return User::whereIn('id', $members->merge($totals->keys())->unique())->orderBy('name')->orderBy('first_name')
             ->get(['id', 'name', 'first_name'])->map(fn ($user) => (object) [
                 'name' => $user->name,
                 'first_name' => $user->first_name,
-                'origin' => Client_user::ORIGIN_LABELS[$members[$user->id] ?? null] ?? 'nicht zugeteilt',
+                'origin' => Client_user::ORIGIN_LABELS[$origins[$user->id] ?? null] ?? 'nicht zugeteilt',
                 'services' => $totals[$user->id]->services ?? 0,
                 'hours' => $totals[$user->id]->hours ?? 0,
                 'positions' => isset($positions[$user->id]) ? $positions[$user->id]->pluck('number', 'qualification_id') : collect(),
