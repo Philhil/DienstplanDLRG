@@ -33,8 +33,6 @@
                         <b style="word-break: break-all;">{{ parse_url($request->query('redirect_uri') ?? $client->redirect_uris[0], PHP_URL_HOST) }}</b>.
                         Erlaube den Zugriff nur, wenn du die Verbindung gerade selbst gestartet hast.</p>
 
-                    @include('mcp._demo')
-
                     <div class="row">
                         <div class="col-xs-6">
                             <form method="POST" action="{{ route('passport.authorizations.deny') }}">
