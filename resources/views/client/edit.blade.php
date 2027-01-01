@@ -181,7 +181,7 @@
         $( document ).ready(function() {
 
             @if(session('message'))
-            showNotification("alert-success", "{{session('message')}}", "top", "center", "", "");
+            showNotification("alert-success", @js(e(session('message'))), "top", "center", "", "");
             @endif
 
             $('.time24').inputmask('hh:mm', { placeholder: '__:__ _m', alias: 'time24', hourFormat: '24' });
@@ -211,8 +211,8 @@
 
         @if($client->module_training)
         $('#client_user_trainingeditorselect').multiSelect({
-            selectableHeader: "<h6>Benutzer von {{$client->name}}</h6>",
-            selectionHeader: "<h6>Fortbildungs Editor von {{$client->name}}</div>",
+            selectableHeader: "<h6>Benutzer von " + @js(e($client->name)) + "</h6>",
+            selectionHeader: "<h6>Fortbildungs Editor von " + @js(e($client->name)) + "</h6>",
             selectableFooter: "<div class='custom-header'></div>",
             selectionFooter: "<div class='custom-header'></div>",
 
@@ -261,8 +261,8 @@
         @endif
         @if($client->module_statistic)
         $('#client_user_statisticeditorselect').multiSelect({
-            selectableHeader: "<h6>Benutzer von {{$client->name}}</h6>",
-            selectionHeader: "<h6>Statistik berechtigte von {{$client->name}}</div>",
+            selectableHeader: "<h6>Benutzer von " + @js(e($client->name)) + "</h6>",
+            selectionHeader: "<h6>Statistik berechtigte von " + @js(e($client->name)) + "</h6>",
             selectableFooter: "<div class='custom-header'></div>",
             selectionFooter: "<div class='custom-header'></div>",
 
@@ -310,8 +310,8 @@
         });
         @endif
         $('#client_user_adminselect').multiSelect({
-            selectableHeader: "<h6>Benutzer von {{$client->name}}</h6>",
-            selectionHeader: "<h6>Admins von {{$client->name}}</div>",
+            selectableHeader: "<h6>Benutzer von " + @js(e($client->name)) + "</h6>",
+            selectionHeader: "<h6>Admins von " + @js(e($client->name)) + "</h6>",
             selectableFooter: "<div class='custom-header'></div>",
             selectionFooter: "<div class='custom-header'></div>",
 
