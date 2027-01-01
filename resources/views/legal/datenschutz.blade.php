@@ -217,30 +217,9 @@
 
                 @if(config('mcp.enabled'))
                 <h2 id="ki-assistent">KI-Assistenten der Administratoren</h2>
-                <p>Administratoren einer Gliederung können einen KI-Assistenten eines anderen Anbieters (z.B. Claude von Anthropic
-                    oder ChatGPT von OpenAI) mit dem Portal verbinden, wenn die Funktion für ihre Gliederung eingeschaltet ist. Der
-                    Assistent hilft beim Anlegen und Ändern von Diensten, Fortbildungen, News und Terminen. Die Verbindung richtet der
-                    Administrator selbst ein und kann sie jederzeit in seinem Profil trennen.</p>
-                <p>Der Anbieter des Assistenten erhält den Namen der Gliederung, Qualifikationen und Tags sowie Dienste und
-                    Fortbildungen mit Zeiten, Orten, Bemerkungen und Beschreibungen. Ob eine Position frei oder eingeteilt ist, wird
-                    übermittelt, aber nicht, wer eingeteilt ist. Beim Anlegen von News und Terminen erhält er außerdem die Anzahl der
-                    Mailempfänger und der Termine am selben Tag. Namen, E-Mail-Adressen, Telefonnummern und der Einsatzstatus der
-                    Mitglieder werden vom Portal nicht übermittelt. Bemerkungen und Beschreibungen sind freie Texte. Haben
-                    Administratoren dort Angaben zu Personen eingetragen, werden sie mit übermittelt.</p>
-
-                <ul class="m-elements">
-                    <li><strong>Verarbeitete Datenarten:</strong> Inhaltsdaten (Angaben zu Diensten und Fortbildungen), interne
-                        Nummer des Administrators im Zugriffsschlüssel, Protokolldaten (Änderungen stehen im Änderungsprotokoll).
-                    </li>
-                    <li><strong>Betroffene Personen:</strong> Administratoren, die einen Assistenten verbinden. Andere Personen nur,
-                        wenn sie in freien Texten genannt sind.
-                    </li>
-                    <li><strong>Zwecke der Verarbeitung:</strong> Erleichterung der Dienstplanung.</li>
-                    <li><strong>Empfänger:</strong> der Anbieter, den der Administrator auswählt. Er kann seinen Sitz außerhalb der EU
-                        haben, zum Beispiel in den USA. Für die Verarbeitung dort gilt seine Datenschutzerklärung.
-                    </li>
-                    <li><strong>Rechtsgrundlagen:</strong> Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f. DSGVO).</li>
-                </ul>
+                <p>Administratoren können einen KI-Assistenten (z.B. Claude oder ChatGPT) mit dem Portal verbinden. Dessen Anbieter
+                    erhält Angaben zu Diensten und Fortbildungen, aber keine Namen oder Kontaktdaten aus den Benutzerkonten. Nur wenn in
+                    freien Texten wie Bemerkungen oder Beschreibungen Personen genannt sind, werden diese Angaben mit übermittelt.</p>
                 @endif
 
                 <h2 id="m134">Einsatz von Cookies</h2>
