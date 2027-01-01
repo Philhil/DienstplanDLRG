@@ -45,6 +45,24 @@ class TrainingParticipationTest extends TestCase
         return $credits[2030][$this->qualification->id] ?? 0;
     }
 
+    public function test_form_saves_positions_with_points()
+    {
+        $this->prepare();
+        $foreign = $this->makeQualification($this->makeClient('B'), 'Fremd');
+        $form = ['title' => 'Kurs', 'content' => '<p>Inhalt</p>', 'date' => $this->formDate('+1 day'), 'qualification' => [$this->qualification->id, $foreign->id, $this->qualification->id],
+            'position_comment' => ['Praxis', null, null], 'credit' => ['2.5', '1', '']];
+        $this->actingAs($this->makeMember($this->client, true))->post('/training', $form)->assertRedirect();
+
+        $training = \App\Training::sole();
+        $saved = fn () => $training->positions()->orderBy('id')->get()->map(fn ($position) => [$position->comment, (float) $position->getCredit->points])->all();
+        $this->assertSame([['Praxis', 2.5], [null, 1.0]], $saved());
+
+        //two old rows and a new one
+        $this->put('/training/' . $training->id, ['position' => $training->positions()->orderBy('id')->pluck('id')->all(), 'qualification' => array_fill(0, 3, $this->qualification->id),
+            'position_comment' => ['Theorie', null, 'Neu'], 'credit' => ['2', '1', '4']] + $form)->assertRedirect();
+        $this->assertSame([['Theorie', 2.0], [null, 1.0], ['Neu', 4.0]], $saved());
+    }
+
     public function test_subscribe_unsubscribe_and_credits()
     {
         $this->prepare();

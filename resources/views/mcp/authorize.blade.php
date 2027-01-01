@@ -22,8 +22,8 @@
 
                     <p>Die Anwendung darf mit deinen Rechten als Admin:</p>
                     <ul>
-                        <li>Dienste, Positionen, Qualifikationen und Tags lesen, auch Orte und Bemerkungen, aber keine Daten von Nutzern</li>
-                        <li>Dienste anlegen, Positionen ergänzen und ändern</li>
+                        <li>Dienste, Fortbildungen, Positionen, Qualifikationen und Tags lesen, auch Orte und Bemerkungen, aber keine Daten von Nutzern</li>
+                        <li>Dienste und Fortbildungen anlegen, bei Diensten Positionen ergänzen und ändern</li>
                     </ul>
                     <p>Sie kann nichts löschen und niemanden einteilen. Wechselst du im Dienstplan die Gliederung, gilt der Zugriff für die neue.</p>
 

@@ -2,18 +2,18 @@
 
 Admins können einen KI-Assistenten wie Claude oder ChatGPT mit dem Dienstplan verbinden, über die offene Schnittstelle
 MCP (Model Context Protocol). Der Assistent liest eine Liste
-(Excel, CSV, Text) und legt daraus einen Dienst mit vielen Positionen an, übernimmt einen früheren Dienst für ein neues
+(Excel, CSV, Text) und legt daraus Dienste mit vielen Positionen und Fortbildungen an, übernimmt frühere für ein neues
 Datum oder ändert viele Positionen auf einmal. Die Funktion ist ausgeschaltet, bis der Betreiber sie einschaltet: einmal für die ganze
 Installation (`.env`) und zusätzlich für jede Gliederung einzeln (Modul *KI-Assistent (MCP)*).
 
 ## Für Admins
 
-1. Im Menü unter *Administration* **KI-Assistent** öffnen. Dort stehen die Adresse und die Anleitung.
+1. Oben rechts das eigene **Profil** öffnen. Unter *KI-Assistent verbinden* stehen die Adresse und die Anleitung.
 2. Die Adresse im Assistenten als eigene Verbindung (Konnektor, App, MCP-Server) eintragen, sich im Dienstplan anmelden und den Zugriff erlauben.
 3. Dem Assistenten sagen, was er tun soll, die Vorschau prüfen und zustimmen.
 4. Den Dienst über den Link öffnen und prüfen.
 
-Auf der Seite *KI-Assistent* lässt sich jede eigene Verbindung sofort trennen.
+Auch im Profil lässt sich jede eigene Verbindung sofort trennen.
 
 | Werkzeug | Zweck |
 |---|---|
@@ -24,15 +24,21 @@ Auf der Seite *KI-Assistent* lässt sich jede eigene Verbindung sofort trennen.
 | `copy_service` | Dienst mit neuem Datum übernehmen, ohne Personen |
 | `add_positions` | Positionen zu einem Dienst ab heute ergänzen |
 | `change_positions` | Qualifikation, Pflicht oder Bemerkung vieler Positionen eines Dienstes ab heute ändern |
+| `list_trainings` | Fortbildungen in einem Zeitraum, auch nach Tags, seitenweise |
+| `get_training` | eine Fortbildung mit ihren Positionen und Punkten, ohne Teilnehmer |
+| `create_training` | Fortbildung mit Positionen und Punkten anlegen |
+| `copy_training` | Fortbildung mit neuem Datum übernehmen, ohne Teilnehmer |
 
 Grenzen:
 
 - Es gelten die Rechte des Admins in der gerade ausgewählten Gliederung. Sie werden bei jedem Aufruf geprüft.
-- Die vier schreibenden Werkzeuge liefern nur eine Vorschau, solange der Assistent nicht ausdrücklich `dry_run = false`
+- Die sechs schreibenden Werkzeuge liefern nur eine Vorschau, solange der Assistent nicht ausdrücklich `dry_run = false`
   sendet. Ob er vorher fragt, entscheidet aber der Assistent: Werkzeuge dort nicht auf „immer erlauben“ stellen.
 - Pro Liste sind höchstens 200 Positionen möglich, pro Dienst 500. Dienste dürfen höchstens 3 Jahre in der Zukunft
   liegen und 31 Tage dauern. Bei einem Fehler wird nichts gespeichert.
-- Nur Dienste, keine Fortbildungen. Der Assistent soll sie in einer Liste auslassen und nennen, sie werden im Dienstplan angelegt.
+- Fortbildungen gehen nur, wenn das Modul *Fortbildungen* für die Gliederung an ist. Sie lassen sich anlegen und kopieren, aber nicht ändern,
+  höchstens 50 Positionen pro Fortbildung. Für jede Position können sich beliebig viele Mitglieder melden.
+  Der Versand einer E-Mail an die Mitglieder wird weder gesetzt noch kopiert, das geht nur im Dienstplan.
 - Löschen und Einteilen ist nicht möglich, es gehen keine Mails an Helfer. Die Qualifikation lässt sich nur bei freien
   Positionen ohne Bewerbung ändern.
 - Es gibt kein Rückgängig. Überschriebene Bemerkungen sind weg, die Vorschau nennt ihre Zahl.
@@ -47,8 +53,9 @@ Grenzen:
 | Namen der Qualifikationen und Tags, auch der internen | wer eingeteilt ist oder sich beworben hat |
 | Dienste: ID, Link, Beginn, Ende, Ort, Bemerkung, Freigabe nötig | |
 | Positionen: ID, Qualifikation, Pflicht, Bemerkung, frei oder eingeteilt | |
+| Fortbildungen: ID, Link, Beginn, Ende, Titel, Ort, Positionen mit Punkten und Kommentar | wer teilnimmt, und den Text der Beschreibung (nur ob es einen gibt) |
 
-- Orte und Bemerkungen sind freie Texte und werden unverändert ausgegeben. Dort keine Namen oder Telefonnummern eintragen.
+- Titel, Orte und Bemerkungen sind freie Texte und werden unverändert ausgegeben. Dort keine Namen oder Telefonnummern eintragen.
 - Alles, was der Admin dem Assistenten schreibt oder hochlädt, erhält der Anbieter direkt. Listen vorher von Namen befreien.
   Deshalb auch keine Personennamen in Qualifikationen und Tags verwenden.
 - Beim Verbinden erhält die Anwendung ein Zugriffstoken. Darin steht die interne Nummer des Admins, der sie verbindet,

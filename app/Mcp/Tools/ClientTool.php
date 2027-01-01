@@ -6,6 +6,8 @@ use App\ActivityLog;
 use App\Qualification;
 use App\Service;
 use App\Tag;
+use App\Training;
+use Carbon\Carbon;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +20,7 @@ use Laravel\Mcp\Server\Tool;
  * Base of all tools: only for admins and only for objects of their current client.
  *
  * No tool may return data of users (name, mail, phone, status, id). Locations and comments of services and positions are
- * allowed. Always use serviceData() and groupPositions() for the answers.
+ * allowed. Always use serviceData() and groupPositions() or the methods of HandlesTrainings for the answers.
  */
 abstract class ClientTool extends Tool
 {
@@ -27,6 +29,10 @@ abstract class ClientTool extends Tool
 
     /** Upper limit of positions in one service, however often add_positions is called. */
     const MAX_POSITIONS_OF_SERVICE = 500;
+
+    const MAX_YEARS_AHEAD = 3;
+
+    const MAX_DAYS = 31;
 
     const DATE_FORMAT = 'Y-m-d H:i';
 
@@ -95,6 +101,37 @@ abstract class ClientTool extends Tool
         });
     }
 
+    protected function periodRules(): array
+    {
+        return [
+            'date' => 'required|date_format:' . self::DATE_FORMAT . '|after_or_equal:today',
+            'end' => 'nullable|date_format:' . self::DATE_FORMAT . '|after:date',
+            'dry_run' => 'nullable|boolean',
+        ];
+    }
+
+    protected function readDate($date)
+    {
+        return empty($date) ? null : Carbon::createFromFormat(self::DATE_FORMAT, $date);
+    }
+
+    /** A wrong year or month in a list is found here. */
+    protected function ensurePeriod(Carbon $date, ?Carbon $end)
+    {
+        if ($date->greaterThan(now()->addYears(self::MAX_YEARS_AHEAD))) {
+            $this->fail('The date is more than ' . self::MAX_YEARS_AHEAD . ' years ahead. Nothing was created.');
+        }
+        if ($end?->greaterThan($date->copy()->addDays(self::MAX_DAYS))) {
+            $this->fail('It would last longer than ' . self::MAX_DAYS . ' days. Nothing was created. Give another end.');
+        }
+    }
+
+    /** The end of a copy. */
+    protected function sameDuration(Carbon $date, Service|Training $source)
+    {
+        return $source->dateEnd ? $date->copy()->add($source->date->diff($source->dateEnd)) : null;
+    }
+
     protected function fail($message)
     {
         throw ValidationException::withMessages(['error' => $message]);
@@ -122,11 +159,11 @@ abstract class ClientTool extends Tool
         return $ids;
     }
 
-    /** Services in the history are listed under the client, without the texts. */
-    protected function log($action, Service $service, $change)
+    /** Services and trainings in the history are listed under the client, without the texts. */
+    protected function log($action, Service|Training $object, $change)
     {
-        ActivityLog::record($action, $service->client_id, Auth::user()->currentclient(), [
-            'service' => ['old' => null, 'new' => $service->date->format('d.m.Y H:i') . ' (#' . $service->id . ')'],
+        ActivityLog::record($action, $object->client_id, Auth::user()->currentclient(), [
+            $object instanceof Training ? 'training' : 'service' => ['old' => null, 'new' => $object->date->format('d.m.Y H:i') . ' (#' . $object->id . ')'],
             'service_change' => ['old' => null, 'new' => $change],
         ]);
     }

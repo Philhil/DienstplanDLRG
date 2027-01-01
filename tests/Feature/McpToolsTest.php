@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\CreateTraining as CreateTrainingAction;
 use App\ActivityLog;
 use App\Client;
 use App\Client_user;
@@ -9,14 +10,20 @@ use App\Mcp\DienstplanServer;
 use App\Mcp\Tools\AddPositions;
 use App\Mcp\Tools\ChangePositions;
 use App\Mcp\Tools\CopyService;
+use App\Mcp\Tools\CopyTraining;
 use App\Mcp\Tools\CreateService;
+use App\Mcp\Tools\CreateTraining;
+use App\Mcp\Tools\GetTraining;
 use App\Mcp\Tools\ListOptions;
 use App\Mcp\Tools\ListServices;
+use App\Mcp\Tools\ListTrainings;
 use App\Position;
 use App\PositionCandidature;
 use App\Qualification;
 use App\Service;
 use App\Tag;
+use App\Training;
+use App\Training_user;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,6 +75,18 @@ class McpToolsTest extends TestCase
         return $position;
     }
 
+    /** A training with one position for 2.5 points. */
+    private function makeTraining(Client $client, Qualification $qualification, array $attributes = [])
+    {
+        $client->forceFill(['module_training' => true])->save();
+        $training = new Training($attributes + ['title' => 'Kurs', 'content' => '', 'date' => Carbon::parse('+1 day')]);
+        $training->client_id = $client->id;
+        $training->save();
+        app(CreateTrainingAction::class)->addPositions($training, [['qualification_id' => $qualification->id, 'comment' => 'Praxis', 'points' => 2.5]]);
+
+        return $training;
+    }
+
     /** @return array the answer of the tool */
     private function ask(User $user, $tool, array $arguments = [])
     {
@@ -97,7 +116,7 @@ class McpToolsTest extends TestCase
     }
 
     /** Arguments for every tool of the server, a new tool has to be added here. */
-    private function argumentsOfAllTools(Service $service, Qualification $qualification)
+    private function argumentsOfAllTools(Service $service, Qualification $qualification, ?Training $training = null)
     {
         $positions = [['qualification_id' => $qualification->id]];
         $id = ['service_id' => $service->id];
@@ -110,6 +129,10 @@ class McpToolsTest extends TestCase
             'copy_service' => $id + ['date' => $this->tomorrow()],
             'add_positions' => $id + ['positions' => $positions],
             'change_positions' => $id + ['position_ids' => $service->positions()->pluck('id')->all(), 'required' => false],
+            'list_trainings' => [],
+            'get_training' => ['training_id' => $training?->id],
+            'create_training' => ['title' => 'Kurs', 'date' => $this->tomorrow(), 'positions' => $positions],
+            'copy_training' => ['training_id' => $training?->id, 'date' => $this->tomorrow()],
         ];
     }
 
@@ -133,9 +156,12 @@ class McpToolsTest extends TestCase
         $this->makePosition($service, $qualification, $helper, 'Turm');
         PositionCandidature::create(['user_id' => $applicant->id, 'position_id' => $this->makePosition($service, $qualification, null, 'Boot')->id]);
 
+        $training = $this->makeTraining($a, $qualification, ['title' => 'Bootskurs', 'location' => 'Hafen', 'content' => '<p>Fragen an Helfernachname</p>']);
+        Training_user::create(['training_id' => $training->id, 'user_id' => $helper->id, 'position_id' => $training->positions()->value('id')]);
+
         Passport::actingAs($admin, ['mcp:use']);
         $tools = $this->postMcp('tools/list')->json('result.tools');
-        $arguments = $this->argumentsOfAllTools($service, $qualification);
+        $arguments = $this->argumentsOfAllTools($service, $qualification, $training);
         $this->assertEqualsCanonicalizing(array_keys($arguments), array_column($tools, 'name'), 'Every tool has to be checked here');
 
         $answers = [json_encode($tools)];
@@ -165,7 +191,7 @@ class McpToolsTest extends TestCase
         foreach ([$admin, $helper, $applicant] as $user) {
             array_push($secrets, $user->name, $user->first_name, $user->email, $user->mobilenumber, $user->ical_token);
         }
-        foreach (['Seebad', 'Sommerfest', 'Turm', 'Boot'] as $text) {
+        foreach (['Seebad', 'Sommerfest', 'Turm', 'Boot', 'Bootskurs', 'Hafen'] as $text) {
             $this->assertStringContainsString($text, implode("\n", $answers)); //places and comments are allowed
         }
         foreach ($secrets as $secret) {
@@ -251,6 +277,69 @@ class McpToolsTest extends TestCase
         $this->assertSame([$a->id, $admin->id], [$entry->client_id, $entry->actor_id]);
         $this->assertSame(['Dienst: ' . $service->date->format('d.m.Y H:i') . ' (#' . $service->id . ')', 'Änderung: 31 Positionen angelegt'], $entry->changeLines());
         $this->actingAs($admin, 'web')->get('/activitylog')->assertOk()->assertSee('Dienst mit KI-Assistent angelegt');
+    }
+
+    public function test_create_training()
+    {
+        Mail::fake();
+        $a = $this->makeClient('A');
+        $admin = $this->makeMember($a, true);
+        $driver = $this->makeQualification($a, 'Bootsführer');
+        $foreign = $this->makeQualification($this->makeClient('B'), 'Fremd');
+        $arguments = [
+            'title' => 'Funk <b>Kurs</b>', 'date' => $this->tomorrow('09:00'), 'end' => $this->tomorrow('12:00'), 'location' => 'Wache',
+            'description' => "Theorie & Praxis\n\n&amp;lt;img src=x onerror=evil()&amp;gt;Bitte Stift mitbringen",
+            'tag_ids' => [$this->makeTag($a, 'Technik')->id],
+            'positions' => [['qualification_id' => $driver->id, 'points' => 1.5, 'comment' => 'Praxis'], ['qualification_id' => $driver->id]],
+        ];
+        $this->assertFails($admin, CreateTraining::class, $arguments, 'not switched on');
+        $a->forceFill(['module_training' => true])->save();
+        $admin = $admin->fresh();
+
+        $preview = $this->ask($admin, CreateTraining::class, $arguments);
+        $this->assertFails($admin, CreateTraining::class, ['positions' => [['qualification_id' => $foreign->id]]] + $arguments, 'Unknown qualification id');
+        $this->assertFails($admin, CreateTraining::class, ['title' => '<b></b>'] + $arguments, 'title is missing');
+        $this->assertSame([0, 0, 0], [Training::count(), Position::count(), ActivityLog::count()]);
+
+        $answer = $this->save($admin, CreateTraining::class, $arguments);
+        $training = Training::sole();
+        $this->assertSame([$a->id, 'Funk Kurs', $this->tomorrow('09:00:00'), $this->tomorrow('12:00:00'), 'Wache', null, ['Technik']],
+            [$training->client_id, $training->title, (string) $training->date, (string) $training->dateEnd, $training->location, $training->sendbydatetime, $training->tags->pluck('name')->all()]);
+        $this->assertSame("<p>Theorie &amp; Praxis</p>\n<p>Bitte Stift mitbringen</p>", $training->content);
+        $this->assertSame([1.5, 1.0], $training->positions()->orderBy('id')->get()->map(fn ($position) => (float) $position->getCredit->points)->all());
+        $this->assertSame([0, 0], [Service::count(), Training_user::count()]);
+        $this->assertSame($preview['positions'], $answer['positions']);
+        Mail::assertNothingOutgoing();
+
+        $this->assertSame(['Fortbildung: ' . $training->date->format('d.m.Y H:i') . ' (#' . $training->id . ')', 'Änderung: 2 Positionen angelegt'], ActivityLog::sole()->changeLines());
+        $this->actingAs($admin, 'web')->get('/activitylog')->assertOk()->assertSee('Fortbildung mit KI-Assistent angelegt');
+        $this->get('/training/' . $training->id . '/edit')->assertOk()->assertSee('Funk Kurs');
+    }
+
+    public function test_copy_training()
+    {
+        $a = $this->makeClient('A');
+        $admin = $this->makeMember($a, true);
+        $qualification = $this->makeQualification($a);
+        $source = $this->makeTraining($a, $qualification, ['date' => Carbon::parse('2020-03-01 18:00'), 'dateEnd' => Carbon::parse('2020-03-01 20:30'), 'location' => 'Wache',
+            'content' => '<p><b>Inhalt</b></p>', 'sendbydatetime' => Carbon::parse('2020-02-01 08:00')]);
+        $source->syncTags([$this->makeTag($a, 'Technik')->id]);
+        Training_user::create(['training_id' => $source->id, 'user_id' => $admin->id, 'position_id' => $source->positions()->value('id')]);
+        $arguments = ['training_id' => $source->id, 'date' => $this->tomorrow('19:00')];
+
+        $this->assertSame([$source->id], array_column($this->ask($admin, ListTrainings::class, ['from' => '2020-01-01'])['trainings'], 'id'));
+        $this->ask($admin, CopyTraining::class, $arguments);
+        $this->assertSame([1, 1], [Training::count(), Position::count()]);
+
+        $copy = Training::findOrFail($this->save($admin, CopyTraining::class, $arguments)['training']['id']);
+        $this->assertSame([$this->tomorrow('19:00:00'), $this->tomorrow('21:30:00'), 'Kurs', 'Wache', '<p><b>Inhalt</b></p>', null, ['Technik']],
+            [(string) $copy->date, (string) $copy->dateEnd, $copy->title, $copy->location, $copy->content, $copy->sendbydatetime, $copy->tags->pluck('name')->all()]);
+        $position = $copy->positions()->sole();
+        $this->assertSame([$qualification->id, 'Praxis', 2.5], [$position->qualification_id, $position->comment, (float) $position->getCredit->points]);
+        $this->assertSame(1, Training_user::count()); //nobody takes part in the copy
+
+        $changed = $this->save($admin, CopyTraining::class, ['title' => 'Neu', 'description' => 'Anders'] + $arguments)['training']['id'];
+        $this->assertSame(['Neu', '<p>Anders</p>'], array_values(Training::find($changed)->only('title', 'content')));
     }
 
     public function test_wrong_data_saves_nothing()
@@ -394,6 +483,13 @@ class McpToolsTest extends TestCase
                 $this->assertFails($admin, 'App\\Mcp\\Tools\\' . Str::studly($name), $this->argumentsOfAllTools($service, $qualification)[$name], $message);
             }
         }
+        $training = $this->makeTraining($b, $this->makeQualification($b));
+        $a->forceFill(['module_training' => true])->save();
+        $this->assertSame([], $this->ask($admin->fresh(), ListTrainings::class)['trainings']);
+        foreach ([GetTraining::class, CopyTraining::class] as $tool) {
+            $this->assertFails($admin->fresh(), $tool, ['training_id' => $training->id, 'date' => $this->tomorrow()], 'There is no training');
+        }
+        $training->delete();
         $this->assertSame([2, 2, 2], [Service::count(), Position::count(), Position::where('requiredposition', 1)->count()]);
     }
 

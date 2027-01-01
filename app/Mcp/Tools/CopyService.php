@@ -48,14 +48,10 @@ class CopyService extends ClientTool
         }
 
         $date = $this->readDate($input['date']);
-        $end = $this->readDate($input['end'] ?? null);
-        if (!$end && $source->dateEnd) {
-            $end = $date->copy()->add($source->date->diff($source->dateEnd));
-        }
 
         return ['copied_from' => $this->serviceData($source)] + $this->previewOrCreate([
             'date' => $date,
-            'dateEnd' => $end,
+            'dateEnd' => $this->readDate($input['end'] ?? null) ?? $this->sameDuration($date, $source),
             'location' => $this->plainText($input['location'] ?? $source->location),
             'comment' => $this->plainText($input['comment'] ?? $source->comment),
             'hastoauthorize' => $source->hastoauthorize,

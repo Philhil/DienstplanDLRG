@@ -32,6 +32,7 @@ class ActivityLog extends Model
     const CLIENT_MODULES = 'client.modules';
     const ASSISTANT_CREATED = 'assistant.created';
     const ASSISTANT_CHANGED = 'assistant.changed';
+    const ASSISTANT_TRAINING_CREATED = 'assistant.training_created';
 
     const ACTION_LABELS = [
         self::HELPER_STATUS => 'Einsatzstatus geändert',
@@ -50,6 +51,7 @@ class ActivityLog extends Model
         self::CLIENT_MODULES => 'Module geändert',
         self::ASSISTANT_CREATED => 'Dienst mit KI-Assistent angelegt',
         self::ASSISTANT_CHANGED => 'Dienst mit KI-Assistent geändert',
+        self::ASSISTANT_TRAINING_CREATED => 'Fortbildung mit KI-Assistent angelegt',
     ];
 
     const FIELD_LABELS = [
@@ -76,6 +78,7 @@ class ActivityLog extends Model
         'module_survey' => 'Modul Abfragen',
         'module_assistant' => 'Modul KI-Assistent',
         'service' => 'Dienst',
+        'training' => 'Fortbildung',
         'service_change' => 'Änderung',
     ];
 
