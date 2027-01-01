@@ -2,9 +2,12 @@ name: Unit-Tests
 
 on:
   push:
-    branches: [ master, tests, feature/**, pr/** ]
+    # not for other branches: their pull request already runs the tests
+    branches: [ master, tests ]
   pull_request:
     branches: [ master ]
+  # for a branch without a pull request
+  workflow_dispatch:
 
 jobs:
   laravel-tests:
