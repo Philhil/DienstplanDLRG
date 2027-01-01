@@ -108,14 +108,14 @@
             @endif
 
             @if(Session::get('errormessage') != null)
-                showNotification('alert-info', '{{Session::get('errormessage')}}', "top", "center", "", "");
+                showNotification('alert-info', @js(e(Session::get('errormessage'))), "top", "center", "", "");
             @php
                 Session::forget('errormessage');
             @endphp
             @endif
 
             @if(Session::get('successmessage') != null)
-            showNotification('alert-success', '{{Session::get('successmessage')}}', "top", "center", "", "");
+            showNotification('alert-success', @js(e(Session::get('successmessage'))), "top", "center", "", "");
             @php
             Session::forget('successmessage');
             @endphp

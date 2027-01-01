@@ -77,7 +77,7 @@
                             <th data-sortable="true" data-sorter="tagSorter" data-searchable="false" data-switchable="false" data-field="tags">Tags</th>
                         @endif
                         @foreach($qualifications as $qualification)
-                            <th data-field="quali_{{$qualification->short}}" data-filter-control="select" data-visible="false">{{$qualification->short}}</th>
+                            <th data-field="quali_{{$qualification->id}}" data-filter-control="select" data-visible="false">{{$qualification->short}}</th>
                         @endforeach
                         <th data-field="action" data-force-hide="true" data-searchable="false">Aktion</th>
                     </tr>
