@@ -114,6 +114,19 @@ class User extends Authenticatable implements OAuthenticatable
             && $this->currentclient()?->module_assistant;
     }
 
+    /** The own connections, one per application. The access token expires soon, a connection lives as long as it can be refreshed. */
+    public function mcpConnections()
+    {
+        return $this->tokens()->where('revoked', false)
+            ->where(function ($query) {
+                $query->where('expires_at', '>', now())
+                    ->orWhereHas('refreshToken', function ($query) {
+                        $query->where('revoked', false)->where('expires_at', '>', now());
+                    });
+            })
+            ->with('client')->latest()->get()->unique('client_id');
+    }
+
     /** End the access of all connected AI assistants or only of one application. */
     public function revokeMcpConnections($clientId = null)
     {

@@ -120,7 +120,6 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::match(['get', 'post'], 'position/{id}/position_user', 'PositionController@position_user');
 
     if (config('mcp.enabled')) {
-        Route::get('assistant', 'AssistantController@index')->name('assistant.index')->middleware(EnsureMcpEnabled::class);
         Route::delete('assistant/{client}', 'AssistantController@destroy')->name('assistant.destroy')->middleware(EnsureMcpEnabled::class);
     }
 

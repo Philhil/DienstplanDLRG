@@ -12,7 +12,7 @@ class McpDisabledTest extends TestCase
 {
     use RefreshDatabase, UsesClients;
 
-    public function test_no_routes_and_no_menu_without_the_switch()
+    public function test_no_routes_and_no_card_without_the_switch()
     {
         $routes = collect(Route::getRoutes()->getRoutes())->map->uri()
             ->filter(fn ($uri) => preg_match('/^(mcp|oauth|assistant|\.well-known)/', $uri));
@@ -25,7 +25,7 @@ class McpDisabledTest extends TestCase
         }
         $this->postJson('/mcp')->assertNotFound();
         $this->postJson('/oauth/register')->assertNotFound();
-        $this->get('/service')->assertOk()->assertDontSee('KI-Assistent');
+        $this->get('/user/' . $admin->id)->assertOk()->assertDontSee('KI-Assistent');
     }
 
     public function test_demo_client_follows_the_switch()
@@ -38,11 +38,12 @@ class McpDisabledTest extends TestCase
         }
     }
 
-    public function test_menu_works_if_the_route_cache_is_older_than_the_switch()
+    public function test_profile_works_if_the_route_cache_is_older_than_the_switch()
     {
         config(['mcp.enabled' => true]); //the routes do not exist
         $client = $this->makeClient('A');
         $client->forceFill(['module_assistant' => true])->save();
-        $this->actingAs($this->makeMember($client, true))->get('/service')->assertOk()->assertDontSee('KI-Assistent');
+        $admin = $this->makeMember($client, true);
+        $this->actingAs($admin)->get('/user/' . $admin->id)->assertOk()->assertDontSee('KI-Assistent');
     }
 }

@@ -82,6 +82,10 @@
             </div>
         </div>
         @endif
+
+        @if($assistantConnections !== null)
+            @include('mcp._profile', ['connections' => $assistantConnections])
+        @endif
     </div>
 
     @if(Auth::id() == $user->id)

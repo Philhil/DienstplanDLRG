@@ -175,21 +175,21 @@ class McpConnectionTest extends TestCase
         $clientId = $this->register()->json('client_id');
         $token = $this->connect($admin, $clientId)['access_token'];
         $this->callTool($token, 'list_services')->assertJsonPath('result.isError', false);
-        $this->actingAs($admin, 'web')->get('/service')->assertSee('KI-Assistent');
+        $this->actingAs($admin, 'web')->get('/user/' . $admin->id)->assertSee('KI-Assistent verbinden');
 
         $superadmin = $this->makeMember($this->makeClient('B'), false, ['role' => 'admin']);
         $this->actingAs($superadmin, 'web')->post('/client/module', ['client_id' => $admin->currentclient_id, 'module' => 'module_assistant', 'state' => 'false'])->assertOk();
 
         $this->callTool($token, 'list_services')->assertJsonPath('result.isError', true);
-        $this->actingAs($admin, 'web')->get('/service')->assertDontSee('KI-Assistent');
-        $this->actingAs($admin, 'web')->get('/assistant')->assertStatus(402);
+        $this->actingAs($admin, 'web')->get('/user/' . $admin->id)->assertOk()->assertDontSee('KI-Assistent verbinden');
         $this->actingAs($admin, 'web')->get($this->authorizeUrl($clientId))->assertForbidden();
     }
 
     public function test_warning_in_the_demo()
     {
-        $this->actingAs($this->admin(), 'web');
-        $urls = ['/assistant', $this->authorizeUrl($this->register()->json('client_id'))];
+        $admin = $this->admin();
+        $this->actingAs($admin, 'web');
+        $urls = ['/user/' . $admin->id, $this->authorizeUrl($this->register()->json('client_id'))];
         foreach ($urls as $url) {
             $this->get($url)->assertOk()->assertDontSee('Das Passwort ist öffentlich');
         }
@@ -216,12 +216,13 @@ class McpConnectionTest extends TestCase
         $otherToken = $this->connect($other, $clientId);
 
         $this->travel(2)->hours(); //the access token has expired, the connection still exists
-        $page = $this->actingAs($admin, 'web')->get('/assistant')->assertOk()->assertSee(url('/mcp'))->assertSee('Trennen');
-        $this->assertSame([$admin->id], $page->viewData('connections')->pluck('user_id')->all());
-        $this->get('/service')->assertSee('KI-Assistent');
+        $page = $this->actingAs($admin, 'web')->get('/user/' . $admin->id)->assertOk()->assertSee(url('/mcp'))->assertSee('Trennen');
+        $this->assertSame([$admin->id], $page->viewData('assistantConnections')->pluck('user_id')->all());
+        $this->get('/service')->assertOk()->assertDontSee('KI-Assistent'); //not in the menu
+        $this->get('/user/' . $other->id)->assertOk()->assertDontSee('KI-Assistent verbinden'); //only in the own profile
 
-        $this->delete('/assistant/' . $clientId)->assertRedirect('/assistant');
-        $this->assertCount(0, $this->get('/assistant')->viewData('connections'));
+        $this->delete('/assistant/' . $clientId)->assertRedirect('/user/' . $admin->id . '#ki-assistent');
+        $this->assertCount(0, $this->get('/user/' . $admin->id)->viewData('assistantConnections'));
         $this->token($clientId, ['grant_type' => 'refresh_token', 'refresh_token' => $token['refresh_token']])->assertStatus(400);
         $this->token($clientId, ['grant_type' => 'refresh_token', 'refresh_token' => $otherToken['refresh_token']])->assertOk();
 
@@ -229,7 +230,7 @@ class McpConnectionTest extends TestCase
         $this->callTool($token['access_token'], 'list_services')->assertUnauthorized();
 
         $member = $this->makeMember($this->makeClient('B'));
-        $this->actingAs($member, 'web')->get('/assistant')->assertStatus(402);
+        $this->actingAs($member, 'web')->get('/user/' . $member->id)->assertOk()->assertDontSee('KI-Assistent verbinden');
         $this->actingAs($member, 'web')->delete('/assistant/' . $clientId)->assertStatus(402);
     }
 
