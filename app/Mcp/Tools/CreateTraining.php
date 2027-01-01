@@ -52,7 +52,7 @@ class CreateTraining extends ClientTool
             'dateEnd' => $this->readDate($input['end'] ?? null),
             'title' => $this->plainText($input['title']),
             'location' => $this->plainText($input['location'] ?? null),
-            'content' => $this->descriptionHtml($input['description'] ?? null),
+            'content' => $this->html($input['description'] ?? null),
         ], array_map(fn ($line) => [
             'qualification_id' => (int) $line['qualification_id'],
             'comment' => $this->plainText($line['comment'] ?? null),

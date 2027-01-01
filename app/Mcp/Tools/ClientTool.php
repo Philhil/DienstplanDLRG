@@ -3,6 +3,8 @@
 namespace App\Mcp\Tools;
 
 use App\ActivityLog;
+use App\Calendar;
+use App\News;
 use App\Qualification;
 use App\Service;
 use App\Tag;
@@ -159,13 +161,14 @@ abstract class ClientTool extends Tool
         return $ids;
     }
 
-    /** Services and trainings in the history are listed under the client, without the texts. */
-    protected function log($action, Service|Training $object, $change)
+    /** Entries in the history are listed under the client, without the texts. */
+    protected function log($action, Service|Training|News|Calendar $object, $change = null)
     {
+        $field = [Service::class => 'service', Training::class => 'training', News::class => 'news', Calendar::class => 'calendar'][$object::class];
+
         ActivityLog::record($action, $object->client_id, Auth::user()->currentclient(), [
-            $object instanceof Training ? 'training' : 'service' => ['old' => null, 'new' => $object->date->format('d.m.Y H:i') . ' (#' . $object->id . ')'],
-            'service_change' => ['old' => null, 'new' => $change],
-        ]);
+            $field => ['old' => null, 'new' => ($object->date ?? $object->created_at)->format('d.m.Y H:i') . ' (#' . $object->id . ')'],
+        ] + ($change === null ? [] : ['service_change' => ['old' => null, 'new' => $change]]));
     }
 
     protected function serviceData(Service $service): array
@@ -212,5 +215,21 @@ abstract class ClientTool extends Tool
         $text = trim(preg_replace('/[\p{Cc}\p{Z}]+/u', ' ', $text));
 
         return $text === '' ? null : $text;
+    }
+
+    /**
+     * Longer texts are stored as HTML, one paragraph for each line. The editor and the mails decode its entities again, so a tag must not get through
+     * encoded, not even without the semicolon.
+     */
+    protected function html($text)
+    {
+        return collect(preg_split('/\R/u', (string) $text))->map(function ($line) {
+            do {
+                $before = $line;
+                $line = $this->plainText(html_entity_decode(preg_replace('/&(lt|gt|#\d+|#x[0-9a-f]+);?/i', '&$1;', (string) $line), ENT_QUOTES | ENT_HTML5));
+            } while ($line !== $before);
+
+            return $line;
+        })->filter(fn ($line) => $line !== null)->map(fn ($line) => '<p>' . e($line) . '</p>')->implode("\n");
     }
 }

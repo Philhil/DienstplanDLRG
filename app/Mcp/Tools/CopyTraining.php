@@ -43,7 +43,7 @@ class CopyTraining extends ClientTool
             'dateEnd' => $this->readDate($input['end'] ?? null) ?? $this->sameDuration($date, $source),
             'title' => $this->plainText($input['title'] ?? $source->title),
             'location' => $this->plainText($input['location'] ?? $source->location),
-            'content' => isset($input['description']) ? $this->descriptionHtml($input['description']) : $source->content,
+            'content' => isset($input['description']) ? $this->html($input['description']) : $source->content,
         ], array_map(fn ($position) => ['comment' => $this->plainText($position['comment'])] + $position, $positions),
             $source->tags->pluck('id')->all(), $input['dry_run'] ?? true);
     }

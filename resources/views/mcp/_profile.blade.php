@@ -70,7 +70,8 @@
                 <ul>
                     <li>Claude und ChatGPT sind freigegeben. Andere Assistenten mit MCP sind auch möglich, ihre Adresse muss der Betreiber des Dienstplans vorher freigeben. Manche Anbieter erlauben eigene Verbindungen nur in bestimmten Tarifen.</li>
                     <li>Der Assistent arbeitet in der Gliederung, die gerade im Dienstplan ausgewählt ist: <b>{{ Auth::user()->currentclient()->name }}</b>.</li>
-                    <li>Er kann Dienste, Fortbildungen, Qualifikationen und Tags lesen, Dienste und Fortbildungen anlegen oder kopieren und bei Diensten Positionen ergänzen und ändern. Er kann nichts löschen, niemanden einteilen und keine Mails verschicken.</li>
+                    <li>Er kann Dienste, Fortbildungen, Qualifikationen und Tags lesen, Dienste und Fortbildungen anlegen oder kopieren, bei Diensten Positionen ergänzen und ändern sowie News und Termine im Kalender anlegen. Er kann nichts löschen und niemanden einteilen.</li>
+                    <li><b>News gehen sofort als Mail an alle</b> oder an die Mitglieder mit den gewählten Qualifikationen, genau wie beim Anlegen im Dienstplan. Lies den Text in der Vorschau, bevor du zustimmst.</li>
                     <li>Der Dienstplan gibt keine Daten von Nutzern heraus, also zum Beispiel keine Namen und Handynummern. Der Assistent sieht nur, ob eine Position frei oder eingeteilt ist.</li>
                     <li>Orte, Bemerkungen und die Beschreibungen von Fortbildungen erhält der Anbieter des Assistenten so, wie sie eingetragen sind, ebenso alles, was du selbst schreibst oder hochlädst. Schreibe deshalb dort keine Namen oder Handynummern hinein.</li>
                     <li>Jede Änderung steht im <a href="{{ route('activitylog.index') }}">Änderungsprotokoll</a>.</li>

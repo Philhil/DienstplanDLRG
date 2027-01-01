@@ -28,18 +28,24 @@ Auch im Profil lässt sich jede eigene Verbindung sofort trennen.
 | `get_training` | eine Fortbildung mit Beschreibung, Positionen und Punkten, ohne Teilnehmer |
 | `create_training` | Fortbildung mit Beschreibung, Positionen und Punkten anlegen |
 | `copy_training` | Fortbildung mit neuem Datum übernehmen, ohne Teilnehmer |
+| `create_news` | News veröffentlichen, **geht sofort als Mail an die Mitglieder** |
+| `create_calendar_entry` | Termin im Kalender anlegen |
 
 Grenzen:
 
 - Es gelten die Rechte des Admins in der gerade ausgewählten Gliederung. Sie werden bei jedem Aufruf geprüft.
-- Die sechs schreibenden Werkzeuge liefern nur eine Vorschau, solange der Assistent nicht ausdrücklich `dry_run = false`
+- Die acht schreibenden Werkzeuge liefern nur eine Vorschau, solange der Assistent nicht ausdrücklich `dry_run = false`
   sendet. Ob er vorher fragt, entscheidet aber der Assistent: Werkzeuge dort nicht auf „immer erlauben“ stellen.
 - Pro Liste sind höchstens 200 Positionen möglich, pro Dienst 500. Dienste dürfen höchstens 3 Jahre in der Zukunft
   liegen und 31 Tage dauern. Bei einem Fehler wird nichts gespeichert.
 - Fortbildungen gehen nur, wenn das Modul *Fortbildungen* für die Gliederung an ist. Sie lassen sich anlegen und kopieren, aber nicht ändern,
   höchstens 50 Positionen pro Fortbildung. Für jede Position können sich beliebig viele Mitglieder melden.
   Der Versand einer E-Mail an die Mitglieder wird weder gesetzt noch kopiert, das geht nur im Dienstplan.
-- Löschen und Einteilen ist nicht möglich, es gehen keine Mails an Helfer. Die Qualifikation lässt sich nur bei freien
+- News gehen wie im Dienstplan sofort als Mail an alle oder an die Mitglieder mit den gewählten Qualifikationen. Die Vorschau nennt
+  die Empfänger und ihre Zahl. Dieselbe Nachricht wird innerhalb von 24 Stunden nicht noch einmal verschickt.
+- Bei Terminen bleibt das Feld *Verantwortlicher* leer, weil der Assistent keine Personen kennt. Es lässt sich im Dienstplan ergänzen.
+  Bestehende News und Termine kann der Assistent weder lesen noch ändern.
+- Löschen und Einteilen ist nicht möglich. Außer bei News gehen keine Mails an Helfer. Die Qualifikation lässt sich nur bei freien
   Positionen ohne Bewerbung ändern.
 - Es gibt kein Rückgängig. Überschriebene Bemerkungen sind weg, die Vorschau nennt ihre Zahl.
 - Jede Änderung steht im Änderungsprotokoll.
@@ -54,6 +60,7 @@ Grenzen:
 | Dienste: ID, Link, Beginn, Ende, Ort, Bemerkung, Freigabe nötig | |
 | Positionen: ID, Qualifikation, Pflicht, Bemerkung, frei oder eingeteilt | |
 | Fortbildungen: ID, Link, Beginn, Ende, Titel, Ort, Beschreibung, Positionen mit Punkten und Kommentar | wer an einer Fortbildung teilnimmt |
+| Anzahl der Empfänger einer News, Anzahl der Termine an einem Tag | Empfänger einer News, bestehende News und Termine |
 
 - Titel, Orte, Beschreibungen und Bemerkungen sind freie Texte und werden unverändert ausgegeben. Dort keine Namen oder Telefonnummern eintragen.
 - Alles, was der Admin dem Assistenten schreibt oder hochlädt, erhält der Anbieter direkt. Listen vorher von Namen befreien.

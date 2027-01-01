@@ -4,22 +4,28 @@ namespace Tests\Feature;
 
 use App\Actions\CreateTraining as CreateTrainingAction;
 use App\ActivityLog;
+use App\Calendar;
 use App\Client;
 use App\Client_user;
+use App\Mail\NewsToMail;
 use App\Mcp\DienstplanServer;
 use App\Mcp\Tools\AddPositions;
 use App\Mcp\Tools\ChangePositions;
 use App\Mcp\Tools\CopyService;
 use App\Mcp\Tools\CopyTraining;
+use App\Mcp\Tools\CreateCalendarEntry;
+use App\Mcp\Tools\CreateNews;
 use App\Mcp\Tools\CreateService;
 use App\Mcp\Tools\CreateTraining;
 use App\Mcp\Tools\GetTraining;
 use App\Mcp\Tools\ListOptions;
 use App\Mcp\Tools\ListServices;
 use App\Mcp\Tools\ListTrainings;
+use App\News;
 use App\Position;
 use App\PositionCandidature;
 use App\Qualification;
+use App\Qualification_user;
 use App\Service;
 use App\Tag;
 use App\Training;
@@ -133,6 +139,8 @@ class McpToolsTest extends TestCase
             'get_training' => ['training_id' => $training?->id],
             'create_training' => ['title' => 'Kurs', 'date' => $this->tomorrow(), 'positions' => $positions],
             'copy_training' => ['training_id' => $training?->id, 'date' => $this->tomorrow()],
+            'create_news' => ['title' => 'Neuigkeit', 'text' => 'Hallo'],
+            'create_calendar_entry' => ['title' => 'Grillen', 'date' => $this->tomorrow()],
         ];
     }
 
@@ -143,6 +151,7 @@ class McpToolsTest extends TestCase
 
     public function test_no_tool_gives_data_of_users()
     {
+        Mail::fake();
         config(['app.debug' => true]); //errors would be sent with their message
         $a = $this->makeClient('A');
         $person = fn ($name) => ['name' => $name . 'nachname', 'first_name' => $name . 'vorname', 'email' => strtolower($name) . '@geheim.example', 'mobilenumber' => '+49170' . crc32($name)];
@@ -344,6 +353,59 @@ class McpToolsTest extends TestCase
         $this->assertSame(['Neu', '<p>Anders</p>'], array_values(Training::find($changed)->only('title', 'content')));
     }
 
+    public function test_create_news()
+    {
+        Mail::fake();
+        $a = $this->makeClient('A');
+        $admin = $this->makeMember($a, true);
+        $helper = $this->makeMember($a);
+        $blocked = $this->makeMember($a);
+        Client_user::where('user_id', $blocked->id)->update(['approved' => false]);
+        $driver = $this->makeQualification($a, 'Bootsführer');
+        Qualification_user::create(['qualification_id' => $driver->id, 'user_id' => $helper->id]);
+        $arguments = ['title' => 'Sommerfest', 'text' => "Hallo & willkommen\n<script>evil()</script>&ltimg src=x&gtBis bald", 'tag_ids' => [$this->makeTag($a, 'Feste')->id]];
+
+        $preview = $this->ask($admin, CreateNews::class, $arguments);
+        $this->assertSame(['everybody in the client', '2', ['Feste']], [$preview['mail_to'], $preview['mail_count'], $preview['news']['tags']]);
+        $foreign = $this->makeQualification($this->makeClient('B'), 'Fremd');
+        $this->assertFails($admin, CreateNews::class, ['qualification_ids' => [$foreign->id]] + $arguments, 'Unknown qualification id'); //never everybody instead
+        $this->assertFails($admin, CreateNews::class, ['text' => '<p> </p>'] + $arguments, 'text is missing');
+        $this->assertSame([0, 0], [News::count(), ActivityLog::count()]);
+        Mail::assertNothingOutgoing();
+
+        $this->save($admin, CreateNews::class, $arguments);
+        $news = News::sole();
+        $this->assertSame([$a->id, $admin->id, '<p>Hallo &amp; willkommen</p>' . "\n" . '<p>evil()Bis bald</p>', ['Feste']], [$news->client_id, $news->user_id, $news->content, $news->tags->pluck('name')->all()]);
+        Mail::assertQueued(NewsToMail::class, 2);
+        $this->assertFails($admin, CreateNews::class, $arguments, 'already published');
+        Mail::assertQueued(NewsToMail::class, 2);
+        $this->assertSame('Änderung: Mail an alle', ActivityLog::sole()->changeLines()[1]);
+
+        $answer = $this->save($admin, CreateNews::class, ['title' => 'Boot', 'qualification_ids' => [$driver->id]] + $arguments);
+        $this->assertSame(['members with: Bootsführer', '1'], [$answer['mail_to'], $answer['mail_count']]);
+        Mail::assertQueued(NewsToMail::class, fn ($mail) => $mail->hasTo($helper->email) && News::latest('id')->first()->title === 'Boot');
+        Mail::assertQueued(NewsToMail::class, 3);
+    }
+
+    public function test_create_calendar_entry()
+    {
+        $a = $this->makeClient('A');
+        $admin = $this->makeMember($a, true);
+        $arguments = ['title' => 'Vorstand <b>trifft sich</b>', 'date' => $this->tomorrow('19:00'), 'end' => $this->tomorrow('21:00'), 'location' => 'Wache'];
+
+        $this->ask($admin, CreateCalendarEntry::class, $arguments);
+        $this->assertFails($admin, CreateCalendarEntry::class, ['date' => '2020-01-01 10:00'] + $arguments, 'date');
+        $this->assertSame([0, 0], [Calendar::count(), ActivityLog::count()]);
+
+        $this->save($admin, CreateCalendarEntry::class, $arguments);
+        $calendar = Calendar::sole();
+        $this->assertSame([$a->id, 'Vorstand trifft sich', $this->tomorrow('19:00:00'), $this->tomorrow('21:00:00'), 'Wache', ''],
+            [$calendar->client_id, $calendar->title, (string) $calendar->date, (string) $calendar->dateEnd, $calendar->location, $calendar->verantwortlicher]);
+        $this->assertSame(['Termin: ' . $calendar->date->format('d.m.Y H:i') . ' (#' . $calendar->id . ')'], ActivityLog::sole()->changeLines());
+        $this->actingAs($admin, 'web')->get('/calendar')->assertOk()->assertSee('Vorstand trifft sich');
+        $this->get('/calendar/' . $calendar->id . '/edit')->assertOk();
+    }
+
     public function test_wrong_data_saves_nothing()
     {
         $a = $this->makeClient('A');
@@ -504,7 +566,7 @@ class McpToolsTest extends TestCase
             foreach ($this->argumentsOfAllTools($service, $qualification) as $name => $arguments) {
                 $this->assertFails($user->fresh(), 'App\\Mcp\\Tools\\' . Str::studly($name), $arguments, 'Not allowed');
             }
-            $this->assertSame([1, 1], [Service::count(), Position::count()]);
+            $this->assertSame([1, 1, 0, 0], [Service::count(), Position::count(), News::count(), Calendar::count()]);
         };
 
         $denied($this->makeMember($a));                                                       //no admin

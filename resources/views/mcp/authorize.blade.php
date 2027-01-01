@@ -24,6 +24,8 @@
                     <ul>
                         <li>Dienste, Fortbildungen, Positionen, Qualifikationen und Tags lesen, auch Orte, Bemerkungen und Beschreibungen, aber keine Daten von Nutzern</li>
                         <li>Dienste und Fortbildungen anlegen, bei Diensten Positionen ergänzen und ändern</li>
+                        <li>Termine im Kalender anlegen</li>
+                        <li>News anlegen, sie gehen sofort als Mail an die Mitglieder</li>
                     </ul>
                     <p>Sie kann nichts löschen und niemanden einteilen. Wechselst du im Dienstplan die Gliederung, gilt der Zugriff für die neue.</p>
 
