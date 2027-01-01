@@ -150,6 +150,10 @@
                         <td>
                             <select class="btn-group bootstrap-select form-control show-tick" data-live-search="true" name="user[]" data-size="5">
                                 <option value="null">-- Bitte wählen --</option>
+                                {{-- blocked or removed since then: without an option the form would delete the name from the service --}}
+                                @if($position->user && !$users->contains('id', $position->user_id))
+                                    <option value="{{$position->user_id}}" data-subtext="nicht mehr freigegeben" selected>{{$position->user->first_name}} {{$position->user->name}}</option>
+                                @endif
                                 @foreach($users as $key => $user)
                                     <option
                                             {{-- inefficent n+1 querry - but site is not called a lot of times --}}

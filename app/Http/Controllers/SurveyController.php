@@ -141,8 +141,8 @@ class SurveyController extends Controller
                         $query->where('survey_id','=',$survey->id);
                     })->get();
                 } else {
-                    $countNoVote = Qualification::findOrFail($survey->qualification_id)->users()->count();
-                    $users_with_user_survey = Qualification::findOrFail($survey->qualification_id)->users()->with('mySurveyUsers', function ($query) use($survey) {
+                    $countNoVote = Qualification::findOrFail($survey->qualification_id)->users()->approvedInClient($survey->client_id)->count();
+                    $users_with_user_survey = Qualification::findOrFail($survey->qualification_id)->users()->approvedInClient($survey->client_id)->with('mySurveyUsers', function ($query) use($survey) {
                         $query->where('survey_id', $survey->id);
                     })->get();
                 }

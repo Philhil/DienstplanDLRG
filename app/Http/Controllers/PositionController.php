@@ -288,6 +288,9 @@ class PositionController extends Controller
         if (!empty($position->user_id)) $selected_users->push($position->user_id);
         if (!empty($position->training)) $selected_users = $selected_users->merge(Training_user::where(["position_id" => $position->id])->pluck('user_id'));
 
+        //blocked members can only be removed, they are not in the list for a new assignment
+        $users = $users->concat(Client::findOrFail($position->getClientId())->blockedUsers()->whereIn('users.id', $selected_users)->with('qualifications')->get());
+
         //HOLIDAY //Service or Training
         $parent = empty($position->training) ? $position->service : $position->training;
 

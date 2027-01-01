@@ -25,13 +25,17 @@ class ICalController extends Controller
         $includeServices  = request('services', 'true') === 'true';
         $includeTrainings = request('trainings', 'true') === 'true';
 
+        //nothing from clients that have blocked the user
+        $blockedClientIds = $user->client_user()->whereNotNull('blocked_at')->pluck('client_id');
+        $visible = fn ($query) => $query->whereNotIn('client_id', $blockedClientIds);
+
         $events = [];
 
         if ($includeServices) {
             $servicePositions = Position::with(['service', 'qualification'])
                 ->where('user_id', $user->id)
                 ->whereNotNull('service_id')
-                ->whereHas('service')
+                ->whereHas('service', $visible)
                 ->get();
 
             foreach ($servicePositions as $position) {
@@ -45,7 +49,7 @@ class ICalController extends Controller
 
             $candidatures = PositionCandidature::with(['position.service', 'position.qualification'])
                 ->where('user_id', $user->id)
-                ->whereHas('position.service')
+                ->whereHas('position.service', $visible)
                 ->get();
 
             $confirmedServiceIds = $servicePositions->pluck('service_id')->filter()->unique();
@@ -69,7 +73,7 @@ class ICalController extends Controller
         if ($includeTrainings) {
             $trainingUsers = Training_user::with(['training', 'position.qualification'])
                 ->where('user_id', $user->id)
-                ->whereHas('training')
+                ->whereHas('training', $visible)
                 ->get();
 
             foreach ($trainingUsers as $trainingUser) {

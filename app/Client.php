@@ -52,9 +52,16 @@ class Client extends Model
         'leaveServiceDays' => 14,
     ];
 
+    /** Members and applicants, without the blocked ones. */
     public function user_all()
     {
-        return $this->belongsToMany(User::class, 'client_user')->orderBy('name');
+        return $this->belongsToMany(User::class, 'client_user')->whereNull('client_user.blocked_at')->orderBy('name');
+    }
+
+    public function blockedUsers()
+    {
+        return $this->belongsToMany(User::class, 'client_user')->whereNotNull('client_user.blocked_at')->withPivot('blocked_at')
+            ->orderBy('name')->orderBy('first_name');
     }
 
     public function user()

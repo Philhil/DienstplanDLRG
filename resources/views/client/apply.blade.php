@@ -26,7 +26,7 @@
                         <tr>
                             <td>
                                 @if(count($client->client_authuser) > 0 && $client->client_authuser[0]->approved == 1)<i class="material-icons bg-success">check</i>@endif
-                                @if(count($client->client_authuser) > 0 && $client->client_authuser[0]->approved == 0)<i class="material-icons">question_answer</i>@endif
+                                @if(count($client->client_authuser) > 0 && $client->client_authuser[0]->approved == 0 && !$client->client_authuser[0]->isBlocked())<i class="material-icons">question_answer</i>@endif
                             </td>
                             <td>{{$client->name}}</td>
                             <td>
@@ -37,6 +37,8 @@
                                         <i class="material-icons">add_box</i>
                                     </button>
                                 </form>
+                                @elseif($client->client_authuser[0]->isBlocked())
+                                    Gesperrt
                                 @elseif($client->client_authuser[0]->approved == 0)
                                     <form method="POST" action="/client/{{$client->id}}/apply/revert" style="display:inline-block">
                                         @csrf

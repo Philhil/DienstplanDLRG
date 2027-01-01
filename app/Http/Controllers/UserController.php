@@ -68,9 +68,11 @@ class UserController extends Controller
             && (!$user->isSuperAdmin() || $user->id == $authuser->id)
             && (!$showHelperStatus || $user->clientUserOf($authuser->currentclient_id)->approved));
 
+        $blockedUsers = $showHelperStatus ? $authuser->currentclient()->blockedUsers()->get() : collect();
+
         $upcoming = $this->upcomingAssignments($users->modelKeys(), $showHelperStatus ? $authuser->currentclient_id : null);
 
-        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus', 'showTags', 'filterTags', 'unclearNumbers', 'upcoming'));
+        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus', 'showTags', 'filterTags', 'unclearNumbers', 'upcoming', 'blockedUsers'));
 
     }
 
@@ -288,7 +290,7 @@ class UserController extends Controller
 
             //a superadmin who releases an account also releases it for the client it registered for
             if (!$isSelf && Auth::user()->isSuperAdmin() && !$wasApproved && $user->approved) {
-                $released = Client_user::where(['user_id' => $user->id, 'client_id' => $user->currentclient_id, 'approved' => false])
+                $released = Client_user::where(['user_id' => $user->id, 'client_id' => $user->currentclient_id, 'approved' => false, 'blocked_at' => null])
                     ->update(['approved' => true]);
                 if ($released > 0) {
                     ActivityLog::record(ActivityLog::MEMBER_APPROVED, $user->currentclient_id, $user,
@@ -377,8 +379,13 @@ class UserController extends Controller
 
         $user = User::findOrFail($id);
         $client_user = Client_user::where(['user_id' => $id, 'client_id' => Auth::user()->currentclient_id])->first();
-        if (empty($client_user)) { //only users of the own client
+        //only applicants of the own client, a blocked member is unblocked in the list
+        if (empty($client_user) || $client_user->isBlocked()) {
             abort(402, "Nope.");
+        }
+        //another admin was faster; never lift the lock of an account, that is done by a superadmin
+        if ($client_user->approved) {
+            return redirect(route('user.index'));
         }
 
         $changes = ActivityLog::diff(

@@ -180,7 +180,7 @@
                     hat. Festgehalten werden:</p>
 
                 <ul>
-                    <li>Anträge auf Aufnahme in eine Gliederung, Freigaben und das Entfernen aus einer Gliederung,</li>
+                    <li>Anträge auf Aufnahme in eine Gliederung, Freigaben, Sperren und das Entfernen aus einer Gliederung,</li>
                     <li>Änderungen an Rechten, zum Beispiel als Administrator,</li>
                     <li>das Zuordnen und Entfernen von Qualifikationen,</li>
                     <li>Änderungen am Einsatzstatus und an der Herkunft eines Helfers sowie abgelehnte Empfehlungen,</li>

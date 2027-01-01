@@ -77,6 +77,8 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::post('/client/{clientid}/apply', 'ClientController@applyrequest')->name('clientapplyrequest');
     Route::post('/client/{clientid}/apply/revert', 'ClientController@applyrevert')->name('clientapplyrevert');
     Route::delete('/client/{clientid}/removeuser/{userid}', 'ClientController@removeuser')->name('clientremoveuser');
+    Route::post('/client/{clientid}/blockuser/{userid}', 'ClientController@blockuser')->name('client.blockuser');
+    Route::post('/client/{clientid}/unblockuser/{userid}', 'ClientController@unblockuser')->name('client.unblockuser');
     Route::any('/client/module', 'ClientController@module')->name('clientmodule');
     Route::get('/changeclient/{client}', 'UserController@setcurrentclient')->name('changeclient');
 
