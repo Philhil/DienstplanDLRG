@@ -5,8 +5,8 @@
     $ofGroup = !empty($tagFilters['helper_tags']['chosen']);
     //these numbers are parts of "helpers", they are indented below it
     $parts = ['internal', 'external', 'unassigned', 'returning', 'first_time'];
-    $rows = array_values(array_diff(array_intersect(['services', 'helpers', ...$parts, 'hours', 'per_helper', 'quota', 'optional_quota', 'new_members', 'trainings', 'training_participants'],
-        array_keys($compared[0])), $ofGroup ? ['quota', 'optional_quota'] : []));
+    $rows = array_values(array_diff(array_intersect(['services', 'helpers', ...$parts, 'hours', 'per_helper', 'quota', 'optional_quota', 'new_members', 'left_members', 'trainings', 'training_participants'],
+        array_keys($compared[0])), $ofGroup ? ['quota', 'optional_quota', 'left_members'] : []));
     $labels = array_column($compared, 'label');
 @endphp
 

@@ -14,7 +14,8 @@ use Tests\TestCase;
 
 class StatisticTest extends TestCase
 {
-    use RefreshDatabase, UsesClients, MakesServices;
+    use RefreshDatabase, MakesServices;
+    use UsesClients { setUp as setUpClients; }
 
     private $client;
     private $admin;
@@ -23,7 +24,7 @@ class StatisticTest extends TestCase
 
     protected function setUp(): void
     {
-        parent::setUp();
+        $this->setUpClients();
         $this->travelTo('2030-08-15 12:00:00');
         $this->client = $this->makeClient('A');
         $this->client->update(['module_training' => true]);
@@ -84,7 +85,7 @@ class StatisticTest extends TestCase
 
         $numbers = $this->page('from=01.06.2030&to=31.07.2030')->viewData('numbers');
         $this->assertEquals(['services' => 2, 'helpers' => 2, 'internal' => 0, 'external' => 0, 'unassigned' => 2, 'hours' => 4.5, 'without_end' => 1, 'per_helper' => 1, 'required' => 3, 'required_filled' => 2,
-            'quota' => 2 / 3, 'optional' => 1, 'optional_filled' => 1, 'optional_quota' => 1, 'new_members' => 0, 'trainings' => 0, 'training_participants' => 0], $numbers);
+            'quota' => 2 / 3, 'optional' => 1, 'optional_filled' => 1, 'optional_quota' => 1, 'new_members' => 0, 'left_members' => null, 'trainings' => 0, 'training_participants' => 0], $numbers);
 
         $helpers = $this->page('view=helpers&from=01.06.2030&to=31.07.2030')->viewData('helpers')->keyBy('name');
         $this->assertEquals([1, 4.5, 2], [$helpers[$this->member->name]->services, $helpers[$this->member->name]->hours, $helpers[$this->member->name]->positions[$this->qualification->id]]);
@@ -226,6 +227,43 @@ class StatisticTest extends TestCase
         $origins = $this->page('view=helpers')->viewData('helpers')->pluck('origin', 'name');
         $this->assertSame(['intern', 'extern', 'nicht zugeteilt', 'nicht zugeteilt'],
             [$origins[$internal->name], $origins[$external->name], $origins[$former->name], $origins[$this->admin->name]]);
+    }
+
+    public function test_members_who_left()
+    {
+        $this->travelTo('2029-05-01 12:00:00'); //the history starts here
+        $superadmin = $this->makeMember($this->makeClient('B'), false, ['role' => 'admin']);
+        $applicant = $this->makeMember($this->makeClient('C'));
+        $this->actingAs($applicant)->post("/client/{$this->client->id}/apply")->assertRedirect();
+        [$blocked, $unblocked, $removed, $deleted, $returned] = array_map(fn () => $this->makeMember($this->client), range(1, 5));
+        $this->make(Client_user::class, ['client_id' => $applicant->currentclient_id, 'user_id' => $returned->id, 'approved' => true]); //without any client nobody can apply
+        $url = fn ($action, $user) => "/client/{$this->client->id}/{$action}user/{$user->id}";
+
+        $this->travelTo('2030-03-01 12:00:00');
+        $this->actingAs($this->admin)->post($url('block', $blocked))->assertRedirect();
+        $this->post($url('block', $unblocked))->assertRedirect();
+        $this->post($url('unblock', $unblocked))->assertRedirect();
+        $this->delete($url('remove', $removed))->assertRedirect();
+        $this->delete($url('remove', $returned))->assertRedirect();
+        $this->actingAs($returned->fresh())->post("/client/{$this->client->id}/apply")->assertRedirect();
+        $this->actingAs($this->admin)->post("/user/approve/$returned->id")->assertRedirect();
+        $this->actingAs($superadmin)->delete("/user/$deleted->id")->assertRedirect();
+        $this->delete("/user/$applicant->id")->assertRedirect();
+        $this->travelTo('2030-06-01 12:00:00');
+        $this->actingAs($this->admin)->delete($url('remove', $blocked))->assertRedirect(); //counts once, on the day of the block
+        $this->travelTo('2030-08-15 12:00:00');
+
+        $number = fn ($query) => $this->page($query)->viewData('numbers')['left_members'];
+        $this->assertSame(3, $number(''));
+        $this->assertSame([3, 0], [$number('from=01.03.2030&to=01.03.2030'), $number('from=01.06.2030&to=30.06.2030')]);
+        //before the history started, or nothing known because it started within the period
+        $this->assertSame([null, null], [$number('from=01.01.2028&to=31.12.2028'), $number('from=01.01.2029&to=31.12.2029')]);
+        $this->assertSame(0, $number('from=01.06.2029&to=31.12.2029'));
+
+        $this->service('2029-03-01 08:00', [$this->member]);
+        $this->page('view=seasons')->assertSee('Ausgeschiedene Einsatzkräfte');
+        $tag = $this->tag('Gruppe', $this->membership($this->member));
+        $this->page("helper_tags[]=$tag->id")->assertDontSee('Ausgeschiedene Einsatzkräfte');
     }
 
     public function test_former_members_stay_in_the_numbers_and_an_empty_client_works()
