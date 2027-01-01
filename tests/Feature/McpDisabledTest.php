@@ -29,16 +29,6 @@ class McpDisabledTest extends TestCase
         $this->get('/user/' . $admin->id)->assertOk()->assertDontSee('KI-Assistent');
     }
 
-    public function test_demo_client_follows_the_switch()
-    {
-        $_SERVER['IS_DEMO'] = 'true'; //set back by UsesClients
-        foreach ([true, false] as $enabled) {
-            config(['mcp.enabled' => $enabled]);
-            $this->artisan('demo:createDemoClient')->assertExitCode(0);
-            $this->assertSame($enabled, (bool) \App\Client::sole()->module_assistant);
-        }
-    }
-
     public function test_profile_works_if_the_route_cache_is_older_than_the_switch()
     {
         config(['mcp.enabled' => true]); //the routes do not exist

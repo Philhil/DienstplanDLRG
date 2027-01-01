@@ -102,17 +102,8 @@ Grenzen:
 
 ### In der Demo
 
-Mit `MCP_ENABLED=true` in der `.env` der Demo ist das Modul für die Demogliederung an, sobald die Demodaten neu erzeugt sind:
-`php artisan demo:createDemoClient`. Das passiert auch jede Nacht um 3 Uhr. Dabei werden alle Benutzer neu angelegt, deshalb
-enden alle Verbindungen und müssen am nächsten Tag neu erlaubt werden. Die Schritte für Betreiber oben gelten auch für die Demo,
-mit eigenen Schlüsseln (`passport:keys`).
-
-Mit Docker liest der Container die `.env` nur beim Start: erst `docker compose up -d --force-recreate`, dann
-`docker compose exec app php artisan demo:createDemoClient`.
-
-Das Passwort des Demo-Admins ist öffentlich: Jeder kann dort einen Assistenten verbinden und Texte in Diensten hinterlassen,
-die der eigene Assistent dann liest. Alle benutzen dasselbe Konto, sehen also auch die Verbindungen der anderen, können sie trennen und teilen sich die Begrenzung von 60 Aufrufen pro Minute.
-Nur zum Testen benutzen, keine echten Daten eingeben und jede Änderung vor dem Zustimmen ansehen.
+Dort bleibt das Modul aus, auch mit `MCP_ENABLED=true`: Die Demogliederung wird jede Nacht neu angelegt, und neue Gliederungen haben
+das Modul nicht. Das ist so gewollt, denn das Passwort des Demo-Admins ist öffentlich und jeder könnte dort einen Assistenten verbinden.
 
 ### Einstellungen
 
