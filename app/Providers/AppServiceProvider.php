@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Assets;
 use App\Tag;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Pagination\Paginator;
@@ -21,8 +23,9 @@ class AppServiceProvider extends ServiceProvider
         Schema::defaultStringLength(191);
         Paginator::useBootstrap();
         Relation::morphMap(Tag::TAGGABLES);
+        Blade::prepareStringsForCompilationUsing([Assets::class, 'addVersions']);
 
-        //Not from the Host header: whoever requests the mail chooses it and could lead the link to another website
+        //Override Host header: otherwise whoever requests the mail chooses it and could lead the link to another website
         ResetPassword::createUrlUsing(fn ($user, $token) => rtrim(config('app.url'), '/')
             . route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false));
     }

@@ -1,12 +1,10 @@
 'use strict';
 
-const CACHE_VERSION = 'v8';
+const CACHE_VERSION = 'v9';
 const CACHE_NAME = `dienstplan-${CACHE_VERSION}`;
 
+// CSS and JavaScript are not listed: their links contain a version (app/Assets.php), they are stored when a page uses them
 const PRECACHE_ASSETS = [
-    '/css/style.css',
-    '/css/dienstplan.css',
-    '/css/themes/all-themes.css',
     '/icons/icon-192.png',
     '/icons/icon-512.png',
 ];
@@ -64,7 +62,11 @@ self.addEventListener('fetch', (event) => {
                 if (!response.ok) return response;
 
                 const clone = response.clone();
-                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                caches.open(CACHE_NAME).then(async (cache) => {
+                    // only keep the newest version of a file
+                    if (url.searchParams.has('v')) await cache.delete(event.request, { ignoreSearch: true });
+                    return cache.put(event.request, clone);
+                });
                 return response;
             });
         })
