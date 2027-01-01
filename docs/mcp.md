@@ -32,6 +32,7 @@ Grenzen:
   sendet. Ob er vorher fragt, entscheidet aber der Assistent: Werkzeuge dort nicht auf „immer erlauben“ stellen.
 - Pro Liste sind höchstens 200 Positionen möglich, pro Dienst 500. Dienste dürfen höchstens 3 Jahre in der Zukunft
   liegen und 31 Tage dauern. Bei einem Fehler wird nichts gespeichert.
+- Nur Dienste, keine Fortbildungen. Der Assistent soll sie in einer Liste auslassen und nennen, sie werden im Dienstplan angelegt.
 - Löschen und Einteilen ist nicht möglich, es gehen keine Mails an Helfer. Die Qualifikation lässt sich nur bei freien
   Positionen ohne Bewerbung ändern.
 - Es gibt kein Rückgängig. Überschriebene Bemerkungen sind weg, die Vorschau nennt ihre Zahl.

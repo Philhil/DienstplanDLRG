@@ -13,7 +13,7 @@ class CreateService extends ClientTool
 
     protected string $name = 'create_service';
 
-    protected string $description = 'Creates one service with free positions. All or nothing: after an error nothing was created. '
+    protected string $description = 'Creates one service with free positions. Not for trainings (Fortbildung, Ausbildung, Lehrgang, Kurs), they are no services. All or nothing: after an error nothing was created. '
         . 'Each successful call with dry_run = false creates another service. ' . self::PREVIEW_HINT;
 
     public function schema(JsonSchema $schema): array
