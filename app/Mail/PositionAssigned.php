@@ -12,6 +12,9 @@ class PositionAssigned extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
+    /** The position can be deleted before the mail is sent, then there is nothing to send. */
+    public $deleteWhenMissingModels = true;
+
     protected $position;
     protected $servicepositions;
     protected $authorizedby;
@@ -29,6 +32,16 @@ class PositionAssigned extends Mailable implements ShouldQueue
         $this->user_id_original = $user_id;
     }
 
+    /** The mail is sent later, there is nothing to send if the user does not have the position any more. */
+    public function send($mailer)
+    {
+        if ($this->position->user_id === null || $this->position->user_id != $this->user_id_original) {
+            return null;
+        }
+
+        return parent::send($mailer);
+    }
+
     /**
      * Build the message.
      *
@@ -36,51 +49,46 @@ class PositionAssigned extends Mailable implements ShouldQueue
      */
     public function build()
     {
-        //because this is delayed -> check if position is still valid and assigned user is still the same
-        $posStillValid = Position::find($this->position->id);
-        if ($posStillValid != null && $posStillValid->user_id != null && $posStillValid->user_id == $this->user_id_original) {
-
-            $client = $this->position->service()->first()->client()->first();
-            $service = $this->position->service()->first();
-            $this->servicepositions = $this->position->service->positions()->whereNotNull('user_id')->with('user')->with('qualification')->get();
-            $serviceInformation = $this->position->service()->first()->serviceInformation()->first();
-            $informedby = null;
-            if($serviceInformation != null){
-                $informedby = $serviceInformation->user()->first();
-            }
-           
-            if (!empty($service->dateEnd)) {
-                $start = new \Eluceo\iCal\Domain\ValueObject\DateTime(new \DateTime($service->date->toDateTimeString()), true);
-                $end = new \Eluceo\iCal\Domain\ValueObject\DateTime(new \DateTime($service->dateEnd->toDateTimeString()), true);
-                $occurrence = new \Eluceo\iCal\Domain\ValueObject\TimeSpan($start, $end);
-            }
-            else {
-                $date = new \Eluceo\iCal\Domain\ValueObject\Date(new \DateTimeImmutable($service->date->toDateString()));
-                $occurrence = new \Eluceo\iCal\Domain\ValueObject\SingleDay($date);
-            }
-
-            $vEvent = new \Eluceo\iCal\Domain\Entity\Event();
-            $vEvent->setOccurrence($occurrence);
-            $vEvent->setSummary('Wachdienst');
-            if(!empty($service->comment)) {
-                $vEvent->setDescription($service->comment);
-            }
-            if (!empty($service->location)) {
-                $vEvent->setLocation((new \Eluceo\iCal\Domain\ValueObject\Location($service->location, $service->location)));
-            }
-            $vCalendar = new \Eluceo\iCal\Domain\Entity\Calendar([$vEvent]);
-            $iCalendarComponent = (new \Eluceo\iCal\Presentation\Factory\CalendarFactory())->createCalendar($vCalendar);
-
-            return $this->subject('Dienstplan📟: Dienst zugewiesen')->view('email.position')->with([
-                'position' => $this->position,
-                'servicepositions' => $this->servicepositions,
-                'authorizedby' => $this->authorizedby,
-                'serviceInformation' => $serviceInformation,
-                'informedby' => $informedby
-            ])->replyTo($client->mailReplyAddress, $client->mailSenderName)
-            ->attachData(((string) $iCalendarComponent), 'dienst'.$service->date->toDateString().'.ics', [
-                'mime' => 'text/calendar;charset=UTF-8;method=REQUEST',
-            ]);
+        $client = $this->position->service()->first()->client()->first();
+        $service = $this->position->service()->first();
+        $this->servicepositions = $this->position->service->positions()->whereNotNull('user_id')->with('user')->with('qualification')->get();
+        $serviceInformation = $this->position->service()->first()->serviceInformation()->first();
+        $informedby = null;
+        if($serviceInformation != null){
+            $informedby = $serviceInformation->user()->first();
         }
+
+        if (!empty($service->dateEnd)) {
+            $start = new \Eluceo\iCal\Domain\ValueObject\DateTime(new \DateTime($service->date->toDateTimeString()), true);
+            $end = new \Eluceo\iCal\Domain\ValueObject\DateTime(new \DateTime($service->dateEnd->toDateTimeString()), true);
+            $occurrence = new \Eluceo\iCal\Domain\ValueObject\TimeSpan($start, $end);
+        }
+        else {
+            $date = new \Eluceo\iCal\Domain\ValueObject\Date(new \DateTimeImmutable($service->date->toDateString()));
+            $occurrence = new \Eluceo\iCal\Domain\ValueObject\SingleDay($date);
+        }
+
+        $vEvent = new \Eluceo\iCal\Domain\Entity\Event();
+        $vEvent->setOccurrence($occurrence);
+        $vEvent->setSummary('Wachdienst');
+        if(!empty($service->comment)) {
+            $vEvent->setDescription($service->comment);
+        }
+        if (!empty($service->location)) {
+            $vEvent->setLocation((new \Eluceo\iCal\Domain\ValueObject\Location($service->location, $service->location)));
+        }
+        $vCalendar = new \Eluceo\iCal\Domain\Entity\Calendar([$vEvent]);
+        $iCalendarComponent = (new \Eluceo\iCal\Presentation\Factory\CalendarFactory())->createCalendar($vCalendar);
+
+        return $this->subject('Dienstplan📟: Dienst zugewiesen')->view('email.position')->with([
+            'position' => $this->position,
+            'servicepositions' => $this->servicepositions,
+            'authorizedby' => $this->authorizedby,
+            'serviceInformation' => $serviceInformation,
+            'informedby' => $informedby
+        ])->replyTo($client->mailReplyAddress, $client->mailSenderName)
+        ->attachData(((string) $iCalendarComponent), 'dienst'.$service->date->toDateString().'.ics', [
+            'mime' => 'text/calendar;charset=UTF-8;method=REQUEST',
+        ]);
     }
 }

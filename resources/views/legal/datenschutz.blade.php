@@ -14,7 +14,7 @@
 
                 <p>Die verwendeten Begriffe sind nicht geschlechtsspezifisch.</p>
 
-                <p>Stand: 5. Oktober 2021</p>
+                <p>Stand: 28. Dezember 2026</p>
                 <h2>Inhaltsübersicht</h2>
                 <ul class="index">
                     <li><a class="index-link" href="#m1870">Einleitung</a></li>
@@ -23,11 +23,13 @@
                     <li><a class="index-link" href="#m13">Maßgebliche Rechtsgrundlagen</a></li>
                     <li><a class="index-link" href="#m27">Sicherheitsmaßnahmen</a></li>
                     <li><a class="index-link" href="#m12">Löschung von Daten</a></li>
+                    <li><a class="index-link" href="#profilbilder">Profilbilder</a></li>
+                    <li><a class="index-link" href="#aenderungsprotokoll">Änderungsprotokoll</a></li>
                     <li><a class="index-link" href="#m134">Einsatz von Cookies</a></li>
                     <li><a class="index-link" href="#m225">Bereitstellung des Onlineangebotes und Webhosting</a></li>
-                    <li><a class="index-link" href="#m451">Single-Sign-On-Anmeldung</a></li>
                     <li><a class="index-link" href="#m17">Newsletter und elektronische Benachrichtigungen</a></li>
                     <li><a class="index-link" href="#m328">Plugins und eingebettete Funktionen sowie Inhalte</a></li>
+                    <li><a class="index-link" href="#rechte">Ihre Rechte</a></li>
                 </ul>
                 <h2 id="m3">Verantwortlicher</h2>
 
@@ -50,10 +52,12 @@
 
                 <ul>
                     <li>Bestandsdaten (z.B. Namen, Adressen).</li>
+                    <li>Bilddaten (freiwillige Profilbilder).</li>
                     <li>Inhaltsdaten (z.B. Eingaben in Onlineformularen).</li>
                     <li>Kontaktdaten (z.B. E-Mail, Telefonnummern).</li>
                     <li>Meta-/Kommunikationsdaten (z.B. Geräte-Informationen, IP-Adressen).</li>
                     <li>Nutzungsdaten (z.B. besuchte Webseiten, Interesse an Inhalten, Zugriffszeiten).</li>
+                    <li>Protokolldaten (Änderungen an Benutzerkonten, Rechten, Qualifikationen und Status).</li>
                 </ul>
                 <h3>Kategorien betroffener Personen</h3>
                 <ul>
@@ -65,7 +69,9 @@
                     <li>Anmeldeverfahren.</li>
                     <li>Bereitstellung unseres Onlineangebotes und Nutzerfreundlichkeit.</li>
                     <li>Direktmarketing (z.B. per E-Mail oder postalisch).</li>
+                    <li>Gegenseitiges Erkennen der Mitglieder im Dienst.</li>
                     <li>Kontaktanfragen und Kommunikation.</li>
+                    <li>Nachvollziehbarkeit von Änderungen.</li>
                     <li>Erbringung vertraglicher Leistungen und Kundenservice.</li>
                 </ul>
                 <h3 id="m13">Maßgebliche Rechtsgrundlagen</h3>
@@ -138,6 +144,74 @@
 
                 <p>Unsere Datenschutzhinweise können ferner weitere Angaben zu der Aufbewahrung und Löschung von Daten
                     beinhalten, die für die jeweiligen Verarbeitungen vorrangig gelten.</p>
+
+                <h2 id="profilbilder">Profilbilder</h2>
+                <p>Sie können in Ihrem Profil ein Bild von sich hochladen. Das ist freiwillig. Ohne Bild haben Sie keine
+                    Nachteile, es werden dann Ihre Initialen angezeigt. Nur Sie selbst können ein Bild für Ihr Konto
+                    hochladen.</p>
+
+                <p>Das Bild wird vor dem Hochladen in Ihrem Browser zugeschnitten und verkleinert. Gespeichert wird nur
+                    dieses kleine Bild, ohne Zusatzinformationen wie Aufnahmeort oder Aufnahmezeit. Es liegt auf unserem
+                    Server und wird nicht zur automatischen Gesichtserkennung verwendet.</p>
+
+                <p>Sehen können das Bild nur angemeldete und freigegebene Mitglieder der Gliederungen, in denen Sie selbst
+                    freigegeben sind, sowie die Administratoren des Portals. Administratoren Ihrer Gliederung können ein
+                    ungeeignetes Bild löschen.</p>
+
+                <p>Mit dem Hochladen willigen Sie in diese Verarbeitung ein. Sie können die Einwilligung jederzeit für die
+                    Zukunft widerrufen, indem Sie das Bild in Ihrem Profil löschen. Die Verarbeitung bis dahin bleibt
+                    rechtmäßig.</p>
+
+                <ul class="m-elements">
+                    <li><strong>Verarbeitete Datenarten:</strong> Bilddaten (Profilbild).</li>
+                    <li><strong>Betroffene Personen:</strong> Nutzer, die ein Profilbild hochladen.</li>
+                    <li><strong>Zwecke der Verarbeitung:</strong> Gegenseitiges Erkennen der Mitglieder im Dienst.</li>
+                    <li><strong>Speicherdauer:</strong> Bis Sie das Bild löschen oder ersetzen oder bis Ihr Konto gelöscht
+                        wird. Im Zwischenspeicher eines Browsers, in dem das Bild schon angezeigt wurde, kann es länger
+                        vorhanden sein.
+                    </li>
+                    <li><strong>Rechtsgrundlagen:</strong> Einwilligung (Art. 6 Abs. 1 S. 1 lit. a. DSGVO).</li>
+                </ul>
+
+                <h2 id="aenderungsprotokoll">Änderungsprotokoll</h2>
+                <p>Wichtige Änderungen im Portal werden protokolliert, damit nachvollziehbar bleibt, wer was wann geändert
+                    hat. Festgehalten werden:</p>
+
+                <ul>
+                    <li>Anträge auf Aufnahme in eine Gliederung, Freigaben und das Entfernen aus einer Gliederung,</li>
+                    <li>Änderungen an Rechten, zum Beispiel als Administrator,</li>
+                    <li>das Zuordnen und Entfernen von Qualifikationen,</li>
+                    <li>Änderungen am Einsatzstatus und an der Herkunft eines Helfers sowie abgelehnte Empfehlungen,</li>
+                    <li>Änderungen an Benutzerdaten (z.B. Name, E-Mail-Adresse, Handynummer) durch andere Personen und das
+                        Löschen eines Kontos. Änderungen an den eigenen Daten werden nicht protokolliert,
+                    </li>
+                    <li>das Herunterladen der Helferliste.</li>
+                </ul>
+
+                <p>Ein Eintrag enthält den Zeitpunkt, die Person, die geändert hat, die betroffene Person, die Art der
+                    Änderung, in der Regel den alten und den neuen Wert und gegebenenfalls einen Grund. Passwörter
+                    werden nicht protokolliert. Sehen können die Einträge nur die Administratoren der jeweiligen
+                    Gliederung und des Portals.</p>
+
+                <ul class="m-elements">
+                    <li><strong>Verarbeitete Datenarten:</strong> Bestandsdaten (z.B. Namen), Kontaktdaten (z.B. E-Mail,
+                        Telefonnummern), Protokolldaten.
+                    </li>
+                    <li><strong>Betroffene Personen:</strong> Nutzer.</li>
+                    <li><strong>Zwecke der Verarbeitung:</strong> Nachvollziehbarkeit von Änderungen, Aufklärung von Fehlern
+                        und Schutz vor Missbrauch von Rechten.
+                    </li>
+                    <li><strong>Speicherdauer:</strong> Die Einträge werden gespeichert, solange das Konto der betroffenen Person
+                        besteht. Ein Jahr nach der Löschung des Kontos werden alle Einträge über diese Person entfernt. In
+                        Einträgen über andere Personen, die sie geändert hat, steht statt des Namens nur noch eine Nummer.
+                        In Sicherungskopien können die Einträge noch enthalten sein, bis diese gelöscht werden.
+                    </li>
+                    <li><strong>Rechtsgrundlagen:</strong> Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f. DSGVO). Unser
+                        Interesse ist, Änderungen an Rechten, Qualifikationen und Status nachvollziehen zu können. Sie können
+                        dieser Verarbeitung aus Gründen, die sich aus Ihrer besonderen Situation ergeben, widersprechen
+                        (Art. 21 DSGVO).
+                    </li>
+                </ul>
 
                 <h2 id="m134">Einsatz von Cookies</h2>
                 <p>Cookies sind Textdateien, die Daten von besuchten Websites oder Domains enthalten und von einem
@@ -271,107 +345,6 @@
                                 href="https://www.netcup.de/kontakt/datenschutzerklaerung.php" target="_blank">https://www.netcup.de/kontakt/datenschutzerklaerung.php</a>.
                     </li>
                 </ul>
-                <h2 id="m451">Single-Sign-On-Anmeldung</h2>
-                <p>Als "Single-Sign-On“ oder "Single-Sign-On-Anmeldung bzw. "-Authentifizierung“ werden Verfahren
-                    bezeichnet, die es Nutzern erlauben, sich mit Hilfe eines Nutzerkontos bei einem Anbieter von
-                    Single-Sign-On-Verfahren (z.B. einem sozialen Netzwerk), auch bei unserem Onlineangebot, anzumelden.
-                    Voraussetzung der Single-Sign-On-Authentifizierung ist, dass die Nutzer bei dem jeweiligen
-                    Single-Sign-On-Anbieter registriert sind und die erforderlichen Zugangsdaten in dem dafür
-                    vorgesehenen Onlineformular eingeben, bzw. schon bei dem Single-Sign-On-Anbieter angemeldet sind und
-                    die Single-Sign-On-Anmeldung via Schaltfläche bestätigen.</p>
-
-                <p>Die Authentifizierung erfolgt direkt bei dem jeweiligen Single-Sign-On-Anbieter. Im Rahmen einer
-                    solchen Authentifizierung erhalten wir eine Nutzer-ID mit der Information, dass der Nutzer unter
-                    dieser Nutzer-ID beim jeweiligen Single-Sign-On-Anbieter eingeloggt ist und eine für uns für andere
-                    Zwecke nicht weiter nutzbare ID (sog "User Handle“). Ob uns zusätzliche Daten übermittelt werden,
-                    hängt allein von dem genutzten Single-Sign-On-Verfahren ab, von den gewählten Datenfreigaben im
-                    Rahmen der Authentifizierung und zudem davon, welche Daten Nutzer in den Privatsphäre- oder
-                    sonstigen Einstellungen des Nutzerkontos beim Single-Sign-On-Anbieter freigegeben haben. Es können
-                    je nach Single-Sign-On-Anbieter und der Wahl der Nutzer verschiedene Daten sein, in der Regel sind
-                    es die E-Mail-Adresse und der Benutzername. Das im Rahmen des Single-Sign-On-Verfahrens eingegebene
-                    Passwort bei dem Single-Sign-On-Anbieter ist für uns weder einsehbar, noch wird es von uns
-                    gespeichert. </p>
-
-                <p>Die Nutzer werden gebeten, zu beachten, dass deren bei uns gespeicherte Angaben automatisch mit ihrem
-                    Nutzerkonto beim Single-Sign-On-Anbieter abgeglichen werden können, dies jedoch nicht immer möglich
-                    ist oder tatsächlich erfolgt. Ändern sich z.B. die E-Mail-Adressen der Nutzer, müssen sie diese
-                    manuell in ihrem Nutzerkonto bei uns ändern.</p>
-
-                <p>Die Single-Sign-On-Anmeldung können wir, sofern mit den Nutzern vereinbart, im Rahmen der oder vor
-                    der Vertragserfüllung einsetzen, soweit die Nutzer darum gebeten wurden, im Rahmen einer
-                    Einwilligung verarbeiten und setzen sie ansonsten auf Grundlage der berechtigten Interessen
-                    unsererseits und der Interessen der Nutzer an einem effektiven und sicheren Anmeldesystem ein.</p>
-
-                <p>Sollten Nutzer sich einmal entscheiden, die Verknüpfung ihres Nutzerkontos beim
-                    Single-Sign-On-Anbieter nicht mehr für das Single-Sign-On-Verfahren nutzen zu wollen, müssen sie
-                    diese Verbindung innerhalb ihres Nutzerkontos beim Single-Sign-On-Anbieter aufheben. Möchten Nutzer
-                    deren Daten bei uns löschen, müssen sie ihre Registrierung bei uns kündigen.</p>
-
-                <p><strong>Facebook Single-Sign-On</strong>: Wir sind gemeinsam mit Facebook Irland Ltd. für die
-                    Erhebung oder den Erhalt im Rahmen einer Übermittlung (jedoch nicht die weitere Verarbeitung) von
-                    "Event-Daten", die Facebook mittels der Facebook-Single-Sign-On-Anmeldeverfahren, die auf unserem
-                    Onlineangebot ausgeführt werden, erhebt oder im Rahmen einer Übermittlung zu folgenden Zwecken
-                    erhält, gemeinsam verantwortlich: a) Anzeige von Inhalten Werbeinformationen, die den mutmaßlichen
-                    Interessen der Nutzer entsprechen; b) Zustellung kommerzieller und transaktionsbezogener Nachrichten
-                    (z. B. Ansprache von Nutzern via Facebook-Messenger); c) Verbesserung der Anzeigenauslieferung und
-                    Personalisierung von Funktionen und Inhalten (z. B. Verbesserung der Erkennung, welche Inhalte oder
-                    Werbeinformationen mutmaßlich den Interessen der Nutzer entsprechen). Wir haben mit Facebook eine
-                    spezielle Vereinbarung abgeschlossen ("Zusatz für Verantwortliche", <a
-                            href="https://www.facebook.com/legal/controller_addendum" target="_blank">https://www.facebook.com/legal/controller_addendum</a>),
-                    in der insbesondere geregelt wird, welche Sicherheitsmaßnahmen Facebook beachten muss (<a
-                            href="https://www.facebook.com/legal/terms/data_security_terms" target="_blank">https://www.facebook.com/legal/terms/data_security_terms</a>)
-                    und in der Facebook sich bereit erklärt hat die Betroffenenrechte zu erfüllen (d. h. Nutzer können
-                    z. B. Auskünfte oder Löschungsanfragen direkt an Facebook richten). Hinweis: Wenn Facebook uns
-                    Messwerte, Analysen und Berichte bereitstellt (die aggregiert sind, d. h. keine Angaben zu einzelnen
-                    Nutzern erhalten und für uns anonym sind), dann erfolgt diese Verarbeitung nicht im Rahmen der
-                    gemeinsamen Verantwortlichkeit, sondern auf Grundlage eines Auftragsverarbeitungsvertrages
-                    ("Datenverarbeitungsbedingungen ", <a href="https://www.facebook.com/legal/terms/dataprocessing"
-                                                          target="_blank">https://www.facebook.com/legal/terms/dataprocessing</a>),
-                    der "Datensicherheitsbedingungen" (<a
-                            href="https://www.facebook.com/legal/terms/data_security_terms" target="_blank">https://www.facebook.com/legal/terms/data_security_terms</a>)
-                    sowie im Hinblick auf die Verarbeitung in den USA auf Grundlage von Standardvertragsklauseln
-                    ("Facebook-EU-Datenübermittlungszusatz, <a
-                            href="https://www.facebook.com/legal/EU_data_transfer_addendum" target="_blank">https://www.facebook.com/legal/EU_data_transfer_addendum</a>).
-                    Die Rechte der Nutzer (insbesondere auf Auskunft, Löschung, Widerspruch und Beschwerde bei
-                    zuständiger Aufsichtsbehörde), werden durch die Vereinbarungen mit Facebook nicht eingeschränkt.</p>
-
-                <ul class="m-elements">
-                    <li><strong>Verarbeitete Datenarten:</strong> Bestandsdaten (z.B. Namen, Adressen), Kontaktdaten
-                        (z.B. E-Mail, Telefonnummern), Event-Daten (Facebook) ("Event-Daten" sind Daten, die z. B. via
-                        Facebook-Pixel (via Apps oder auf anderen Wegen) von uns an Facebook übermittelt werden können
-                        und sich auf Personen oder deren Handlungen beziehen; Zu den Daten gehören z. B. Angaben über
-                        Besuche auf Websites, Interaktionen mit Inhalten, Funktionen, Installationen von Apps, Käufe von
-                        Produkten, etc.; die Event-Daten werden zwecks Bildung von Zielgruppen für Inhalte und
-                        Werbeinformationen (Custom Audiences) verarbeitet; Event Daten beinhalten nicht die eigentlichen
-                        Inhalte (wie z. B. verfasste Kommentare), keine Login-Informationen und keine
-                        Kontaktinformationen (also keine Namen, E-Mail-Adressen und Telefonnummern). Event Daten werden
-                        durch Facebook nach maximal zwei Jahren gelöscht, die aus ihnen gebildeten Zielgruppen mit der
-                        Löschung unseres Facebook-Kontos).
-                    </li>
-                    <li><strong>Betroffene Personen:</strong> Nutzer (z.B. Webseitenbesucher, Nutzer von
-                        Onlinediensten).
-                    </li>
-                    <li><strong>Zwecke der Verarbeitung:</strong> Erbringung vertraglicher Leistungen und Kundenservice,
-                        Anmeldeverfahren.
-                    </li>
-                    <li><strong>Rechtsgrundlagen:</strong> Einwilligung (Art. 6 Abs. 1 S. 1 lit. a. DSGVO),
-                        Vertragserfüllung und vorvertragliche Anfragen (Art. 6 Abs. 1 S. 1 lit. b. DSGVO), Berechtigte
-                        Interessen (Art. 6 Abs. 1 S. 1 lit. f. DSGVO).
-                    </li>
-                </ul>
-                <p><strong>Eingesetzte Dienste und Diensteanbieter:</strong></p>
-                <ul class="m-elements">
-                    <li><strong>Facebook Single-Sign-On:</strong> Authentifizierungsdienst; Dienstanbieter: <a
-                                href="https://www.facebook.com" target="_blank">https://www.facebook.com</a>, Facebook
-                        Ireland Ltd., 4 Grand Canal Square, Grand Canal Harbour, Dublin 2, Irland, Mutterunternehmen:
-                        Facebook, 1 Hacker Way, Menlo Park, CA 94025, USA; Website: <a href="https://www.facebook.com"
-                                                                                       target="_blank">https://www.facebook.com</a>;
-                        Datenschutzerklärung: <a href="https://www.facebook.com/about/privacy" target="_blank">https://www.facebook.com/about/privacy</a>;
-                        Widerspruchsmöglichkeit (Opt-Out): <a href="https://www.facebook.com/adpreferences/ad_settings"
-                                                              target="_blank">https://www.facebook.com/adpreferences/ad_settings</a>
-                        (Login bei Facebook ist erforderlich).
-                    </li>
-                </ul>
                 <h2 id="m17">Newsletter und elektronische Benachrichtigungen</h2>
                 <p>Wir versenden Newsletter, E-Mails und weitere elektronische Benachrichtigungen (nachfolgend
                     "Newsletter“) nur mit der Einwilligung der Empfänger oder einer gesetzlichen Erlaubnis. Sofern im
@@ -502,6 +475,43 @@
                                                  target="_blank">https://wiki.openstreetmap.org/wiki/Privacy_Policy</a>.
                     </li>
                 </ul>
+
+                <h2 id="rechte">Ihre Rechte</h2>
+                <p>Nach der DSGVO haben Sie uns gegenüber folgende Rechte. Schreiben Sie uns dazu einfach eine E-Mail an <a
+                            href="mailto:{{ env('impressum.mail') }}">{{ env('impressum.mail') }}</a>. Das ist für Sie
+                    kostenlos.</p>
+
+                <ul>
+                    <li><strong>Auskunft (Art. 15 DSGVO):</strong> Sie können erfahren, ob und welche Daten wir über Sie
+                        verarbeiten, und eine Kopie dieser Daten erhalten.
+                    </li>
+                    <li><strong>Berichtigung (Art. 16 DSGVO):</strong> Sie können falsche Daten berichtigen und unvollständige
+                        Daten ergänzen lassen. Name, E-Mail-Adresse und Handynummer können Sie in Ihrem Profil auch selbst
+                        ändern.
+                    </li>
+                    <li><strong>Löschung (Art. 17 DSGVO):</strong> Sie können verlangen, dass wir Ihre Daten löschen, soweit
+                        wir sie nicht aus einem gesetzlich erlaubten Grund weiter benötigen.
+                    </li>
+                    <li><strong>Einschränkung der Verarbeitung (Art. 18 DSGVO):</strong> Unter bestimmten Voraussetzungen
+                        können Sie verlangen, dass wir Ihre Daten nur noch speichern und nicht anderweitig verwenden.
+                    </li>
+                    <li><strong>Datenübertragbarkeit (Art. 20 DSGVO):</strong> Daten, die Sie uns gegeben haben und die wir
+                        aufgrund einer Einwilligung oder eines Vertrags automatisiert verarbeiten, können Sie in einem
+                        gängigen, maschinenlesbaren Format erhalten.
+                    </li>
+                    <li><strong>Widerruf einer Einwilligung (Art. 7 Abs. 3 DSGVO):</strong> Eine Einwilligung können Sie
+                        jederzeit für die Zukunft widerrufen. Die Verarbeitung bis dahin bleibt rechtmäßig.
+                    </li>
+                </ul>
+
+                <p><strong>Widerspruchsrecht (Art. 21 DSGVO): Verarbeiten wir Ihre Daten auf Grundlage berechtigter Interessen
+                        (Art. 6 Abs. 1 S. 1 lit. f. DSGVO), können Sie aus Gründen, die sich aus Ihrer besonderen Situation
+                        ergeben, jederzeit widersprechen. Der Verarbeitung für Direktwerbung können Sie jederzeit ohne
+                        Angabe von Gründen widersprechen.</strong></p>
+
+                <p><strong>Beschwerde (Art. 77 DSGVO):</strong> Sie können sich bei einer Datenschutz-Aufsichtsbehörde
+                    beschweren, zum Beispiel in dem Bundesland, in dem Sie wohnen oder arbeiten oder in dem der
+                    Verantwortliche seinen Sitz hat.</p>
                 <p class="seal"><a href="https://datenschutz-generator.de/?l=de"
                                    title="Rechtstext von Dr. Schwenke - für weitere Informationen bitte anklicken."
                                    target="_blank" rel="noopener noreferrer nofollow">Erstellt mit kostenlosem

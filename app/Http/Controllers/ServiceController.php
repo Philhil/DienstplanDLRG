@@ -34,7 +34,7 @@ class ServiceController extends Controller
 
         if(Auth::user()->isAdmin())
         {
-            $services = Service::where('date','>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
+            $services = Service::where('date','>=', today())->where('client_id', '=', Auth::user()->currentclient_id)
                 ->orderBy('date')->with('client')->with('openpositions')->withCount('openpositions_required')
                 ->withVisibleTags()->withTags($filterTags)
                 ->with('positions.qualification')
@@ -44,7 +44,7 @@ class ServiceController extends Controller
                 ->get();
         } else {
             $userId = Auth::user()->id;
-            $services = Service::where('date','>=', DB::raw('CURDATE()'))->where('client_id', '=', Auth::user()->currentclient_id)
+            $services = Service::where('date','>=', today())->where('client_id', '=', Auth::user()->currentclient_id)
                 ->orderBy('date')->with('client')->with('openpositions')
                 ->withCount('openpositions_required')
                 ->withVisibleTags()->withTags($filterTags)

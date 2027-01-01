@@ -15,6 +15,7 @@ Name: {{$client->name}} <br>
 mailReplyAddress: {{$client->mailReplyAddress}} <br>
 module_training: {{$client->module_training}} <br>
 module_training_credit: {{$client->module_training_credit}} <br>
+module_statistic: {{$client->module_statistic}} <br>
 
 <h2>User:</h2>
 Vorname: {{$user->first_name}} <br>

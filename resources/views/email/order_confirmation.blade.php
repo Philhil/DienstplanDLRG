@@ -3,7 +3,7 @@
 Hallo {{$user->first_name}} {{$user->name}},
 <br>
 hiermit bestätigen wir die Bestellung des neuen Dienstplans für die Gliederung {{$client->name}}.
-Die Gliederung und der Benutzeraccount wurden bereits angelegt. Sobald der Nutzer von uns freigegeben wurde, bekommen Sie noch eine seperate E-Mail und können direkt loslegen.
+Die Gliederung und der Benutzeraccount wurden bereits angelegt. Sobald der Nutzer von uns freigegeben wurde, bekommen Sie noch eine separate E-Mail und können direkt loslegen.
 Da die Freigabe manuell durchgeführt wird, bitten wir Sie um etwas Geduld.
 
 <h3>Bestätigung der Gliederungsdaten:</h3>
@@ -11,7 +11,9 @@ Name: {{$client->name}}<br>
 Rechnungsadresse: {{$order['client_billing']}} <br>
 Gliederungsanschrift: {{$order['client_billing_address']}} <br>
 
-Gebuchtes Paket: {{$order["package"]}} <br> //TODO Paketbeschreibung
+Gebuchtes Paket: {{ config('offers.'.$order['package'].'.name') }}<br>
+{{ config('offers.'.$order['package'].'.description') }}<br>
+<br>
 Aktivierte Module: <br>
 @if(in_array('module_default', $order))- Modul Dienstplan + Grundfunktionen <br> @endif
 @if(in_array('module_training', $order))- Modul Training <br> @endif

@@ -4,18 +4,20 @@ namespace Tests\Feature;
 
 use App\ActivityLog;
 use App\Client_user;
+use App\PositionCandidature;
 use App\ProfilePicture;
 use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Feature\Concerns\MakesServices;
 use Tests\Feature\Concerns\UsesClients;
 use Tests\TestCase;
 
 /** Voluntary picture: only the own one, always one small new file, visible only for members of a common client (#31). */
 class ProfilePictureTest extends TestCase
 {
-    use RefreshDatabase, UsesClients;
+    use RefreshDatabase, UsesClients, MakesServices;
 
     private function jpeg($width = 300, $height = 300)
     {
@@ -206,5 +208,22 @@ class ProfilePictureTest extends TestCase
         $this->withPicture($user);
         $this->assertStringContainsString('src="' . $user->pictureUrl() . '"', $view());
         $this->assertStringContainsString('data-name="Änne &lt;b&gt;Muster"', $view());
+    }
+
+    public function test_pictures_in_the_history_of_services()
+    {
+        $client = $this->makeClient('A');
+        [$assigned, $candidate] = [$this->makeMember($client), $this->makeMember($client)];
+        array_map($this->withPicture(...), [$assigned, $candidate]);
+        $service = $this->makeService($client, ['date' => now()->subDay()]);
+        $qualification = $this->makeQualification($client, 'Wachhelfer');
+        $this->makePosition($service, $qualification, ['user_id' => $assigned->id]);
+        $this->make(PositionCandidature::class, ['user_id' => $candidate->id, 'position_id' => $this->makePosition($service, $qualification)->id]);
+
+        $this->actingAs($this->makeMember($client, true));
+        foreach (['Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0.0.0', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148'] as $browser) {
+            $this->get('/servicehistory', ['User-Agent' => $browser])->assertOk()
+                ->assertSee('src="' . $assigned->pictureUrl() . '"', false)->assertSee('src="' . $candidate->pictureUrl() . '"', false);
+        }
     }
 }

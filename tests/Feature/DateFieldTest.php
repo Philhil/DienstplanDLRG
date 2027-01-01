@@ -3,14 +3,16 @@
 namespace Tests\Feature;
 
 use App\Calendar;
+use App\PositionCandidature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\Concerns\MakesServices;
 use Tests\Feature\Concerns\UsesClients;
 use Tests\TestCase;
 
 /** The native date fields: the forms fill them in the format of the browser and accept that format. */
 class DateFieldTest extends TestCase
 {
-    use RefreshDatabase, UsesClients;
+    use RefreshDatabase, UsesClients, MakesServices;
 
     public function test_new_service_starts_with_the_default_times()
     {
@@ -46,5 +48,26 @@ class DateFieldTest extends TestCase
             ->post('/service', ['date' => '2020-07-01T09:15', 'dateEnd' => '2020-07-01T11:45'])
             ->assertSee('value="2020-07-01T09:15"', false)
             ->assertSee('value="2020-07-01T11:45"', false);
+    }
+
+    /** The database keeps its own date, here it is years behind. */
+    public function test_lists_start_with_the_day_of_the_application()
+    {
+        $this->travelTo('2030-06-15 00:30:00');
+        $client = $this->makeClient('A');
+        $client->forceFill(['module_training' => true])->save();
+        $admin = $this->makeMember($client, true);
+        foreach (['Gestern' => '2030-06-14 23:00', 'Heute' => '2030-06-15 00:10'] as $name => $date) {
+            $service = $this->makeService($client, ['date' => $date, 'comment' => $name]);
+            $position = $this->makePosition($service, $this->makeQualification($client, 'Quali' . $name));
+            $this->make(PositionCandidature::class, ['user_id' => $admin->id, 'position_id' => $position->id]);
+            $this->makeTraining($client, ['date' => $date, 'title' => $name]);
+        }
+
+        foreach (['/service' => ['Heute', 'Gestern'], '/training' => ['Heute', 'Gestern'],
+            '/position/list_notAuthorized' => ['QualiHeute', 'QualiGestern']] as $url => [$today, $yesterday]) {
+            $this->actingAs($admin)->get($url)->assertOk()->assertSee($today)->assertDontSee($yesterday);
+        }
+        $this->get('/home')->assertOk()->assertViewHas('positions_free_required', 0);
     }
 }

@@ -36,20 +36,17 @@ class PhoneTest extends BrowserTestCase
         });
     }
 
-    /**
-     * Wide tables have their own scrollbar, the page itself must not be wider than the screen.
-     * Not in the list: /statistic, it is 10 pixels too wide.
-     */
+    /** Wide tables have their own scrollbar, the page itself must not be wider than the screen. */
     public function test_pages_fit_on_the_screen()
     {
-        $this->client->forceFill(['module_training' => true])->save();
-        $this->makePosition($this->makeQualification('Wachhelfer'));
+        $this->client->forceFill(['module_training' => true, 'module_statistic' => true])->save();
+        $this->makePosition($this->makeQualification('Wachhelfer'))->service->forceFill(['comment' => "Treffpunkt\nam Steg"])->save();
         News::factory()->create(['client_id' => $this->client->id, 'user_id' => $this->admin->id]);
 
         $this->browse(function (Browser $browser) {
             $this->login($browser, $this->admin, '/service');
             foreach (['/service', '/home', '/myactivities', '/position/list_notAuthorized', '/service/create', '/training', '/training/create',
-                '/news', '/news/create', '/calendar', '/holiday', '/user', '/helper', '/client/' . $this->client->id . '/edit'] as $page) {
+                '/news', '/news/create', '/calendar', '/holiday', '/user', '/helper', '/statistic', '/client/' . $this->client->id . '/edit'] as $page) {
                 $this->waitForPage($browser->visit($page)->assertDontSee('Fehler 40'));
                 //the font of the icons comes from another host, without it their names are shown as text
                 $browser->script("$('<style>.material-icons { width: 24px; overflow: hidden; }</style>').appendTo('head')");

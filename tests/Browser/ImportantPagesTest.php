@@ -44,18 +44,19 @@ class ImportantPagesTest extends BrowserTestCase
     {
         $qualification = $this->makeQualification('Wachhelfer');
         [$approved, $declined] = [$this->makePosition($qualification), $this->makePosition($qualification)];
-        [$anna, $bernd] = [$this->makePerson('Anna'), $this->makePerson('Bernd')];
+        [$anna, $bernd, $clara] = [$this->makePerson('Anna'), $this->makePerson('Bernd'), $this->makePerson('Clara')];
         PositionCandidature::create(['user_id' => $anna->id, 'position_id' => $approved->id]);
         PositionCandidature::create(['user_id' => $bernd->id, 'position_id' => $declined->id]);
+        $other = PositionCandidature::create(['user_id' => $clara->id, 'position_id' => $declined->id]);
 
-        $this->browse(function (Browser $browser) use ($approved, $declined, $anna) {
+        $this->browse(function (Browser $browser) use ($approved, $declined, $anna, $other) {
             $this->login($browser, $this->admin, '/position/list_notAuthorized')->assertSee('Anna')->assertSee('Bernd')
                 ->click("tr[positionid='$approved->id'] .btn-authorize")->waitUntilMissingText('Anna')->assertSee('Bernd')
-                ->click("tr[positionid='$declined->id'] .btn-deauthorize")->waitUntilMissingText('Bernd');
+                ->click("tr[positionid='$declined->id'] .btn-deauthorize")->waitUntilMissingText('Bernd')->assertSee('Clara');
 
             $this->assertEquals($anna->id, $approved->fresh()->user_id);
             $this->assertNull($declined->fresh()->user_id);
-            $this->assertSame(0, PositionCandidature::count());
+            $this->assertSame([$other->id], PositionCandidature::pluck('id')->all());
         });
     }
 
@@ -131,6 +132,42 @@ class ImportantPagesTest extends BrowserTestCase
 
             $this->choose($browser, "//select[@name='tags[]']", 'Jugend');
             $browser->press('Filtern')->waitForLink('Zurücksetzen')->waitUntilMissingText('Bernd')->assertSee('Anna');
+        });
+    }
+
+    public function test_question_before_a_user_is_removed()
+    {
+        $anna = $this->makePerson('Anna');
+        $position = $this->makePosition($this->makeQualification('Wachhelfer'));
+        $position->forceFill(['user_id' => $anna->id])->save();
+
+        $this->browse(function (Browser $browser) use ($anna, $position) {
+            $this->login($browser, $this->admin, '/user')->waitForText('Anna')
+                ->click(".btn-remove[data-id='$anna->id']")->waitForText('Das Konto bleibt')->pause(500)
+                ->assertSeeIn('#removeModal a[href$="/service/' . $position->service_id . '/edit"]', 'Wachhelfer')
+                ->press('Abbrechen')->waitUntilMissingText('Das Konto bleibt')->assertSee('Anna')
+                ->click(".btn-remove[data-id='$anna->id']")->waitForText('Das Konto bleibt')->pause(500);
+            $this->clickXPath($browser, "//*[@id='removeModal']//button[@type='submit' and @data-kind='remove']");
+            $browser->waitUntilMissingText('Anna');
+            $this->assertNotNull($anna->fresh());
+            $this->assertNull($anna->fresh()->clientUserOf($this->client->id));
+        });
+    }
+
+    public function test_page_stays_in_place_when_the_last_helper_is_selected()
+    {
+        foreach (range(1, 30) as $number) {
+            $this->makePerson("Helfer$number");
+        }
+
+        $this->browse(function (Browser $browser) {
+            $last = '#helper-open-table tbody tr:last-child';
+            $this->login($browser, $this->admin, '/helper')
+                ->script("document.querySelector('$last label').scrollIntoView({block: 'center', behavior: 'instant'});");
+            $before = $browser->script('return Math.round(window.scrollY);')[0];
+            $browser->click("$last label")->assertChecked("$last input[type=checkbox]");
+
+            $this->assertEquals($before, $browser->script('return Math.round(window.scrollY);')[0]);
         });
     }
 }

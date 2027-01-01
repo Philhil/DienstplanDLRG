@@ -46,4 +46,21 @@ class CalendarTest extends TestCase
         $this->get('/calendar')->assertOk()->assertDontSee('Fremd');
         $this->assertSame('Fremd', $foreign->fresh()->title);
     }
+
+    /** Line breaks, quotes and backslashes in a text must not break the JavaScript of the page. */
+    public function test_special_characters_in_the_calendar()
+    {
+        $client = $this->makeClient('A');
+        $text = "Tom's \"Boot\"\r\n</script> \\";
+        $service = $this->makeService($client, ['comment' => $text, 'location' => 'Steg']);
+        $this->makeTraining($client, ['title' => $text]);
+        $this->make(Calendar::class, ['client_id' => $client->id, 'title' => 'Fest', 'verantwortlicher' => $text, 'date' => now()->addDay()]);
+
+        $page = $this->actingAs($this->makeMember($client))->get('/calendar')->assertOk()->getContent();
+        preg_match_all('/events: (.*),\R/', $page, $events);
+        $events = array_map(fn ($json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR), $events[1]);
+
+        $this->assertSame([["Fest ($text)"], [$text], [], ["Wachdienst Steg ($text)"]], array_map(fn ($list) => array_column($list, 'title'), $events));
+        $this->assertSame([$service->id, 'service', true], [$events[3][0]['id'], $events[3][0]['groupId'], $events[3][0]['allDay']]);
+    }
 }

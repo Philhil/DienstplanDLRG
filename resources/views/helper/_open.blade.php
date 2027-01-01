@@ -22,7 +22,8 @@
                         @csrf
                         <input type="hidden" name="origin_type" value="{{$filter['origin_type']}}">
                         <input type="hidden" name="origin" value="{{$filter['origin']}}">
-                        <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                        {{-- relative: otherwise the hidden checkboxes stick out of the list and the page jumps when one is clicked --}}
+                        <div class="table-responsive" style="max-height: 500px; overflow-y: auto; position: relative;">
                             <table class="table table-striped" id="helper-open-table">
                                 <thead>
                                 <tr>

@@ -215,6 +215,18 @@
 
     <script src="/plugins/js-year-calendar/js-year-calendar.min.js"></script>
 
+    <template id="qualification-options">
+        @foreach($qualifications as $qualification)
+            <option value="{{$qualification->id}}">{{$qualification->name}}</option>
+        @endforeach
+    </template>
+    <template id="user-options">
+        <option value="null">-- Bitte wählen --</option>
+        @foreach($users as $user)
+            <option @if(in_array($service->id, $user->services_inHolidayList())) data-icon="glyphicon glyphicon-remove" data-subtext="Abwesend" @endif value="{{$user->id}}">{{$user->first_name}} {{$user->name}}</option>
+        @endforeach
+    </template>
+
     <script>
         $( document ).ready(function() {
 
@@ -222,10 +234,10 @@
                 var date = new Date;
                 var prot = '<tr pos_id="-1" >';
                 prot += '<td><select class="bootstrap-select show-tick" data-live-search="true" name="qualification[]">';
-                prot += '@foreach($qualifications as $qualification)<option value="{{$qualification->id}}">{{$qualification->name}}</option>@endforeach';
+                prot += $('#qualification-options').html();
                 prot += ' </select> </td>';
                 prot += ' <td> <select class="bootstrap-select show-tick" data-live-search="true" name="user[]">';
-                prot += '<option value="null">-- Bitte wählen --</option> @foreach($users as $user) <option @if(in_array($service->id, $user->services_inHolidayList())) data-icon="glyphicon glyphicon-remove" data-subtext="Abwesend" @endif value="{{$user->id}}">{{$user->first_name}} {{$user->name}}</option> @endforeach';
+                prot += $('#user-options').html();
                 prot += '</select> </td>';
                 prot += ' <td> <input class="form-control" placeholder="Kommentar..." type="text" value="" name="position_comment[]" > </td>';
                 prot += '<td> <select class="bootstrap-select show-tick" name="position_required[]">\n' +

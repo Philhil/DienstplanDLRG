@@ -98,7 +98,7 @@
                                                         {{-- if is user -> possibility to remove him self --}}
                                                         @if(($training_users->user->id == $user->id && !($training_users->training->date)->isToday()) || $isAdmin || $isTrainingEditor)
                                                             {{ html()->form('DELETE', '/training/training_user/'. $training_users->id .'/delete/')->attribute('style = "display:inline-block"')->open() }}
-                                                            <button type="submit" class="btn btn-xs btn-warning waves-effect btn-delete">
+                                                            <button type="submit" class="btn btn-xs btn-danger waves-effect btn-delete">
                                                                 <i class="material-icons">delete</i>
                                                             </button>
                                                             {{ html()->form()->close() }}
@@ -158,7 +158,7 @@
                                                         {{-- if is user -> possibility to remove him self --}}
                                                         @if(($training_users->user->id == $user->id && !($training_users->training->date)->isToday()) || $isAdmin || $isTrainingEditor)
                                                            {{ html()->form('DELETE', '/training/training_user/'. $training_users->id .'/delete/')->attribute('style = "display:inline-block"')->open() }}
-                                                            <button type="submit" class="btn btn-xs btn-warning waves-effect btn-delete">
+                                                            <button type="submit" class="btn btn-xs btn-danger waves-effect btn-delete">
                                                                 <i class="material-icons">delete</i>
                                                             </button>
                                                             {{ html()->form()->close() }}
@@ -203,7 +203,7 @@
                             $(".btn-subscribe[positionid="+data.id+"]").remove();
 
                             if (data.user_id == "null") {
-                                $(tr).html('<span class="badge bg-light-green">{{\Illuminate\Support\Facades\Auth::user()->first_name}} {{\Illuminate\Support\Facades\Auth::user()->name}}</span>');
+                                $(tr).html($('<span class="badge bg-light-green">').text(@js(Auth::user()->first_name . ' ' . Auth::user()->name)));
                             } else {
                                 $(tr).html('<button type="button" class="btn bg-orange waves-effect btn-unsubscribe" positionid="'+data.id+'"><i class="material-icons">check_circle</i>Meldung zurückziehen</button>');
                             }

@@ -15,15 +15,17 @@
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
             <span class="anchor" id="service{{$service->id}}"></span>
             <div class="card">
-                <div class="header @if(!empty($service->finalized_at)) bg-green @else bg-red @endif">
+                <div class="header header-with-tags @if(!empty($service->finalized_at)) bg-green @else bg-red @endif">
                     <h2 data-toggle="collapse" data-target="#card_{{$service->id}}">
                         <span class="glyphicon glyphicon-collapse-down float-left"></span>
 
                         {{$service->date->isoFormat('ddd  DD.MM.YY H:mm')}} Uhr @if(!empty($service->dateEnd)) - {{$service->dateEnd->isoFormat('DD.MM.YY H:mm')}} Uhr @endif
                         <small>{{$service->comment}}</small>
                         @if(!empty($service->location)) <small>{{$service->location}}</small> @endif
-                        @include('tag._labels', ['tags' => $service->tags])
                     </h2>
+                    @if($service->tags->isNotEmpty())
+                        <div class="header-tags">@include('tag._labels', ['tags' => $service->tags])</div>
+                    @endif
 
                     <ul class="header-dropdown m-r--5">
 
@@ -62,8 +64,8 @@
                                                     @foreach($position->candidatures as $candidate)
                                                         <row>
                                                             <div class="col-md-12">
-                                                                <span class="badge bg-orange">
-                                                                    {{$candidate->user->first_name}} {{$candidate->user->name}}
+                                                                <span class="badge badge-person bg-orange">
+                                                                    @include('user._picture', ['user' => $candidate->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$candidate->user->first_name}} {{$candidate->user->name}}
                                                                     <button type="button" class="btn btn-xs bg-green btn-authorize" positionid="{{$position->id}}" candidateid="{{$candidate->id}}"><i class="material-icons">check</i></button>
                                                                 </span>
                                                             </div>
@@ -72,8 +74,8 @@
                                                 @endif
                                             @endif
                                             @if(isset($position->user))
-                                                <span class="badge @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
-                                                    {{$position->user->first_name}} {{$position->user->name}}
+                                                <span class="badge badge-person @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
+                                                    @include('user._picture', ['user' => $position->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$position->user->first_name}} {{$position->user->name}}
                                                 </span>
                                             @endif
                                             @if($position->comment)
@@ -103,8 +105,8 @@
                                                     @foreach($position->candidatures as $candidate)
                                                         <row>
                                                             <div class="col-md-12">
-                                                                <span class="badge bg-orange">
-                                                                    {{$candidate->user->first_name}} {{$candidate->user->name}}
+                                                                <span class="badge badge-person bg-orange">
+                                                                    @include('user._picture', ['user' => $candidate->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$candidate->user->first_name}} {{$candidate->user->name}}
                                                                     <button type="button" class="btn btn-xs bg-green btn-authorize" positionid="{{$position->id}}" candidateid="{{$candidate->id}}"><i class="material-icons">check</i></button>
                                                                 </span>
                                                             </div>
@@ -113,8 +115,8 @@
                                                 @endif
                                             @endif
                                             @if(isset($position->user))
-                                                <span class="badge @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
-                                                    {{$position->user->first_name}} {{$position->user->name}}
+                                                <span class="badge badge-person @if($position->user->id == $user->id) bg-light-green @else bg-green @endif">
+                                                    @include('user._picture', ['user' => $position->user, 'size' => 22, 'detail' => $position->qualification->name]) {{$position->user->first_name}} {{$position->user->name}}
                                                 </span>
                                             @endif
                                             @if($position->comment)

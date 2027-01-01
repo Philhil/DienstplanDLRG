@@ -75,72 +75,19 @@
                 },
                 eventSources: [
                     {
-                        //calendar events
-                        events: [
-                            @forEach($calendars as $calendar)
-                            {
-                                id: {{$calendar->id}},
-                                groupId: "calendar",
-                                title: '{{$calendar->title}} @if(!empty($calendar->verantwortlicher)) ({{$calendar->verantwortlicher}}) @endif',
-                                start: '{{\Carbon\Carbon::parse($calendar->date)->toIso8601String()}}',
-                                @if(!empty($calendar->dateEnd))
-                                end: '{{\Carbon\Carbon::parse($calendar->dateEnd)->toIso8601String()}}',
-                                @endif
-                            },
-                            @endforeach
-                        ],
+                        events: @json($calendars),
                     },
                     {
-                        //training events
-                        events: [
-                            @forEach($trainings as $training)
-                            {
-                                id : {{$training->id}},
-                                groupId: "training",
-                                title  : '{{$training->title}}',
-                                start  : '{{\Carbon\Carbon::parse($training->date)->toIso8601String()}}',
-                                @if(!empty($training->dateEnd))
-                                end: '{{\Carbon\Carbon::parse($training->dateEnd)->toIso8601String()}}',
-                                @endif
-                            },
-                            @endforeach
-                            ],
+                        events: @json($trainings),
                         color: '#607D8B',
                     },
                     {
-                        //services of user
-                        events: [
-                            @forEach($services_of_user as $service)
-                            {
-                                id : {{$service->id}},
-                                groupId: "service",
-                                title  : 'Wachdienst {{$service->location}} @if(!empty($service->comment)) ({{$service->comment}}) @endif',
-                                start  : '{{\Carbon\Carbon::parse($service->date)->toIso8601String()}}',
-                                @if(!empty($service->dateEnd))
-                                end: '{{\Carbon\Carbon::parse($service->dateEnd)->toIso8601String()}}',
-                                @endif
-                            },
-                            @endforeach
-                        ],
+                        events: @json($services_of_user),
                         color: '#F44336',
                         textColor: 'black'
                     },
                     {
-                        //all services where user is not participating
-                        events: [
-                                @forEach($services_without_user as $service)
-                            {
-                                id : {{$service->id}},
-                                groupId: "service",
-                                title  : 'Wachdienst {{$service->location}} @if(!empty($service->comment)) ({{$service->comment}}) @endif',
-                                start  : '{{\Carbon\Carbon::parse($service->date)->toIso8601String()}}',
-                                @if(!empty($service->dateEnd))
-                                end: '{{\Carbon\Carbon::parse($service->dateEnd)->toIso8601String()}}',
-                                @endif
-                                allDay: true
-                            },
-                            @endforeach
-                        ],
+                        events: @json($services_without_user),
                         color: '#c0c0c0',
                         textColor: 'black'
                     },

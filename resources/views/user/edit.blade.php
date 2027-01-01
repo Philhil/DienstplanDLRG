@@ -18,6 +18,9 @@
                         <h2>
                             Benutzer
                         </h2>
+                        @if($client_user?->approved)
+                            <a href="{{ route('user.activities', $user->id) }}">Aktivitäten ansehen</a>
+                        @endif
                     </div>
                     <div class="body">
                         <div class="row clearfix">

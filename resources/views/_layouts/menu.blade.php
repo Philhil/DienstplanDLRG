@@ -175,7 +175,7 @@
                 @endcan
                 @canany(['administration', 'statisticeditor'])
                     @if(\Illuminate\Support\Facades\Auth::user()->currentclient()->module_statistic)
-                        <li class="{{active('statistic.*')}}">
+                        <li class="{{active('statistic')}}">
                             <a href="{{ action('StatisticController@index') }}">
                                 <i class="material-icons">show_chart</i>
                                 <span>Statistik</span>
@@ -214,7 +214,7 @@
             Programming: &copy; 2017 - <?php echo date('Y') ?> <a href="https://github.com/Philhil/DienstplanDLRG">Philippe Käufer</a>.
         </div>
         <div class="version">
-            <b>Version: </b> 2026.1
+            <b>Version: </b> 2026.2
         </div>
     </div>
     <!-- #Footer -->

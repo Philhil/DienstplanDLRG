@@ -86,7 +86,8 @@
                         } else {
                             showNotification("alert-success", "Zuordnung aufgehoben", "top", "center", "", "");
 
-                            $('tr[positionid='+data.position_id+']').remove();
+                            //others may still want this position
+                            $('[candidatureid='+data.id+']').closest('tr').remove();
                         }
                     }
                 });

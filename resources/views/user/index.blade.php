@@ -77,7 +77,7 @@
                             <th data-sortable="true" data-sorter="tagSorter" data-searchable="false" data-switchable="false" data-field="tags">Tags</th>
                         @endif
                         @foreach($qualifications as $qualification)
-                            <th data-field="quali_{{$qualification->short}}" data-filter-control="select" data-visible="false">{{$qualification->short}}</th>
+                            <th data-field="quali_{{$qualification->id}}" data-filter-control="select" data-visible="false">{{$qualification->short}}</th>
                         @endforeach
                         <th data-field="action" data-force-hide="true" data-searchable="false">Aktion</th>
                     </tr>
@@ -111,19 +111,21 @@
                                     @endif
                                 </td>
                             @endforeach
-                            <td>
+                            <td style="white-space: nowrap;">
                                 <a href="/user/{{$user->id}}/edit">
                                     <button type="button" class="btn btn-warning waves-effect">
                                         <i class="material-icons">mode_edit</i>
                                     </button>
                                 </a>
+                                @if($membership?->approved)
+                                    <a href="{{ route('user.activities', $user->id) }}" class="btn btn-info waves-effect" title="Aktivitäten ansehen" aria-label="Aktivitäten ansehen"><i class="material-icons">event_note</i></a>
+                                @endif
 
                                 @if(Auth::user()->isSuperAdmin() && \Illuminate\Support\Facades\Route::current()->getPrefix() == '/superadmin')
-                                    {{ html()->form('DELETE', '/user/'.$user->id)->style('display:inline-block')->open() }}
-                                    <button type="submit" class="btn btn-danger waves-effect btn-delete">
-                                        <i class="material-icons">delete</i>
+                                    <button type="button" class="btn btn-danger waves-effect btn-remove" data-kind="delete" data-url="/user/{{$user->id}}"
+                                            data-id="{{$user->id}}" data-name="{{$user->first_name}} {{$user->name}}">
+                                        <i class="material-icons">delete</i> Konto löschen
                                     </button>
-                                    {{ html()->form()->close() }}
                                 @endif
 
                                 @if($user->clients->contains('id', Auth::user()->currentclient_id) && $user->client_user->contains(
@@ -138,12 +140,12 @@
                                             <i class="material-icons">check</i>
                                         </button>
                                     </a>
-                                @elseif($user->id != Auth::user()->id)
-                                    {{ html()->form('DELETE', '/client/'. Auth::user()->currentclient_id .'/removeuser/'.$user->id)->style('display:inline-block')->open() }}
-                                    <button type="submit" class="btn btn-danger waves-effect btn-delete">
-                                        <i class="material-icons">highlight_off</i>
+                                @elseif($user->id != $authuser->id && $user->clientUserOf($authuser->currentclient_id))
+                                    <button type="button" class="btn btn-danger waves-effect btn-remove" data-kind="remove" title="Aus Gliederung entfernen"
+                                            data-url="/client/{{$authuser->currentclient_id}}/removeuser/{{$user->id}}"
+                                            data-id="{{$user->id}}" data-name="{{$user->first_name}} {{$user->name}}">
+                                        <i class="material-icons">highlight_off</i> Entfernen
                                     </button>
-                                    {{ html()->form()->close() }}
                                 @endif
 
                             </td>
@@ -161,6 +163,8 @@
             </div>
         </div>
     </div>
+
+    @include('user._remove_modal')
 
     @if($showHelperStatus)
     <div class="modal fade" id="statusModal" tabindex="-1" role="dialog">
@@ -215,6 +219,23 @@
 
         $( document ).ready(function() {
             var $table = $('.table').bootstrapTable({});
+
+            //the table draws its rows again, so the click is handled by the page
+            var upcoming = @json($upcoming);
+            $(document).on('click', '.btn-remove', function () {
+                var button = $(this).data();
+                var entries = (upcoming[button.id] || []).filter(function (entry) {
+                    return button.kind === 'delete' || entry.client == {{$authuser->currentclient_id}};
+                });
+                var $modal = $('#removeModal');
+                $modal.find('form').attr('action', button.url);
+                $modal.find('.remove-name').text(button.name);
+                $modal.find('[data-kind]').hide().filter('[data-kind=' + button.kind + ']').show();
+                $modal.find('.remove-upcoming').toggle(entries.length > 0).find('ul').empty().append(entries.map(function (entry) {
+                    return $('<li>').append(entry.url ? $('<a target="_blank">').attr('href', entry.url).text(entry.text) : document.createTextNode(entry.text));
+                }));
+                $modal.modal('show');
+            });
 
             @if($showHelperStatus)
             function selectedUsers() {

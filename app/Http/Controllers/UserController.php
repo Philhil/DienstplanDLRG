@@ -13,9 +13,11 @@ use App\Qualification;
 use App\Qualification_user;
 use App\Service;
 use App\Training;
+use App\Training_user;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -66,8 +68,34 @@ class UserController extends Controller
             && (!$user->isSuperAdmin() || $user->id == $authuser->id)
             && (!$showHelperStatus || $user->clientUserOf($authuser->currentclient_id)->approved));
 
-        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus', 'showTags', 'filterTags', 'unclearNumbers'));
+        $upcoming = $this->upcomingAssignments($users->modelKeys(), $showHelperStatus ? $authuser->currentclient_id : null);
 
+        return view('user.index', compact('users', 'authuser', 'qualifications', 'showHelperStatus', 'showTags', 'filterTags', 'unclearNumbers', 'upcoming'));
+
+    }
+
+    /**
+     * Services and trainings from today on, shown before a user is removed.
+     *
+     * @param  int|null  $clientId  null: of all clients
+     * @return \Illuminate\Support\Collection  user id => list of ['client' => id, 'text' => ..., 'url' => page to change it or null]
+     */
+    private function upcomingAssignments(array $userIds, $clientId)
+    {
+        $upcoming = fn ($query) => $query->where('date', '>=', today())->when($clientId, fn ($query) => $query->where('client_id', $clientId));
+        //only admins can open the page, and only in the selected client
+        $linked = Auth::user()->isAdmin() ? Auth::user()->currentclient_id : null;
+        $entry = fn ($userId, $event, $title, $route) => ['user' => $userId, 'date' => $event->date, 'client' => $event->client_id,
+            'text' => $event->date->isoFormat('dd DD.MM.YY H:mm') . ' ' . $title,
+            'url' => $event->client_id == $linked ? route($route, $event->id) : null];
+
+        $services = Position::whereIn('user_id', $userIds)->whereHas('service', $upcoming)->with('service', 'qualification')->get()
+            ->map(fn ($position) => $entry($position->user_id, $position->service, $position->qualification->name, 'service.edit'));
+        $trainings = Training_user::whereIn('user_id', $userIds)->whereHas('training', $upcoming)->with('training')->get()
+            ->map(fn ($participation) => $entry($participation->user_id, $participation->training, $participation->training->title, 'training.edit'));
+
+        return $services->toBase()->merge($trainings)->sortBy('date')->groupBy('user')
+            ->map(fn ($entries) => $entries->map(fn ($entry) => Arr::only($entry, ['client', 'text', 'url']))->unique()->values());
     }
 
     /**
@@ -266,7 +294,11 @@ class UserController extends Controller
             }
         });
 
-        return redirect($isSelf ? action('HomeController@index') : action('UserController@index'));
+        if ($isSelf) {
+            return redirect(route('home'));
+        }
+        //a superadmin also changes users of other clients, they are only in the list of all users
+        return redirect(route($user->clientUserOf(Auth::user()->currentclient_id) ? 'user.index' : 'superadmin.user'));
     }
 
     /** Account data for the history. */
@@ -367,7 +399,7 @@ class UserController extends Controller
         event(new UserApproved($user, Client::find(Auth::user()->currentclient_id), Auth::user()));
 
         Session::flash('successmessage', $user->first_name .' '. $user->name .' wurde freigegeben');
-        return redirect(action('UserController@index'));
+        return redirect(route('user.index'));
     }
 
     public function setcurrentclient($id)
@@ -381,8 +413,8 @@ class UserController extends Controller
             return redirect()->back();
         }
 
-        $client = Client::find($id);
-        return redirect()->back()->with(['errormessage' => 'Dein User ist für ' . empty($client) ? "" : $client->name . ' noch nicht freigegeben']);
+        $name = Client::find($id)?->name ?? 'diese Gliederung';
+        return redirect()->back()->with(['errormessage' => 'Dein User ist für ' . $name . ' noch nicht freigegeben']);
     }
 
     public function revokeIcalToken($id)

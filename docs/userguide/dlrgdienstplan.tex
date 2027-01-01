@@ -8,8 +8,7 @@ headsepline, 					% horizontale Linie unter Kolumnentitel
 %DIV11,							% auskommentieren, um den Seitenspiegel zu vergrößern
 BCOR6mm,						% Bindekorrektur, die den Seitenspiegel um 6mm nach rechts verschiebt,
 ]{scrreprt}			
-\usepackage{ucs} 				% Dokument in utf8-Codierung schreiben und speichern
-\usepackage[utf8x]{inputenc} 	% ermöglicht die direkte Eingabe von Umlauten
+\usepackage[utf8]{inputenc} 	% ermöglicht die direkte Eingabe von Umlauten
 \usepackage[ngerman]{babel} 	% deutsche Trennungsregeln und Übersetzung der festcodierten Überschriften
 \usepackage[T1]{fontenc} 		% Ausgabe aller zeichen in einer T1-Codierung (wichtig für die Ausgabe von Umlauten!)
 \usepackage{graphicx}  			% Einbinden von Grafiken erlauben
@@ -89,7 +88,7 @@ singleextra={\path let \p1=(P), \p2=(O) in ($(\x2,0)+0.5*(2,\y1)$) node[ lampsym
  
 \url{https://dlrgdienstplan.de/}}
 \newcommand{\autor}{Philippe Käufer}
-\newcommand{\version}{2022.1}
+\newcommand{\version}{2026.2}
 
 \newcommand{\ovretextfalt}{%
 Herausgeber: \\
@@ -116,7 +115,7 @@ dienstplan@philhil.de \\
 \rhead{\sffamily{\titel}}				% Kopf rechts
 \lfoot{}								% Fuß links
 \cfoot{\sffamily{\thepage}}				% Fuß mitte
-\rfoot{\sffamily{\autor}}				% Fuß rechts
+\rfoot{\sffamily{dlrgdienstplan.de}}				% Fuß rechts
 \renewcommand{\headrulewidth}{0.4pt}	% Liniendicke Kopf
 \renewcommand{\footrulewidth}{0.4pt}	% Liniendicke Fuß
 
@@ -153,7 +152,7 @@ dienstplan@philhil.de \\
 \rmfamily
 \noindent
 
-\include{Inhalt/einleitung}
+\include{Inhalt/quickstart}
 \include{Inhalt/register}
 \include{Inhalt/login}
 \include{Inhalt/menu}
@@ -161,26 +160,18 @@ dienstplan@philhil.de \\
 \include{Inhalt/overview}
 \include{Inhalt/services}
 \include{Inhalt/trainings}
+\include{Inhalt/myactivities}
 \include{Inhalt/news}
 \include{Inhalt/holidays}
 \include{Inhalt/calendar}
 \include{Inhalt/prozesse}
 \include{Inhalt/admin}
+\include{Inhalt/helper}
+\include{Inhalt/tags}
+\include{Inhalt/activitylog}
 \include{Inhalt/module}
 \include{Inhalt/zusammenfassung}
-
-% ---------------------------- Literaturverzeichnis ----------------------------------------------
-
-\begin{thebibliography}{999999}
-
-%\bibitem {Buchtitel} Author: \emph{Buchtitel}, Erscheinungsort: Verlag, Jahr
-
-\bibitem {Responsive_Webdesign} Wikipedia: \emph{Responsive Webdesign}, \url{https://de.wikipedia.org/wiki/Responsive_Webdesign}, 15 12 2017.
-
-\bibitem {Facebook_Login} Facebook: \emph{Facebook Login für das Web mit dem JavaScript-SDK}, \url{https://developers.facebook.com/docs/facebook-login/web}, 28 12 2017.
-
-
-\end{thebibliography}
+\include{Inhalt/einleitung}
 
 % ------------------------------- Anhang ---------------------------------------------------------
 

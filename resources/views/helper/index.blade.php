@@ -133,7 +133,7 @@
                 <div class="header">
                     <h2>
                         CSV-Export
-                        <small>Enthält Name, Handynummer, Status, Herkunft und Qualifikationen. Der Herkunftsfilter von oben wird übernommen, jeder Export wird protokolliert.</small>
+                        <small>Enthält Name, Handynummer, Status, Herkunft{{$showTags ? ', Qualifikationen und Tags (auch interne)' : ' und Qualifikationen'}}. Der Herkunftsfilter von oben wird übernommen, jeder Export wird protokolliert.</small>
                     </h2>
                 </div>
                 <div class="body">
@@ -158,6 +158,12 @@
                                     @endforeach
                                 </select>
                             </div>
+                            @if($showTags && \App\Tag::selectable()->exists())
+                                <div class="col-lg-3 col-md-4 col-sm-4 col-xs-12">
+                                    <label for="export_tags">Tags (mindestens einer)</label>
+                                    @include('tag._select', ['selected' => [], 'selectId' => 'export_tags'])
+                                </div>
+                            @endif
                             <div class="col-lg-3 col-md-4 col-sm-4 col-xs-12">
                                 <button type="submit" class="btn btn-success waves-effect m-t-25"><i class="material-icons">file_download</i> Export erstellen</button>
                             </div>

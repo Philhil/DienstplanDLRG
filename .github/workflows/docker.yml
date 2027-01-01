@@ -82,8 +82,10 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    - name: Set image name
-      run: echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+    - name: Set image name and runtime version
+      run: |
+        echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+        echo "RUNTIME_VERSION=$(cat docker/runtime-version)" >> "$GITHUB_ENV"
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
@@ -97,6 +99,7 @@ jobs:
         tags: |
           type=raw,value=latest
           type=raw,value={{date 'YYYYMMDD-HHmm'}}
+          type=raw,value=runtime-${{ env.RUNTIME_VERSION }}
 
     - name: Metadata of the dev image
       id: dev
@@ -107,6 +110,7 @@ jobs:
         tags: |
           type=raw,value=dev
           type=raw,value=dev-{{date 'YYYYMMDD-HHmm'}}
+          type=raw,value=dev-runtime-${{ env.RUNTIME_VERSION }}
 
     # No cache of earlier runs on purpose: every run fetches the current base image and packages.
     # "load" keeps the images on the runner, they are pushed after the tests.
@@ -158,6 +162,27 @@ jobs:
         docker compose up -d --wait
         curl -fsS http://127.0.0.1:8080/login | grep -q '<form'
         curl -fsS http://127.0.0.1:8080/impressum | grep -q 'Maria Mustermann'
+
+    # Same checkout and database, that is enough to see that name, port and network do not collide
+    - name: Check that a second instance runs next to the first one
+      env:
+        COMPOSE_PROJECT_NAME: dienstplan-demo
+        APP_PORT: 8081
+        APP_NETWORK: 172.30.72
+      run: |
+        docker compose up -d --wait app
+        curl -fsS http://127.0.0.1:8081/login | grep -q '<form'
+        docker compose exec -T app printenv TRUSTED_PROXIES | grep -qx 172.30.72.1
+        docker compose down
+        curl -fsS http://127.0.0.1:8080/login | grep -q '<form'
+
+    # The start above has shown that the current image is accepted. An empty file is an image without a number.
+    - name: Check that an image which is too old is refused
+      run: |
+        : > /tmp/runtime-version
+        if docker run --rm -v "$PWD:/var/www/html:ro" -v /tmp/runtime-version:/etc/runtime-version:ro \
+          --entrypoint php "$IMAGE_NAME:latest" artisan --version 2> /tmp/refused; then exit 1; fi
+        tee /dev/stderr < /tmp/refused | grep -q 'Docker-Image ist zu alt'
 
     # Both need more than plain PHP: image functions, fonts and writable directories
     - name: Check captcha and PDF

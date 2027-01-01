@@ -43,9 +43,33 @@
 
 .label.tag {
     display: inline-block;
-    border: 1px solid #ffffff;
     border-radius: 4px;
     white-space: normal;
+}
+
+/* the coloured header of a card gets the round corners of the card */
+.card > .header:first-child {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+}
+
+/* also at the bottom if the card is closed */
+.card > .header:has(+ .collapse:not(.in)) {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
+}
+
+.card > .body:only-child {
+    border-radius: inherit;
+}
+
+/* boxes with numbers and the box to repeat a service */
+.info-box,
+.info-box-3,
+.info-box-4,
+.panel-group .panel-col-grey,
+.panel-group .panel-col-grey .panel-title {
+    border-radius: 6px;
 }
 
 .tag-dot {
@@ -185,7 +209,7 @@
         align-items: flex-start;
     }
 
-    .header-with-tags h2 {
+    .header-with-tags > :first-child {
         flex: 1 1 60%;
     }
 
@@ -199,6 +223,11 @@
 
     .header-tags-two-icons {
         margin-right: 55px;
+    }
+
+    /* no menu */
+    .header-tags:last-child {
+        margin-right: 0;
     }
 }
 
@@ -263,10 +292,6 @@ button.avatar:focus-visible,
     gap: 6px;
     padding: 3px 9px 3px 4px;
     border-radius: 4px; /* like the tags */
-}
-
-.badge-person .avatar {
-    box-shadow: 0 0 0 1.5px #ffffff;
 }
 
 .avatar-large {

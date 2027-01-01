@@ -154,13 +154,19 @@
 
     @include('_layouts.editor')
 
+    <template id="qualification-options">
+        @foreach($qualifications as $qualification)
+            <option value="{{$qualification->id}}">{{$qualification->name}}</option>
+        @endforeach
+    </template>
+
     <script>
         $( document ).ready(function() {
             $('#add_qualification').on("click", function () {
 
                 var prot = '<tr pos_id="-1" >';
                 prot += '<td><select class="bootstrap-select show-tick" data-live-search="true" name="qualification[]">';
-                prot += '@foreach($qualifications as $qualification)<option value="{{$qualification->id}}">{{$qualification->name}}</option>@endforeach';
+                prot += $('#qualification-options').html();
                 prot += ' </select> </td>';
                 prot += ' <td> <input class="form-control" placeholder="Kommentar..." type="text" value="" name="position_comment[]" > </td>';
                 prot += ' <td><input class="form-control" placeholder="Punkte..." type="number" step="0.01" name="credit[]" required="" aria-required="true" aria-invalid="true" value="1"> </td>';
