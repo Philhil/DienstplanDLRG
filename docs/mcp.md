@@ -25,8 +25,8 @@ Auch im Profil lässt sich jede eigene Verbindung sofort trennen.
 | `add_positions` | Positionen zu einem Dienst ab heute ergänzen |
 | `change_positions` | Qualifikation, Pflicht oder Bemerkung vieler Positionen eines Dienstes ab heute ändern |
 | `list_trainings` | Fortbildungen in einem Zeitraum, auch nach Tags, seitenweise |
-| `get_training` | eine Fortbildung mit ihren Positionen und Punkten, ohne Teilnehmer |
-| `create_training` | Fortbildung mit Positionen und Punkten anlegen |
+| `get_training` | eine Fortbildung mit Beschreibung, Positionen und Punkten, ohne Teilnehmer |
+| `create_training` | Fortbildung mit Beschreibung, Positionen und Punkten anlegen |
 | `copy_training` | Fortbildung mit neuem Datum übernehmen, ohne Teilnehmer |
 
 Grenzen:
@@ -53,9 +53,9 @@ Grenzen:
 | Namen der Qualifikationen und Tags, auch der internen | wer eingeteilt ist oder sich beworben hat |
 | Dienste: ID, Link, Beginn, Ende, Ort, Bemerkung, Freigabe nötig | |
 | Positionen: ID, Qualifikation, Pflicht, Bemerkung, frei oder eingeteilt | |
-| Fortbildungen: ID, Link, Beginn, Ende, Titel, Ort, Positionen mit Punkten und Kommentar | wer teilnimmt, und den Text der Beschreibung (nur ob es einen gibt) |
+| Fortbildungen: ID, Link, Beginn, Ende, Titel, Ort, Beschreibung, Positionen mit Punkten und Kommentar | wer an einer Fortbildung teilnimmt |
 
-- Titel, Orte und Bemerkungen sind freie Texte und werden unverändert ausgegeben. Dort keine Namen oder Telefonnummern eintragen.
+- Titel, Orte, Beschreibungen und Bemerkungen sind freie Texte und werden unverändert ausgegeben. Dort keine Namen oder Telefonnummern eintragen.
 - Alles, was der Admin dem Assistenten schreibt oder hochlädt, erhält der Anbieter direkt. Listen vorher von Namen befreien.
   Deshalb auch keine Personennamen in Qualifikationen und Tags verwenden.
 - Beim Verbinden erhält die Anwendung ein Zugriffstoken. Darin steht die interne Nummer des Admins, der sie verbindet,

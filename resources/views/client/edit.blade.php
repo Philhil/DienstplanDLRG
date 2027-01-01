@@ -168,7 +168,7 @@
                             <tr class="strikeout">
                                 <td>KI-Assistent (MCP)</td>
                                 <td>
-                                    <p>Admins dieser Gliederung können einen KI-Assistenten wie Claude oder ChatGPT über die Schnittstelle MCP (Model Context Protocol) verbinden, der Dienste und Fortbildungen anlegt und kopiert und Positionen von Diensten ändert. Sie finden das in ihrem Profil. Der Anbieter des Assistenten erhält Dienste und Fortbildungen mit Ort und Bemerkungen, Qualifikationen und Tags, aber keine Daten von Nutzern wie Name oder Handynummer.</p>
+                                    <p>Admins dieser Gliederung können einen KI-Assistenten wie Claude oder ChatGPT über die Schnittstelle MCP (Model Context Protocol) verbinden, der Dienste und Fortbildungen anlegt und kopiert und Positionen von Diensten ändert. Sie finden das in ihrem Profil. Der Anbieter des Assistenten erhält Dienste und Fortbildungen mit Ort, Bemerkungen und Beschreibung, Qualifikationen und Tags, aber keine Daten von Nutzern wie Name oder Handynummer.</p>
                                 </td>
                                 <td>
                                     <div class="switch">

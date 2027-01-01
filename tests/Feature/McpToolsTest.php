@@ -156,7 +156,7 @@ class McpToolsTest extends TestCase
         $this->makePosition($service, $qualification, $helper, 'Turm');
         PositionCandidature::create(['user_id' => $applicant->id, 'position_id' => $this->makePosition($service, $qualification, null, 'Boot')->id]);
 
-        $training = $this->makeTraining($a, $qualification, ['title' => 'Bootskurs', 'location' => 'Hafen', 'content' => '<p>Fragen an Helfernachname</p>']);
+        $training = $this->makeTraining($a, $qualification, ['title' => 'Bootskurs', 'location' => 'Hafen', 'content' => '<p>Bitte Schwimmweste mitbringen</p>']);
         Training_user::create(['training_id' => $training->id, 'user_id' => $helper->id, 'position_id' => $training->positions()->value('id')]);
 
         Passport::actingAs($admin, ['mcp:use']);
@@ -191,7 +191,7 @@ class McpToolsTest extends TestCase
         foreach ([$admin, $helper, $applicant] as $user) {
             array_push($secrets, $user->name, $user->first_name, $user->email, $user->mobilenumber, $user->ical_token);
         }
-        foreach (['Seebad', 'Sommerfest', 'Turm', 'Boot', 'Bootskurs', 'Hafen'] as $text) {
+        foreach (['Seebad', 'Sommerfest', 'Turm', 'Boot', 'Bootskurs', 'Hafen', 'Schwimmweste'] as $text) {
             $this->assertStringContainsString($text, implode("\n", $answers)); //places and comments are allowed
         }
         foreach ($secrets as $secret) {
@@ -309,6 +309,7 @@ class McpToolsTest extends TestCase
         $this->assertSame([1.5, 1.0], $training->positions()->orderBy('id')->get()->map(fn ($position) => (float) $position->getCredit->points)->all());
         $this->assertSame([0, 0], [Service::count(), Training_user::count()]);
         $this->assertSame($preview['positions'], $answer['positions']);
+        $this->assertSame("Theorie & Praxis\nBitte Stift mitbringen", $preview['training']['description']);
         Mail::assertNothingOutgoing();
 
         $this->assertSame(['Fortbildung: ' . $training->date->format('d.m.Y H:i') . ' (#' . $training->id . ')', 'Änderung: 2 Positionen angelegt'], ActivityLog::sole()->changeLines());
@@ -328,6 +329,7 @@ class McpToolsTest extends TestCase
         $arguments = ['training_id' => $source->id, 'date' => $this->tomorrow('19:00')];
 
         $this->assertSame([$source->id], array_column($this->ask($admin, ListTrainings::class, ['from' => '2020-01-01'])['trainings'], 'id'));
+        $this->assertSame('Inhalt', $this->ask($admin, GetTraining::class, ['training_id' => $source->id])['training']['description']);
         $this->ask($admin, CopyTraining::class, $arguments);
         $this->assertSame([1, 1], [Training::count(), Position::count()]);
 

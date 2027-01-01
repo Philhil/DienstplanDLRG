@@ -72,7 +72,7 @@
                     <li>Der Assistent arbeitet in der Gliederung, die gerade im Dienstplan ausgewählt ist: <b>{{ Auth::user()->currentclient()->name }}</b>.</li>
                     <li>Er kann Dienste, Fortbildungen, Qualifikationen und Tags lesen, Dienste und Fortbildungen anlegen oder kopieren und bei Diensten Positionen ergänzen und ändern. Er kann nichts löschen, niemanden einteilen und keine Mails verschicken.</li>
                     <li>Der Dienstplan gibt keine Daten von Nutzern heraus, also zum Beispiel keine Namen und Handynummern. Der Assistent sieht nur, ob eine Position frei oder eingeteilt ist.</li>
-                    <li>Orte und Bemerkungen erhält der Anbieter des Assistenten so, wie sie eingetragen sind, ebenso alles, was du selbst schreibst oder hochlädst. Schreibe deshalb dort keine Namen oder Handynummern hinein.</li>
+                    <li>Orte, Bemerkungen und die Beschreibungen von Fortbildungen erhält der Anbieter des Assistenten so, wie sie eingetragen sind, ebenso alles, was du selbst schreibst oder hochlädst. Schreibe deshalb dort keine Namen oder Handynummern hinein.</li>
                     <li>Jede Änderung steht im <a href="{{ route('activitylog.index') }}">Änderungsprotokoll</a>.</li>
                 </ul>
             </div>

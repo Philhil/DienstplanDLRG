@@ -13,7 +13,7 @@ class GetTraining extends ClientTool
 
     protected string $name = 'get_training';
 
-    protected string $description = 'Shows one training with its positions. Never shows who takes part. The text of the description is not given, only whether there is one.';
+    protected string $description = 'Shows one training with its description as plain text and its positions. Never shows who takes part.';
 
     public function schema(JsonSchema $schema): array
     {

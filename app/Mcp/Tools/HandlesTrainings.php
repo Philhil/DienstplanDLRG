@@ -25,7 +25,6 @@ trait HandlesTrainings
         return $training;
     }
 
-    /** The description is a long text that often names persons: only whether there is one. */
     protected function trainingData(Training $training): array
     {
         return ($training->exists ? ['id' => $training->id, 'link' => route('training.edit', $training->id)] : []) + [
@@ -33,7 +32,7 @@ trait HandlesTrainings
             'end' => $training->dateEnd?->format(self::DATE_FORMAT),
             'title' => $training->title,
             'location' => $training->location ?: null,
-            'has_description' => trim(strip_tags((string) $training->content)) !== '',
+            'description' => $training->contentText(),
             'tags' => $training->tags->pluck('name')->all(),
         ];
     }
