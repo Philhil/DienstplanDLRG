@@ -288,7 +288,7 @@ class McpToolsTest extends TestCase
         $foreign = $this->makeQualification($this->makeClient('B'), 'Fremd');
         $arguments = [
             'title' => 'Funk <b>Kurs</b>', 'date' => $this->tomorrow('09:00'), 'end' => $this->tomorrow('12:00'), 'location' => 'Wache',
-            'description' => "Theorie & Praxis\n\n&amp;lt;img src=x onerror=evil()&amp;gt;Bitte Stift mitbringen",
+            'description' => "Theorie & Praxis\n\n&amp;lt;img src=x onerror=evil()&amp;gt;Bitte &ltimg src=x&gt&l<b></b>t;img src=x&g<b></b>t;Stift mitbringen",
             'tag_ids' => [$this->makeTag($a, 'Technik')->id],
             'positions' => [['qualification_id' => $driver->id, 'points' => 1.5, 'comment' => 'Praxis'], ['qualification_id' => $driver->id]],
         ];

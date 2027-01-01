@@ -34,17 +34,19 @@ trait CreatesTrainings
     }
 
     /**
-     * The description is stored as HTML. Mails decode its entities again, so an encoded tag must not get through.
+     * The description is stored as HTML. The editor and the mails decode its entities again, so a tag must not get through
+     * encoded, not even without the semicolon.
      */
     protected function descriptionHtml($text)
     {
-        do {
-            $before = $text = (string) $text;
-            $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5);
-        } while ($text !== $before);
+        return collect(preg_split('/\R/u', (string) $text))->map(function ($line) {
+            do {
+                $before = $line;
+                $line = $this->plainText(html_entity_decode(preg_replace('/&(lt|gt|#\d+|#x[0-9a-f]+);?/i', '&$1;', (string) $line), ENT_QUOTES | ENT_HTML5));
+            } while ($line !== $before);
 
-        return collect(preg_split('/\R/u', $text))->map(fn ($line) => $this->plainText($line))->filter(fn ($line) => $line !== null)
-            ->map(fn ($line) => '<p>' . e($line) . '</p>')->implode("\n");
+            return $line;
+        })->filter(fn ($line) => $line !== null)->map(fn ($line) => '<p>' . e($line) . '</p>')->implode("\n");
     }
 
     /** @param  array  $attributes, $positions, $tags  as for App\Actions\CreateTraining */
