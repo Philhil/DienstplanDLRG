@@ -77,7 +77,7 @@
                             <th data-sortable="true" data-sorter="tagSorter" data-searchable="false" data-switchable="false" data-field="tags">Tags</th>
                         @endif
                         @foreach($qualifications as $qualification)
-                            <th data-field="quali_{{$qualification->short}}" data-filter-control="select" data-visible="false">{{$qualification->short}}</th>
+                            <th data-field="quali_{{$qualification->id}}" data-filter-control="select" data-visible="false">{{$qualification->short}}</th>
                         @endforeach
                         <th data-field="action" data-force-hide="true" data-searchable="false">Aktion</th>
                     </tr>
@@ -117,6 +117,9 @@
                                         <i class="material-icons">mode_edit</i>
                                     </button>
                                 </a>
+                                @if($membership?->approved)
+                                    <a href="{{ route('user.activities', $user->id) }}" class="btn btn-info waves-effect" title="Aktivitäten ansehen" aria-label="Aktivitäten ansehen"><i class="material-icons">event_note</i></a>
+                                @endif
 
                                 @if(Auth::user()->isSuperAdmin() && \Illuminate\Support\Facades\Route::current()->getPrefix() == '/superadmin')
                                     <button type="button" class="btn btn-danger waves-effect btn-remove" data-kind="delete" data-url="/user/{{$user->id}}"

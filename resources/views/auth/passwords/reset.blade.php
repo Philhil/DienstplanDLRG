@@ -32,7 +32,7 @@
                             <i class="material-icons">email</i>
                         </span>
                         <div class="form-line">
-                            <input type="email" class="form-control" name="email" placeholder="Email" value="{{ $email or old('email') }}" required autofocus>
+                            <input type="email" class="form-control" name="email" placeholder="Email" value="{{ old('email', $email) }}" required autofocus>
 
                             @if ($errors->has('email'))
                                 <span class="help-block">

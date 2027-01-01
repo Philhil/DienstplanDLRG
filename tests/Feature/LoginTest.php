@@ -104,6 +104,24 @@ class LoginTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_link_of_the_reset_mail_fills_in_the_address()
+    {
+        $user = $this->user();
+        $url = (new \Illuminate\Auth\Notifications\ResetPassword(Password::createToken($user)))->toMail($user)->actionUrl;
+        $this->get($url)->assertOk()->assertSee('name="email" placeholder="Email" value="' . e($user->email) . '"', false);
+    }
+
+    public function test_the_reset_link_ignores_the_host_of_the_request()
+    {
+        Notification::fake();
+        $user = $this->user();
+
+        $this->post('http://fremd.example/password/email', ['email' => $user->email]);
+
+        Notification::assertSentTo($user, \Illuminate\Auth\Notifications\ResetPassword::class,
+            fn ($mail) => str_starts_with($mail->toMail($user)->actionUrl, config('app.url') . '/password/reset/'));
+    }
+
     public function test_reset_does_not_log_in_an_unapproved_account()
     {
         $user = $this->user(['approved' => false]);
@@ -139,5 +157,23 @@ class LoginTest extends TestCase
         $this->actingAs($user)->put('/user/' . $user->id, ['email' => 'müller@example.com'])
             ->assertSessionHasErrors(['email' => 'Diese E-Mail-Adresse kann nicht verwendet werden.']);
         $this->assertSame($user->email, $user->fresh()->email);
+    }
+
+    public function test_blocking_or_a_new_password_ends_open_sessions()
+    {
+        foreach ([['approved' => false], ['password' => bcrypt('neu-12345')]] as $change) {
+            $user = $this->user();
+            $this->post('/login', ['email' => $user->email, 'password' => 'richtig-123']);
+            $this->get('/service')->assertOk();
+
+            User::whereKey($user->id)->update($change);
+            Auth::forgetGuards();
+
+            $this->get('/service')->assertRedirect('/login');
+            $this->assertGuest();
+            $this->flushSession();
+        }
+
+        $this->actingAs($this->user(['approved' => false]))->getJson('/service')->assertUnauthorized();
     }
 }

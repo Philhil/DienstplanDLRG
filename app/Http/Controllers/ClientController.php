@@ -65,7 +65,7 @@ class ClientController extends Controller
 
         $validatedData = $request->validate([
             'name' => 'required|unique:clients|max:255',
-            'seasonStart' => 'required',
+            'seasonStart' => 'required|date_format:d.m',
             'isMailinglistCommunication' => 'boolean',
             'weeklyServiceviewEmail' => 'boolean',
             'weeklyServiceviewContent' => ['sometimes', 'required', Rule::in(array_keys(Client::WEEKLY_CONTENTS))],
@@ -78,7 +78,7 @@ class ClientController extends Controller
             'mailReplyAddress' => 'required|email|max:255',
             'defaultServiceStart' => 'required',
             'defaultServiceEnd' => 'required'
-        ], ['activeFrom.*' => 'Bitte eine ganze Zahl von 2 bis 100 angeben.', 'leaveServiceDays.*' => 'Bitte eine ganze Zahl von 0 bis 365 angeben.']);
+        ], ['seasonStart.date_format' => 'Bitte Tag und Monat angeben, z.B. 01.03.', 'activeFrom.*' => 'Bitte eine ganze Zahl von 2 bis 100 angeben.', 'leaveServiceDays.*' => 'Bitte eine ganze Zahl von 0 bis 365 angeben.']);
 
         $client = new Client($request->all());
         $client->seasonStart = Carbon::createFromFormat('d.m', $request->get("seasonStart"));
@@ -153,7 +153,7 @@ class ClientController extends Controller
 
         $validatedData = $request->validate([
             'name' => ['required', Rule::unique('clients')->ignore((int) $id), 'max:255'],
-            'seasonStart' => 'required',
+            'seasonStart' => 'required|date_format:d.m',
             'isMailinglistCommunication' => 'boolean',
             'weeklyServiceviewEmail' => 'boolean',
             'weeklyServiceviewContent' => ['sometimes', 'required', Rule::in(array_keys(Client::WEEKLY_CONTENTS))],
@@ -166,7 +166,7 @@ class ClientController extends Controller
             'mailReplyAddress' => 'required|email|max:255',
             'defaultServiceStart' => 'required',
             'defaultServiceEnd' => 'required'
-        ], ['activeFrom.*' => 'Bitte eine ganze Zahl von 2 bis 100 angeben.', 'leaveServiceDays.*' => 'Bitte eine ganze Zahl von 0 bis 365 angeben.']);
+        ], ['seasonStart.date_format' => 'Bitte Tag und Monat angeben, z.B. 01.03.', 'activeFrom.*' => 'Bitte eine ganze Zahl von 2 bis 100 angeben.', 'leaveServiceDays.*' => 'Bitte eine ganze Zahl von 0 bis 365 angeben.']);
         
         $client = Client::findorfail($id);
         $client->fill($request->except(['id', 'module_training', 'module_training_credit', 'module_statistic', 'module_survey']));

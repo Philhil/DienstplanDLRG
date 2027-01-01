@@ -151,9 +151,9 @@ class HelperStatusTest extends TestCase
         $this->createHelper('C', 'red', [], true);
         $this->createHelper('D', 'green', ['approved' => false], true);
 
-        $stats = $this->actingAs($this->admin)->get('/statistic')->assertStatus(200)->viewData('overviewStats');
-        $this->assertEquals(1, $stats['users']);
-        $this->assertEquals(1, $stats['qualifications_users_count']->first()->users_count);
+        $stats = $this->actingAs($this->admin)->get('/statistic')->assertStatus(200)->viewData('total');
+        $this->assertEquals(1, $stats['active']);
+        $this->assertEquals(1, $this->get('/statistic?view=staff')->assertStatus(200)->viewData('staff')->first()->helpers);
     }
 
     public function test_ExportContainsOnlyHelpersOfSelectedStatus()
