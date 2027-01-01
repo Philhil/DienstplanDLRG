@@ -3,8 +3,9 @@
 @php
     use App\Statistic;
     $ofGroup = !empty($tagFilters['helper_tags']['chosen']);
-    //origin, returning and first_time belong directly below the helpers
-    $rows = array_values(array_diff(array_intersect(['services', 'helpers', 'internal', 'external', 'unassigned', 'returning', 'first_time', 'hours', 'per_helper', 'quota', 'optional_quota', 'new_members', 'trainings', 'training_participants'],
+    //these numbers are parts of "helpers", they are indented below it
+    $parts = ['internal', 'external', 'unassigned', 'returning', 'first_time'];
+    $rows = array_values(array_diff(array_intersect(['services', 'helpers', ...$parts, 'hours', 'per_helper', 'quota', 'optional_quota', 'new_members', 'trainings', 'training_participants'],
         array_keys($compared[0])), $ofGroup ? ['quota', 'optional_quota'] : []));
     $labels = array_column($compared, 'label');
 @endphp
@@ -46,7 +47,7 @@
                     <tbody>
                     @foreach($rows as $key)
                         @php [$label, $unit, $explanation] = Statistic::LABELS[$key]; @endphp
-                        <tr>
+                        <tr @class(['part' => in_array($key, $parts)])>
                             <td>{{$label}} @if($explanation)<br><small class="text-muted">{{$explanation}}</small>@endif</td>
                             @foreach($compared as $season)
                                 <td class="number">{{Statistic::format($season[$key], $unit)}}</td>
