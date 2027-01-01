@@ -26,10 +26,10 @@ use Laravel\Mcp\Server\Tool;
  */
 abstract class ClientTool extends Tool
 {
-    /** Upper limit of positions in one list, for a call that creates or changes them. */
+    /** Upper limit of positions that are changed in one call. Services from the web form can have more than MAX_POSITIONS_OF_SERVICE. */
     const MAX_POSITIONS = 200;
 
-    /** Upper limit of positions in one service, however often add_positions is called. */
+    /** Upper limit of positions in one service that is created, copied or extended, however often add_positions is called. */
     const MAX_POSITIONS_OF_SERVICE = 50;
 
     const MAX_YEARS_AHEAD = 3;

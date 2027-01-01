@@ -36,7 +36,7 @@ Grenzen:
 - Es gelten die Rechte des Admins in der gerade ausgewählten Gliederung. Sie werden bei jedem Aufruf geprüft.
 - Die acht schreibenden Werkzeuge liefern nur eine Vorschau, solange der Assistent nicht ausdrücklich `dry_run = false`
   sendet. Ob er vorher fragt, entscheidet aber der Assistent: Werkzeuge dort nicht auf „immer erlauben“ stellen.
-- Pro Liste sind höchstens 200 Positionen möglich, pro Dienst 500. Dienste dürfen höchstens 3 Jahre in der Zukunft
+- Pro Dienst sind beim Anlegen, Kopieren und Ergänzen höchstens 50 Positionen möglich, ändern lassen sich bis zu 200 auf einmal. Dienste dürfen höchstens 3 Jahre in der Zukunft
   liegen und 31 Tage dauern. Bei einem Fehler wird nichts gespeichert.
 - Fortbildungen gehen nur, wenn das Modul *Fortbildungen* für die Gliederung an ist. Sie lassen sich anlegen und kopieren, aber nicht ändern,
   höchstens 50 Positionen pro Fortbildung. Für jede Position können sich beliebig viele Mitglieder melden.

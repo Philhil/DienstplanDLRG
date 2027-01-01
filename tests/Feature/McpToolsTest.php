@@ -429,7 +429,7 @@ class McpToolsTest extends TestCase
 
         foreach ([
             [['positions' => [['qualification_id' => $foreign->id]]], 'Unknown qualification id: ' . $foreign->id . '. Nothing was saved. Valid ids: ' . $own->id . ' = Schwimmer.'],
-            [['positions' => [['qualification_id' => $own->id, 'count' => 150], ['qualification_id' => $own->id, 'count' => 51]]], 'These are 201 positions, at most 200'],
+            [['positions' => [['qualification_id' => $own->id, 'count' => 30], ['qualification_id' => $own->id, 'count' => 21]]], 'These are 51 positions, at most 50'],
             [['tag_ids' => [$tag = $this->makeTag($b, 'Fremd')->id]], 'Unknown tag id: ' . $tag],
             [['date' => Carbon::yesterday()->format('Y-m-d 10:00')], 'date'],
             [['date' => '12.07.2099'], 'date'],
@@ -497,12 +497,12 @@ class McpToolsTest extends TestCase
         $service = $this->makeService($a, '+1 day');
         $add = fn ($count) => ['service_id' => $service->id, 'positions' => [['qualification_id' => $id, 'count' => $count]]];
 
-        $this->ask($admin, AddPositions::class, $add(200));
+        $this->ask($admin, AddPositions::class, $add(20));
         $this->assertSame(0, $service->positions()->count());
-        $this->save($admin, AddPositions::class, $add(200));
-        $this->assertSame([200, 200], array_values(array_intersect_key($this->save($admin, AddPositions::class, $add(200)), ['positions_before' => 1, 'added_total' => 1])));
-        $this->assertFails($admin, AddPositions::class, $add(101), 'The service already has 400 positions, at most 500');
-        $this->assertSame([400, 2], [$service->positions()->count(), ActivityLog::count()]);
+        $this->save($admin, AddPositions::class, $add(20));
+        $this->assertSame([20, 20], array_values(array_intersect_key($this->save($admin, AddPositions::class, $add(20)), ['positions_before' => 1, 'added_total' => 1])));
+        $this->assertFails($admin, AddPositions::class, $add(11), 'The service already has 40 positions, at most 50');
+        $this->assertSame([40, 2], [$service->positions()->count(), ActivityLog::count()]);
     }
 
     public function test_change_positions()
