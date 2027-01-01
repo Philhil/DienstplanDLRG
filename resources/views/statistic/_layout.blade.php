@@ -20,6 +20,7 @@
         .stat-tile .value { font-size: 30px; line-height: 1.3; color: #222; }
         .stat-tile small { display: block; color: #666; }
         .stat-table td.number, .stat-table th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .stat-table tr.part td:first-child { padding-left: 36px; box-shadow: inset 20px 0 0 #fff, inset 23px 0 0 #2a78d6; }
         .stat-chart { position: relative; height: 260px; }
         .stat-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; border: 1px solid #bbb; color: #333; white-space: nowrap; }
         .stat-badge.train { border-color: #b3261e; background-color: #fdecea; color: #8c1d18; font-weight: bold; }
