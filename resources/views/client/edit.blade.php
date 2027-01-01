@@ -164,6 +164,19 @@
                                     </div>
                                 </td>
                             </tr>
+                            @if(config('mcp.enabled'))
+                            <tr class="strikeout">
+                                <td>KI-Assistent (MCP)</td>
+                                <td>
+                                    <p>Admins dieser Gliederung können einen KI-Assistenten wie Claude oder ChatGPT über die Schnittstelle MCP (Model Context Protocol) verbinden, der Dienste und Fortbildungen anlegt und kopiert, Positionen von Diensten ändert sowie News (mit Mail an die Mitglieder) und Termine anlegt. Sie finden das in ihrem Profil. Der Anbieter des Assistenten erhält Dienste und Fortbildungen mit Ort, Bemerkungen und Beschreibung, Qualifikationen und Tags, aber keine Daten von Nutzern wie Name oder Handynummer.</p>
+                                </td>
+                                <td>
+                                    <div class="switch">
+                                        <label><input type="checkbox" id="module_assistant" @if($client->module_assistant)checked=""@endif @if(!\Illuminate\Support\Facades\Auth::user()->isSuperAdmin())disabled=""@endif><span class="lever"></span></label>
+                                    </div>
+                                </td>
+                            </tr>
+                            @endif
                         </tbody>
                     </table>
                 </div>

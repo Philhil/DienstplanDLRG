@@ -30,6 +30,11 @@ class ActivityLog extends Model
     const USER_UPDATED = 'user.updated';
     const USER_DELETED = 'user.deleted';
     const CLIENT_MODULES = 'client.modules';
+    const ASSISTANT_CREATED = 'assistant.created';
+    const ASSISTANT_CHANGED = 'assistant.changed';
+    const ASSISTANT_TRAINING_CREATED = 'assistant.training_created';
+    const ASSISTANT_NEWS_CREATED = 'assistant.news_created';
+    const ASSISTANT_CALENDAR_CREATED = 'assistant.calendar_created';
 
     const ACTION_LABELS = [
         self::HELPER_STATUS => 'Einsatzstatus geändert',
@@ -46,6 +51,11 @@ class ActivityLog extends Model
         self::USER_UPDATED => 'Benutzerdaten geändert',
         self::USER_DELETED => 'Benutzer gelöscht',
         self::CLIENT_MODULES => 'Module geändert',
+        self::ASSISTANT_CREATED => 'Dienst mit KI-Assistent angelegt',
+        self::ASSISTANT_CHANGED => 'Dienst mit KI-Assistent geändert',
+        self::ASSISTANT_TRAINING_CREATED => 'Fortbildung mit KI-Assistent angelegt',
+        self::ASSISTANT_NEWS_CREATED => 'News mit KI-Assistent angelegt',
+        self::ASSISTANT_CALENDAR_CREATED => 'Termin mit KI-Assistent angelegt',
     ];
 
     const FIELD_LABELS = [
@@ -70,6 +80,12 @@ class ActivityLog extends Model
         'module_training_credit' => 'Modul Fortbildungspunkte',
         'module_statistic' => 'Modul Statistik',
         'module_survey' => 'Modul Abfragen',
+        'module_assistant' => 'Modul KI-Assistent',
+        'service' => 'Dienst',
+        'training' => 'Fortbildung',
+        'news' => 'News',
+        'calendar' => 'Termin',
+        'service_change' => 'Änderung',
     ];
 
     const SUBJECT_TYPES = [

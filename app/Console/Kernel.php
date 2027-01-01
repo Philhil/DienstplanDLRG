@@ -31,6 +31,12 @@ class Kernel extends ConsoleKernel
         $schedule->command('SendServicePDF')->cron('0 7 * * 1');
         $schedule->command('activitylog:cleanup')->daily()->at('00:30');
 
+        if(config('mcp.enabled'))
+        {
+            $schedule->command('passport:purge')->daily()->at('00:30');
+            $schedule->command('mcp:purge-clients')->daily()->at('00:45');
+        }
+
         if(env("IS_DEMO", false))
         {
             $schedule->command('demo:createDemoClient')->daily()->at('03:00');

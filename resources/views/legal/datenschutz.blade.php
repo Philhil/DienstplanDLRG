@@ -14,7 +14,7 @@
 
                 <p>Die verwendeten Begriffe sind nicht geschlechtsspezifisch.</p>
 
-                <p>Stand: 28. Dezember 2026</p>
+                <p>Stand: 1. Januar 2027</p>
                 <h2>Inhaltsübersicht</h2>
                 <ul class="index">
                     <li><a class="index-link" href="#m1870">Einleitung</a></li>
@@ -25,6 +25,8 @@
                     <li><a class="index-link" href="#m12">Löschung von Daten</a></li>
                     <li><a class="index-link" href="#profilbilder">Profilbilder</a></li>
                     <li><a class="index-link" href="#aenderungsprotokoll">Änderungsprotokoll</a></li>
+                    @if(config('mcp.enabled'))<li><a class="index-link" href="#ki-assistent">KI-Assistenten der Administratoren</a></li>@endif
+
                     <li><a class="index-link" href="#m134">Einsatz von Cookies</a></li>
                     <li><a class="index-link" href="#m225">Bereitstellung des Onlineangebotes und Webhosting</a></li>
                     <li><a class="index-link" href="#m17">Newsletter und elektronische Benachrichtigungen</a></li>
@@ -212,6 +214,13 @@
                         (Art. 21 DSGVO).
                     </li>
                 </ul>
+
+                @if(config('mcp.enabled'))
+                <h2 id="ki-assistent">KI-Assistenten der Administratoren</h2>
+                <p>Administratoren können einen KI-Assistenten (z.B. Claude oder ChatGPT) mit dem Portal verbinden. Dessen Anbieter
+                    erhält Angaben zu Diensten und Fortbildungen, aber keine Namen oder Kontaktdaten aus den Benutzerkonten. Nur wenn in
+                    freien Texten wie Bemerkungen oder Beschreibungen Personen genannt sind, werden diese Angaben mit übermittelt.</p>
+                @endif
 
                 <h2 id="m134">Einsatz von Cookies</h2>
                 <p>Cookies sind Textdateien, die Daten von besuchten Websites oder Domains enthalten und von einem

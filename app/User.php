@@ -9,11 +9,15 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
+use Laravel\Passport\Passport;
 
-class User extends Authenticatable
+class User extends Authenticatable implements OAuthenticatable
 {
     use Notifiable;
     use HasFactory;
+    use HasApiTokens; //its clients() is replaced by the one below
 
     protected static function boot(): void
     {
@@ -27,6 +31,7 @@ class User extends Authenticatable
 
         //the database also deletes the memberships
         static::deleted(function ($user) {
+            $user->revokeMcpConnections();
             Tag::removeOrphans();
             DB::afterCommit(fn () => ProfilePicture::delete($user));
         });
@@ -100,6 +105,37 @@ class User extends Authenticatable
             return true;
         }
         return false;
+    }
+
+    /** AI assistants work with the rights of an approved admin of the current client, if this client has switched them on. */
+    public function canUseMcp()
+    {
+        return config('mcp.enabled') && $this->approved && $this->isAdminOfClient($this->currentclient_id)
+            && $this->currentclient()?->module_assistant;
+    }
+
+    /** The own connections, one per application. The access token expires soon, a connection lives as long as it can be refreshed. */
+    public function mcpConnections()
+    {
+        return $this->tokens()->where('revoked', false)
+            ->where(function ($query) {
+                $query->where('expires_at', '>', now())
+                    ->orWhereHas('refreshToken', function ($query) {
+                        $query->where('revoked', false)->where('expires_at', '>', now());
+                    });
+            })
+            ->with('client')->latest()->get()->unique('client_id');
+    }
+
+    /** End the access of all connected AI assistants or only of one application. */
+    public function revokeMcpConnections($clientId = null)
+    {
+        $own = ['user_id' => $this->id] + ($clientId ? ['client_id' => $clientId] : []);
+
+        Passport::authCode()->newQuery()->where($own)->update(['revoked' => true]);
+        Passport::refreshToken()->newQuery()
+            ->whereIn('access_token_id', Passport::token()->newQuery()->where($own)->select('id'))->update(['revoked' => true]);
+        Passport::token()->newQuery()->where($own)->update(['revoked' => true]);
     }
 
     public function isApprovedMemberOfClient($clientId)

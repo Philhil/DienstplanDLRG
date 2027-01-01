@@ -61,7 +61,8 @@
             <div class="form-group {{ $errors->has('comment') ? 'has-error' : ''}}">
                 <div class="form-line">
                     {{ html()->label('Bemerkung:', 'comment') }}
-                    {{ html()->textarea('comment')->class('form-control no-resize')->placeholder("Bemerkung...")->rows(2) }}
+                    {{-- html()->textarea() would print the text unescaped --}}
+                    <textarea class="form-control no-resize" name="comment" id="comment" placeholder="Bemerkung..." rows="2">{{ old('comment', $service->comment) }}</textarea>
                     {!! $errors->first('comment', '<p class="help-block">:message</p>') !!}
                 </div>
             </div>

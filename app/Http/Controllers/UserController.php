@@ -184,7 +184,10 @@ class UserController extends Controller
         $ownTags = Auth::id() == $user->id
             ? $user->client_user()->where('client_id', Auth::user()->currentclient_id)->withVisibleTags()->first()?->tags : null;
 
-        return view('user.profile', compact('ownTags', 'qualfication_credits', 'all_qualfications_where_trainings_exsist_and_user_has', 'years'))->with('user', $user);
+        //null hides the card: only admins see it, in their own profile. The routes are missing if the route cache is older than the switch
+        $assistantConnections = Auth::id() == $user->id && $user->canUseMcp() && Route::has('assistant.destroy') ? $user->mcpConnections() : null;
+
+        return view('user.profile', compact('ownTags', 'assistantConnections', 'qualfication_credits', 'all_qualfications_where_trainings_exsist_and_user_has', 'years'))->with('user', $user);
     }
 
     /**

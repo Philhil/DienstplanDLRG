@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\OnCreateNews;
+use App\Actions\CreateNews;
 use App\News;
 use App\Qualification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class NewsController extends Controller
 {
@@ -58,16 +57,7 @@ class NewsController extends Controller
         $tags = $this->requestedTags($request);
         $qualification_ids = $this->ownQualificationIds($request);
 
-        $news = new News($request->all());
-        $news['user_id'] = Auth::user()->id;
-        $news['client_id'] = Auth::user()->currentclient_id;
-        DB::transaction(function () use ($news, $qualification_ids, $tags) {
-            $news->save();
-            $news->qualifications()->sync($qualification_ids);
-            $news->syncTags($tags);
-        });
-
-        event(new OnCreateNews($news));
+        app(CreateNews::class)->create($request->only(['title', 'content']), $qualification_ids, $tags);
 
         return redirect(action('NewsController@index'));
     }

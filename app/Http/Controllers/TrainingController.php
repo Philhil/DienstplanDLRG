@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Credit;
+use App\Actions\CreateTraining;
 use App\Position;
 use App\Qualification;
 use App\Tag;
@@ -109,50 +109,31 @@ class TrainingController extends Controller
 
         if(Auth::user()->isAdmin()  || Auth::user()->isTrainingEditor()) {
             $tags = $this->requestedTags($request);
-            $training = new Training();
-            $training->date = Carbon::createFromFormat('Y-m-d\TH:i', $request->get('date'));
-            $training->dateEnd = empty($request->get('dateEnd')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('dateEnd'));
-            $training->title = $request->get('title');
-            $training->content = empty($request->get('content')) ? "" : $request->get('content');
-            $training->sendbydatetime = empty($request->get('sendbydatetime')) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get('sendbydatetime'));
-            $training->location = $request->get('location');
-            $training->client_id = Auth::user()->currentclient_id;
-            $training->save();
-            $training->syncTags($tags);
-
-            //add positions of training
-            if ($request->has('qualification') && $request->get('qualification')) {
-                $qualifications = $request->get('qualification');
-                $position_comment = $request->get('position_comment');
-                $credits = $request->input('credit');
-
-                for ($i = 0; $i < count($qualifications); $i++ ) {
-
-                    if (Qualification::where(['id' => $qualifications[$i], 'client_id' => Auth::user()->currentclient_id])->count() > 0) {
-                        $position = new Position();
-                        $position->training_id = $training->id;
-                        $position->service_id = null;
-                        $position->qualification_id = $qualifications[$i];
-                        $position->requiredposition = false;
-                        $position->user_id = null;
-                        $position->comment = $position_comment[$i];
-                        $position->save();
-
-                        //add credit
-                        $credit = new Credit();
-                        $credit->position_id = $position->id;
-                        $credit->qualification_id = $position->qualification_id;
-                        $credit->points = !is_numeric($credits[$i]) ? 1 : $credits[$i];
-                        $credit->save();
-                    }
-                }
-            }
+            $date = fn ($field) => empty($request->get($field)) ? null : Carbon::createFromFormat('Y-m-d\TH:i', $request->get($field));
+            app(CreateTraining::class)->create([
+                'date' => $date('date'),
+                'dateEnd' => $date('dateEnd'),
+                'title' => $request->get('title'),
+                'content' => $request->get('content') ?: '',
+                'sendbydatetime' => $date('sendbydatetime'),
+                'location' => $request->get('location'),
+            ], $this->requestedPositions($request), $tags);
 
             Session::flash('successmessage', ' Neue Fortbildung erfolgreich angelegt');
             return redirect(action('TrainingController@create'));
         }
 
         abort(402, "Nope.");
+    }
+
+    /** @return array the rows of the form, as for App\Actions\CreateTraining */
+    private function requestedPositions(Request $request): array
+    {
+        return collect($request->get('qualification'))->values()->map(fn ($qualification, $i) => [
+            'qualification_id' => $qualification,
+            'comment' => $request->input('position_comment')[$i] ?? null,
+            'points' => $request->input('credit')[$i] ?? null,
+        ])->all();
     }
 
     /**
@@ -236,29 +217,7 @@ class TrainingController extends Controller
 
             //If there are more qualifications than position: User has Add new Positions
             $poscount = empty($positions) ? 0 : count($positions);
-            if ($poscount < count($qualifications))
-            {
-                for ($i = $poscount; $i < count($qualifications); $i++ )
-                {
-                    if (Qualification::where(['id' => $qualifications[$i], 'client_id' => Auth::user()->currentclient_id])->count() > 0) {
-                        $position = new Position();
-                        $position->training_id = $training->id;
-                        $position->service_id = null;
-                        $position->qualification_id = $qualifications[$i];
-                        $position->requiredposition = false;
-                        $position->user_id = null;
-                        $position->comment = $position_comment[$i];
-                        $position->save();
-
-                        //add credit
-                        $credit = new Credit();
-                        $credit->position_id = $position->id;
-                        $credit->qualification_id = $position->qualification_id;
-                        $credit->points = !is_numeric($credits[$i]) ? 1 : $credits[$i];
-                        $credit->save();
-                    }
-                }
-            }
+            app(CreateTraining::class)->addPositions($training, array_slice($this->requestedPositions($request), $poscount));
 
             //are there changed positions
             for ($i = 0; $i < $poscount; $i++ ) {

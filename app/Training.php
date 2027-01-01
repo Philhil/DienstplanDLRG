@@ -53,4 +53,10 @@ class Training extends Model
     {
         return $this->hasMany(Training_user::class, 'training_id', 'id');
     }
+
+    /** The description without HTML, paragraphs and lists as lines. */
+    public function contentText(): ?string
+    {
+        return PlainText::fromHtml($this->content);
+    }
 }

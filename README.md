@@ -197,6 +197,9 @@ $user = \App\User::create(['name' => 'LastName','first_name' => 'FirstName','ema
 \App\Client_user::create(['client_id' => $client->id, 'user_id' => $user->id, 'isAdmin' => 1,'isTrainingEditor' => 1]);
 ```
 
+#### AI assistant (MCP server, optional)
+Admins can create and change services with an AI assistant. It is off by default, setup see [docs/mcp.md](docs/mcp.md) (German).
+
 #### Cron and Autostart
 <code>crontab -e</code> and paste:
 <pre>* * * * * php /path-to-your-project/artisan schedule:run >> /dev/null 2>&1</pre>
