@@ -81,11 +81,10 @@ class ImportantPagesTest extends BrowserTestCase
     public function test_change_the_start_of_the_season()
     {
         $this->browse(function (Browser $browser) {
-            $client = $this->admin->currentclient();
-            $this->login($browser, $this->admin, "/client/{$client->id}/edit")->assertInputValue('seasonStart', $client->seasonStart->format('d.m'))
+            $this->login($browser, $this->admin, "/client/{$this->client->id}/edit")->assertInputValue('seasonStart', '01.01')
                 ->type('seasonStart', '01.03')->assertInputValue('seasonStart', '01.03')->press('Speichern')->waitForText('gespeichert!');
 
-            $this->assertSame('01.03', $client->fresh()->seasonStart->format('d.m'));
+            $this->assertSame('01.03', $this->client->fresh()->seasonStart->format('d.m'));
         });
     }
 
