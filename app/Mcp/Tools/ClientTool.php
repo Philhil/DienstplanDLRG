@@ -210,7 +210,8 @@ abstract class ClientTool extends Tool
      */
     protected function plainText($text)
     {
-        $text = preg_replace('/<[a-z\/!?][^>]*>/i', '', (string) $text);
+        $text = preg_replace('/<((?:https?:\/\/|mailto:)[^<>\s"\']+|[^<>\s"\'=]+@[^<>\s"\'=]+)>/i', '$1', (string) $text); //addresses are often written like tags
+        $text = preg_replace('/<[a-z\/!?][^>]*>/i', '', $text);
         $text = str_replace(['<', '>', '\\'], ['‹', '›', '/'], $text);
         $text = trim(preg_replace('/[\p{Cc}\p{Z}]+/u', ' ', $text));
 

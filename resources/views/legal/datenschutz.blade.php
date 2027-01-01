@@ -223,7 +223,8 @@
                     Administrator selbst ein und kann sie jederzeit in seinem Profil trennen.</p>
                 <p>Der Anbieter des Assistenten erhält den Namen der Gliederung, Qualifikationen und Tags sowie Dienste und
                     Fortbildungen mit Zeiten, Orten, Bemerkungen und Beschreibungen. Ob eine Position frei oder eingeteilt ist, wird
-                    übermittelt, aber nicht, wer eingeteilt ist. Namen, E-Mail-Adressen, Telefonnummern und der Einsatzstatus der
+                    übermittelt, aber nicht, wer eingeteilt ist. Beim Anlegen von News und Terminen erhält er außerdem die Anzahl der
+                    Mailempfänger und der Termine am selben Tag. Namen, E-Mail-Adressen, Telefonnummern und der Einsatzstatus der
                     Mitglieder werden vom Portal nicht übermittelt. Bemerkungen und Beschreibungen sind freie Texte. Haben
                     Administratoren dort Angaben zu Personen eingetragen, werden sie mit übermittelt.</p>
 

@@ -7,6 +7,7 @@ use App\ActivityLog;
 use App\Calendar;
 use App\Client;
 use App\Client_user;
+use App\Events\OnCreateNews;
 use App\Mail\NewsToMail;
 use App\Mcp\DienstplanServer;
 use App\Mcp\Tools\AddPositions;
@@ -33,6 +34,7 @@ use App\Training_user;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
@@ -139,7 +141,7 @@ class McpToolsTest extends TestCase
             'get_training' => ['training_id' => $training?->id],
             'create_training' => ['title' => 'Kurs', 'date' => $this->tomorrow(), 'positions' => $positions],
             'copy_training' => ['training_id' => $training?->id, 'date' => $this->tomorrow()],
-            'create_news' => ['title' => 'Neuigkeit', 'text' => 'Hallo'],
+            'create_news' => ['title' => 'Neuigkeit', 'text' => 'Hallo', 'recipients' => 'everybody'],
             'create_calendar_entry' => ['title' => 'Grillen', 'date' => $this->tomorrow()],
         ];
     }
@@ -363,28 +365,38 @@ class McpToolsTest extends TestCase
         Client_user::where('user_id', $blocked->id)->update(['approved' => false]);
         $driver = $this->makeQualification($a, 'Bootsführer');
         Qualification_user::create(['qualification_id' => $driver->id, 'user_id' => $helper->id]);
-        $arguments = ['title' => 'Sommerfest', 'text' => "Hallo & willkommen\n<script>evil()</script>&ltimg src=x&gtBis bald", 'tag_ids' => [$this->makeTag($a, 'Feste')->id]];
+        $arguments = ['title' => 'Sommerfest', 'recipients' => 'everybody', 'text' => "Hallo & willkommen\n<script>evil()</script>&ltimg src=x&gtInfos: <fest@example.org> <https://example.org/a?b=c>", 'tag_ids' => [$this->makeTag($a, 'Feste')->id]];
 
         $preview = $this->ask($admin, CreateNews::class, $arguments);
         $this->assertSame(['everybody in the client', '2', ['Feste']], [$preview['mail_to'], $preview['mail_count'], $preview['news']['tags']]);
+        $text = 'evil()Infos: fest@example.org https://example.org/a?b=c';
+        $this->assertSame("Hallo & willkommen\n" . $text, $preview['news']['text']); //what is sent, not what was typed
         $foreign = $this->makeQualification($this->makeClient('B'), 'Fremd');
-        $this->assertFails($admin, CreateNews::class, ['qualification_ids' => [$foreign->id]] + $arguments, 'Unknown qualification id'); //never everybody instead
+        //never everybody instead
+        foreach ([['qualification_ids' => [$foreign->id], 'recipients' => 'qualifications'], ['qualification_ids' => [$driver->id]], ['qualification_id' => $driver->id],
+            ['recipients' => 'qualifications'], ['recipients' => 'qualifications', 'qualification_ids' => []], ['recipients' => null]] as $wrong) {
+            $this->assertFails($admin, CreateNews::class, $wrong + $arguments, isset($wrong['qualification_ids'][0]) && $wrong['qualification_ids'][0] == $foreign->id ? 'Unknown qualification id' : 'field');
+        }
         $this->assertFails($admin, CreateNews::class, ['text' => '<p> </p>'] + $arguments, 'text is missing');
         $this->assertSame([0, 0], [News::count(), ActivityLog::count()]);
         Mail::assertNothingOutgoing();
 
         $this->save($admin, CreateNews::class, $arguments);
         $news = News::sole();
-        $this->assertSame([$a->id, $admin->id, '<p>Hallo &amp; willkommen</p>' . "\n" . '<p>evil()Bis bald</p>', ['Feste']], [$news->client_id, $news->user_id, $news->content, $news->tags->pluck('name')->all()]);
+        $this->assertSame([$a->id, $admin->id, '<p>Hallo &amp; willkommen</p>' . "\n" . '<p>' . $text . '</p>', ['Feste']], [$news->client_id, $news->user_id, $news->content, $news->tags->pluck('name')->all()]);
         Mail::assertQueued(NewsToMail::class, 2);
         $this->assertFails($admin, CreateNews::class, $arguments, 'already published');
         Mail::assertQueued(NewsToMail::class, 2);
         $this->assertSame('Änderung: Mail an alle', ActivityLog::sole()->changeLines()[1]);
 
-        $answer = $this->save($admin, CreateNews::class, ['title' => 'Boot', 'qualification_ids' => [$driver->id]] + $arguments);
+        $answer = $this->save($admin, CreateNews::class, ['title' => 'Boot', 'recipients' => 'qualifications', 'qualification_ids' => [$driver->id]] + $arguments);
         $this->assertSame(['members with: Bootsführer', '1'], [$answer['mail_to'], $answer['mail_count']]);
         Mail::assertQueued(NewsToMail::class, fn ($mail) => $mail->hasTo($helper->email) && News::latest('id')->first()->title === 'Boot');
         Mail::assertQueued(NewsToMail::class, 3);
+
+        //an error with the mails comes after saving, so a second try would be wrong
+        Event::listen(OnCreateNews::class, fn () => throw new \RuntimeException('mail server'));
+        $this->assertFails($admin, CreateNews::class, ['title' => 'Fehler'] + $arguments, 'was published, but');
     }
 
     public function test_create_calendar_entry()
