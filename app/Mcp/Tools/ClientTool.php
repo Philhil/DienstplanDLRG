@@ -30,7 +30,7 @@ abstract class ClientTool extends Tool
     const MAX_POSITIONS = 200;
 
     /** Upper limit of positions in one service, however often add_positions is called. */
-    const MAX_POSITIONS_OF_SERVICE = 500;
+    const MAX_POSITIONS_OF_SERVICE = 50;
 
     const MAX_YEARS_AHEAD = 3;
 
