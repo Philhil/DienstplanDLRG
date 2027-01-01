@@ -23,6 +23,7 @@ class McpDisabledTest extends TestCase
         foreach (['/mcp', '/oauth/authorize', '/assistant', '/.well-known/oauth-authorization-server'] as $url) {
             $this->actingAs($admin)->get($url)->assertNotFound();
         }
+        $this->get('/datenschutz')->assertOk()->assertDontSee('KI-Assistent');
         $this->postJson('/mcp')->assertNotFound();
         $this->postJson('/oauth/register')->assertNotFound();
         $this->get('/user/' . $admin->id)->assertOk()->assertDontSee('KI-Assistent');

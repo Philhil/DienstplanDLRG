@@ -14,7 +14,7 @@
 
                 <p>Die verwendeten Begriffe sind nicht geschlechtsspezifisch.</p>
 
-                <p>Stand: 28. Dezember 2026</p>
+                <p>Stand: 1. Januar 2027</p>
                 <h2>Inhaltsübersicht</h2>
                 <ul class="index">
                     <li><a class="index-link" href="#m1870">Einleitung</a></li>
@@ -25,6 +25,8 @@
                     <li><a class="index-link" href="#m12">Löschung von Daten</a></li>
                     <li><a class="index-link" href="#profilbilder">Profilbilder</a></li>
                     <li><a class="index-link" href="#aenderungsprotokoll">Änderungsprotokoll</a></li>
+                    @if(config('mcp.enabled'))<li><a class="index-link" href="#ki-assistent">KI-Assistenten der Administratoren</a></li>@endif
+
                     <li><a class="index-link" href="#m134">Einsatz von Cookies</a></li>
                     <li><a class="index-link" href="#m225">Bereitstellung des Onlineangebotes und Webhosting</a></li>
                     <li><a class="index-link" href="#m17">Newsletter und elektronische Benachrichtigungen</a></li>
@@ -212,6 +214,33 @@
                         (Art. 21 DSGVO).
                     </li>
                 </ul>
+
+                @if(config('mcp.enabled'))
+                <h2 id="ki-assistent">KI-Assistenten der Administratoren</h2>
+                <p>Administratoren einer Gliederung können einen KI-Assistenten eines anderen Anbieters (z.B. Claude von Anthropic
+                    oder ChatGPT von OpenAI) mit dem Portal verbinden, wenn die Funktion für ihre Gliederung eingeschaltet ist. Der
+                    Assistent hilft beim Anlegen und Ändern von Diensten, Fortbildungen, News und Terminen. Die Verbindung richtet der
+                    Administrator selbst ein und kann sie jederzeit in seinem Profil trennen.</p>
+                <p>Der Anbieter des Assistenten erhält den Namen der Gliederung, Qualifikationen und Tags sowie Dienste und
+                    Fortbildungen mit Zeiten, Orten, Bemerkungen und Beschreibungen. Ob eine Position frei oder eingeteilt ist, wird
+                    übermittelt, aber nicht, wer eingeteilt ist. Namen, E-Mail-Adressen, Telefonnummern und der Einsatzstatus der
+                    Mitglieder werden vom Portal nicht übermittelt. Bemerkungen und Beschreibungen sind freie Texte. Haben
+                    Administratoren dort Angaben zu Personen eingetragen, werden sie mit übermittelt.</p>
+
+                <ul class="m-elements">
+                    <li><strong>Verarbeitete Datenarten:</strong> Inhaltsdaten (Angaben zu Diensten und Fortbildungen), interne
+                        Nummer des Administrators im Zugriffsschlüssel, Protokolldaten (Änderungen stehen im Änderungsprotokoll).
+                    </li>
+                    <li><strong>Betroffene Personen:</strong> Administratoren, die einen Assistenten verbinden. Andere Personen nur,
+                        wenn sie in freien Texten genannt sind.
+                    </li>
+                    <li><strong>Zwecke der Verarbeitung:</strong> Erleichterung der Dienstplanung.</li>
+                    <li><strong>Empfänger:</strong> der Anbieter, den der Administrator auswählt. Er kann seinen Sitz außerhalb der EU
+                        haben, zum Beispiel in den USA. Für die Verarbeitung dort gilt seine Datenschutzerklärung.
+                    </li>
+                    <li><strong>Rechtsgrundlagen:</strong> Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f. DSGVO).</li>
+                </ul>
+                @endif
 
                 <h2 id="m134">Einsatz von Cookies</h2>
                 <p>Cookies sind Textdateien, die Daten von besuchten Websites oder Domains enthalten und von einem

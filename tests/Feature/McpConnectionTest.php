@@ -193,6 +193,7 @@ class McpConnectionTest extends TestCase
         foreach ($urls as $url) {
             $this->get($url)->assertOk()->assertDontSee('Das Passwort ist öffentlich');
         }
+        $this->get('/datenschutz')->assertOk()->assertSee('KI-Assistenten der Administratoren');
         $_SERVER['IS_DEMO'] = 'true'; //set back by UsesClients
         foreach ($urls as $url) {
             $this->get($url)->assertOk()->assertSee('Das Passwort ist öffentlich');
