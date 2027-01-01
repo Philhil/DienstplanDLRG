@@ -569,6 +569,26 @@ class McpToolsTest extends TestCase
         $this->assertSame([2, 2, 2], [Service::count(), Position::count(), Position::where('requiredposition', 1)->count()]);
     }
 
+    public function test_tags_of_other_clients_stay_hidden_even_with_wrong_data()
+    {
+        $a = $this->makeClient('A');
+        $qualification = $this->makeQualification($a);
+        $service = $this->makeService($a, '+1 day');
+        $this->makePosition($service, $qualification);
+        $training = $this->makeTraining($a, $qualification);
+        $admin = $this->makeMember($a->fresh(), true);
+        $own = $this->makeTag($a, 'Eigen');
+        $foreign = $this->makeTag($this->makeClient('B'), 'Fremd');
+        foreach ([$service, $training] as $object) {
+            $object->tags()->attach([$own->id, $foreign->id]);
+        }
+
+        foreach ([[CopyService::class, 'service'], [CopyTraining::class, 'training']] as [$tool, $key]) {
+            $answer = $this->save($admin, $tool, [$key . '_id' => $$key->id, 'date' => $this->tomorrow()]);
+            $this->assertSame([['Eigen'], ['Eigen']], [$answer['copied_from']['tags'], $answer[$key]['tags']]);
+        }
+    }
+
     public function test_rights_are_checked_at_every_call()
     {
         $a = $this->makeClient('A');

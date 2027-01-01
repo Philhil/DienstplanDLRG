@@ -45,6 +45,6 @@ class CopyTraining extends ClientTool
             'location' => $this->plainText($input['location'] ?? $source->location),
             'content' => isset($input['description']) ? $this->html($input['description']) : $source->content,
         ], array_map(fn ($position) => ['comment' => $this->plainText($position['comment'])] + $position, $positions),
-            $source->tags->pluck('id')->all(), $input['dry_run'] ?? true);
+            $this->tagsOf($source)->pluck('id')->all(), $input['dry_run'] ?? true);
     }
 }

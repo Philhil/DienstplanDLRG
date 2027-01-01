@@ -55,6 +55,6 @@ class CopyService extends ClientTool
             'location' => $this->plainText($input['location'] ?? $source->location),
             'comment' => $this->plainText($input['comment'] ?? $source->comment),
             'hastoauthorize' => $source->hastoauthorize,
-        ], $positions, $source->tags->pluck('id')->all(), $input['dry_run'] ?? true);
+        ], $positions, $this->tagsOf($source)->pluck('id')->all(), $input['dry_run'] ?? true);
     }
 }

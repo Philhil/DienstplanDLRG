@@ -33,7 +33,7 @@ trait HandlesTrainings
             'title' => $training->title,
             'location' => $training->location ?: null,
             'description' => $training->contentText(),
-            'tags' => $training->tags->pluck('name')->all(),
+            'tags' => $this->tagsOf($training)->pluck('name')->all(),
         ];
     }
 

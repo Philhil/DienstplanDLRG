@@ -171,6 +171,12 @@ abstract class ClientTool extends Tool
         ] + ($change === null ? [] : ['service_change' => ['old' => null, 'new' => $change]]));
     }
 
+    /** Never a tag of another client, even if the database contains such a link by mistake. */
+    protected function tagsOf(Service|Training $object)
+    {
+        return $object->tags->where('client_id', Auth::user()->currentclient_id)->values();
+    }
+
     protected function serviceData(Service $service): array
     {
         return ($service->exists ? ['id' => $service->id, 'link' => route('service.edit', $service->id)] : []) + [
@@ -179,7 +185,7 @@ abstract class ClientTool extends Tool
             'location' => $service->location ?: null,
             'comment' => $service->comment ?: null,
             'hastoauthorize' => (bool) $service->hastoauthorize,
-            'tags' => $service->tags->pluck('name')->all(),
+            'tags' => $this->tagsOf($service)->pluck('name')->all(),
         ];
     }
 
