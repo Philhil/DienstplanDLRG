@@ -147,6 +147,23 @@ class BlockMemberTest extends TestCase
         $this->assertSame([1, 1], [$page->viewData('countNoVote'), $page->viewData('countAccept')]);
     }
 
+    public function test_statistic_keeps_what_a_blocked_member_did()
+    {
+        $client = $this->makeClient('A');
+        [$member, $idle] = [$this->makeMember($client), $this->makeMember($client)];
+        $this->makePosition($this->makeService($client, ['date' => now()->subDays(3)]), $this->makeQualification($client, 'Wache'), ['user_id' => $member->id]);
+        foreach ([$member, $idle] as $user) {
+            $this->membership($client, $user)->forceFill(['helperOriginType' => 'internal', 'approved' => false, 'blocked_at' => now()])->save();
+        }
+
+        $statistic = new \App\Statistic($client);
+        [$from, $to] = [now()->subDays(10), now()];
+        $numbers = $statistic->numbers($from, $to);
+        $this->assertSame([1, 1, 0], [$numbers['helpers'], $numbers['internal'], $numbers['new_members']]);
+        $this->assertSame(0, $statistic->total()['active']);
+        $this->assertSame([[$member->name, 'intern', 1]], $statistic->helpers($from, $to)->map(fn ($row) => [$row->name, $row->origin, $row->services])->all());
+    }
+
     public function test_name_stays_in_services_but_nothing_new_reaches_the_member()
     {
         $client = $this->makeClient('A');

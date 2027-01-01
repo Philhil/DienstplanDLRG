@@ -333,13 +333,15 @@ class Statistic
             ->selectRaw('user_id, count(*) services, coalesce(sum(minutes), 0) / 60 hours')->get()->keyBy('user_id');
         $positions = $this->assignments($from, $to)->groupBy('positions.user_id', 'positions.qualification_id')
             ->selectRaw('positions.user_id, positions.qualification_id, count(*) number')->get()->groupBy('user_id');
-        $members = $this->ofHelpers($this->client->user(), 'users.id')->pluck('client_user.helperOriginType', 'users.id');
+        $members = $this->ofHelpers($this->client->user(), 'users.id')->pluck('users.id');
+        //as in origins(): blocked members keep their origin
+        $origins = DB::table('client_user')->where('client_id', $this->client->id)->pluck('helperOriginType', 'user_id');
 
-        return User::whereIn('id', $members->keys()->merge($totals->keys())->unique())->orderBy('name')->orderBy('first_name')
+        return User::whereIn('id', $members->merge($totals->keys())->unique())->orderBy('name')->orderBy('first_name')
             ->get(['id', 'name', 'first_name'])->map(fn ($user) => (object) [
                 'name' => $user->name,
                 'first_name' => $user->first_name,
-                'origin' => Client_user::ORIGIN_LABELS[$members[$user->id] ?? null] ?? 'nicht zugeteilt',
+                'origin' => Client_user::ORIGIN_LABELS[$origins[$user->id] ?? null] ?? 'nicht zugeteilt',
                 'services' => $totals[$user->id]->services ?? 0,
                 'hours' => $totals[$user->id]->hours ?? 0,
                 'positions' => isset($positions[$user->id]) ? $positions[$user->id]->pluck('number', 'qualification_id') : collect(),
