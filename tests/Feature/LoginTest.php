@@ -147,4 +147,22 @@ class LoginTest extends TestCase
             ->assertSessionHasErrors(['email' => 'Diese E-Mail-Adresse kann nicht verwendet werden.']);
         $this->assertSame($user->email, $user->fresh()->email);
     }
+
+    public function test_blocking_or_a_new_password_ends_open_sessions()
+    {
+        foreach ([['approved' => false], ['password' => bcrypt('neu-12345')]] as $change) {
+            $user = $this->user();
+            $this->post('/login', ['email' => $user->email, 'password' => 'richtig-123']);
+            $this->get('/service')->assertOk();
+
+            User::whereKey($user->id)->update($change);
+            Auth::forgetGuards();
+
+            $this->get('/service')->assertRedirect('/login');
+            $this->assertGuest();
+            $this->flushSession();
+        }
+
+        $this->actingAs($this->user(['approved' => false]))->getJson('/service')->assertUnauthorized();
+    }
 }

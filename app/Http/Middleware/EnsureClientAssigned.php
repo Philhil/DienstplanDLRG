@@ -17,6 +17,17 @@ class EnsureClientAssigned
      */
     public function handle($request, Closure $next)
     {
+        //Blocked while still logged in, also with the cookie that remembers the login
+        if (!Auth::user()->approved) {
+            Auth::logout();
+            $request->session()->invalidate();
+
+            //Scripts would take the login page for a success
+            abort_if($request->expectsJson(), 401);
+
+            return redirect('login')->withErrors(['email' => 'Dein Account ist nicht freigeschaltet.']);
+        }
+
         //If user has a currentclient with not assignment anymore or no client assignment at all
         if(empty(Auth::user()->currentclient()))
         {
