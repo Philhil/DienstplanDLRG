@@ -19,12 +19,12 @@ use Laravel\Mcp\Server;
 
 class DienstplanServer extends Server
 {
-    protected string $name = 'DLRG Dienstplan';
+    protected string $name = 'Dienstplan';
 
     protected string $version = '1.0.0';
 
     protected string $instructions = <<<'MARKDOWN'
-        Duty roster of a DLRG unit (German: Gliederung). A service (Dienst) has a date and positions, each position
+        Duty roster of an organisation unit (German: Gliederung) with volunteers. A service (Dienst) has a date and positions, each position
         needs one qualification. The user is an admin of the unit named as "client" in every response. If this is not
         the unit the user means, stop: the user has to change it in the Dienstplan first.
 
