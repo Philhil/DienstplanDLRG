@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\ActivityLog;
 use App\Actions\CreateService as CreateServiceAction;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -42,7 +43,7 @@ class AddPositions extends ClientTool
 
             if (!$dryRun) {
                 app(CreateServiceAction::class)->addPositions($service, $positions);
-                $this->log($service, count($positions) . ' Positionen ergänzt');
+                $this->log(ActivityLog::ASSISTANT_CHANGED, $service, count($positions) . ' Positionen ergänzt');
             }
 
             return [

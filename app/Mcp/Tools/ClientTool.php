@@ -123,9 +123,9 @@ abstract class ClientTool extends Tool
     }
 
     /** Services in the history are listed under the client, without the texts. */
-    protected function log(Service $service, $change)
+    protected function log($action, Service $service, $change)
     {
-        ActivityLog::record(ActivityLog::ASSISTANT_SERVICE, $service->client_id, Auth::user()->currentclient(), [
+        ActivityLog::record($action, $service->client_id, Auth::user()->currentclient(), [
             'service' => ['old' => null, 'new' => $service->date->format('d.m.Y H:i') . ' (#' . $service->id . ')'],
             'service_change' => ['old' => null, 'new' => $change],
         ]);

@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\ActivityLog;
 use App\Actions\CreateService as CreateServiceAction;
 use App\Service;
 use App\Tag;
@@ -58,7 +59,7 @@ trait CreatesServices
         } else {
             $service = DB::transaction(function () use ($attributes, $positions, $tags) {
                 $service = app(CreateServiceAction::class)->create($attributes, $positions, $tags);
-                $this->log($service, 'Dienst mit ' . count($positions) . ' Positionen angelegt');
+                $this->log(ActivityLog::ASSISTANT_CREATED, $service, count($positions) . ' Positionen angelegt');
 
                 return $service;
             });

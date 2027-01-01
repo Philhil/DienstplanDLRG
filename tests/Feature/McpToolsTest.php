@@ -249,8 +249,8 @@ class McpToolsTest extends TestCase
         //the history names the admin, the service and what was done
         $entry = ActivityLog::sole();
         $this->assertSame([$a->id, $admin->id], [$entry->client_id, $entry->actor_id]);
-        $this->assertSame(['Dienst: ' . $service->date->format('d.m.Y H:i') . ' (#' . $service->id . ')', 'Änderung: Dienst mit 31 Positionen angelegt'], $entry->changeLines());
-        $this->actingAs($admin, 'web')->get('/activitylog')->assertOk()->assertSee('Dienst mit KI-Assistent bearbeitet');
+        $this->assertSame(['Dienst: ' . $service->date->format('d.m.Y H:i') . ' (#' . $service->id . ')', 'Änderung: 31 Positionen angelegt'], $entry->changeLines());
+        $this->actingAs($admin, 'web')->get('/activitylog')->assertOk()->assertSee('Dienst mit KI-Assistent angelegt');
     }
 
     public function test_wrong_data_saves_nothing()

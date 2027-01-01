@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\ActivityLog;
 use App\PositionCandidature;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -91,7 +92,7 @@ class ChangePositions extends ClientTool
             if (!$dryRun && $changed->isNotEmpty()) {
                 $changed->each->save();
                 $fields = ['qualification_id' => 'Qualifikation', 'requiredposition' => 'Pflicht', 'comment' => 'Bemerkung'];
-                $this->log($service, $changed->count() . ' Positionen geändert (' . implode(', ', array_intersect_key($fields, $new)) . ')');
+                $this->log(ActivityLog::ASSISTANT_CHANGED, $service, $changed->count() . ' Positionen geändert (' . implode(', ', array_intersect_key($fields, $new)) . ')');
             }
 
             return [

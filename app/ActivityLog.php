@@ -30,7 +30,8 @@ class ActivityLog extends Model
     const USER_UPDATED = 'user.updated';
     const USER_DELETED = 'user.deleted';
     const CLIENT_MODULES = 'client.modules';
-    const ASSISTANT_SERVICE = 'assistant.service';
+    const ASSISTANT_CREATED = 'assistant.created';
+    const ASSISTANT_CHANGED = 'assistant.changed';
 
     const ACTION_LABELS = [
         self::HELPER_STATUS => 'Einsatzstatus geändert',
@@ -47,7 +48,8 @@ class ActivityLog extends Model
         self::USER_UPDATED => 'Benutzerdaten geändert',
         self::USER_DELETED => 'Benutzer gelöscht',
         self::CLIENT_MODULES => 'Module geändert',
-        self::ASSISTANT_SERVICE => 'Dienst mit KI-Assistent bearbeitet',
+        self::ASSISTANT_CREATED => 'Dienst mit KI-Assistent angelegt',
+        self::ASSISTANT_CHANGED => 'Dienst mit KI-Assistent geändert',
     ];
 
     const FIELD_LABELS = [
