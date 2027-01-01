@@ -453,6 +453,17 @@ class ActivityLogTest extends TestCase
         $this->get('/activitylog')->assertRedirect('/login');
     }
 
+    public function test_entries_about_the_client_show_what_happened_instead_of_its_name()
+    {
+        $client = $this->makeClient('A');
+        $admin = $this->makeMember($client, true);
+        ActivityLog::record(ActivityLog::CLIENT_MODULES, $client->id, $client, ['module_survey' => ['old' => false, 'new' => true]], null, $admin);
+
+        $html = $this->actingAs($admin)->get('/activitylog')->assertOk()->assertSee('<td>Module geändert</td>', false)
+            ->assertSee('Modul Abfragen: nein → ja')->assertDontSee('<td>A</td>', false)->getContent();
+        $this->assertSame(1, substr_count(strstr($html, '<tbody>'), 'Module geändert'));
+    }
+
     public function test_filter_and_pages()
     {
         $client = $this->makeClient('A');
