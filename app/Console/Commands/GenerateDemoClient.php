@@ -83,6 +83,8 @@ class GenerateDemoClient extends Command
                 'module_statistic' => true,
                 'module_survey' => true
             ]);
+            //the demo has no superadmin who could switch it on
+            $client->forceFill(['module_assistant' => (bool) config('mcp.enabled')])->save();
 
             //create Users
             $user = User::create([

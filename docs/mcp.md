@@ -4,8 +4,7 @@ Admins können einen KI-Assistenten wie Claude oder ChatGPT mit dem Dienstplan v
 MCP (Model Context Protocol). Der Assistent liest eine Liste
 (Excel, CSV, Text) und legt daraus einen Dienst mit vielen Positionen an, übernimmt einen früheren Dienst für ein neues
 Datum oder ändert viele Positionen auf einmal. Die Funktion ist ausgeschaltet, bis der Betreiber sie einschaltet: einmal für die ganze
-Installation (`.env`) und zusätzlich für jede Gliederung einzeln (Modul *KI-Assistent (MCP)*). In der
-Demo (`IS_DEMO=true`) bleibt sie immer aus.
+Installation (`.env`) und zusätzlich für jede Gliederung einzeln (Modul *KI-Assistent (MCP)*).
 
 ## Für Admins
 
@@ -85,6 +84,15 @@ Grenzen:
    7 Tagen angemeldet haben und keine Verbindung mehr haben. Schlägt das Verbinden danach fehl, den Konnektor im Assistenten
    entfernen und neu hinzufügen.
 8. **Datenschutzerklärung** prüfen: Der Anbieter des Assistenten erhält die oben genannten Daten.
+
+### In der Demo
+
+Mit `MCP_ENABLED=true` in der `.env` der Demo ist das Modul für die Demogliederung an, sobald die Demodaten neu erzeugt sind:
+`php artisan demo:createDemoClient`. Das passiert auch jede Nacht um 3 Uhr. Dabei werden alle Benutzer neu angelegt, deshalb
+enden alle Verbindungen und müssen am nächsten Tag neu erlaubt werden.
+
+Das Passwort des Demo-Admins ist öffentlich: Jeder kann dort einen Assistenten verbinden und Texte in Diensten hinterlassen,
+die der eigene Assistent dann liest. Nur zum Testen benutzen, keine echten Daten eingeben und jede Änderung vor dem Zustimmen ansehen.
 
 ### Einstellungen
 

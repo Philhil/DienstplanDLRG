@@ -27,9 +27,10 @@ class McpConnectionTest extends TestCase
 
     private $verifier;
 
+    /** With the same password as all users of the factory: a test may change the user without signing out. */
     private function admin()
     {
-        return $this->makeMember($this->makeClient('Gliederung A'), true, ['password' => bcrypt('richtig-123')]);
+        return $this->makeMember($this->makeClient('Gliederung A'), true);
     }
 
     private function register($redirect = self::REDIRECT)
@@ -98,7 +99,7 @@ class McpConnectionTest extends TestCase
         $url = $this->authorizeUrl($clientId);
         $this->get($url)->assertRedirect('/login');
         $this->post('/login', ['email' => $admin->email, 'password' => 'falsch'])->assertRedirect('/login');
-        $this->post('/login', ['email' => $admin->email, 'password' => 'richtig-123'])->assertRedirect($url);
+        $this->post('/login', ['email' => $admin->email, 'password' => 'password'])->assertRedirect($url);
         $page = $this->get($url)->assertOk()->assertViewIs('mcp.authorize')
             ->assertSee('möchte auf den Dienstplan zugreifen')->assertSee('Gliederung A')->assertSee('claude.ai')
             ->assertHeader('X-Frame-Options', 'DENY');

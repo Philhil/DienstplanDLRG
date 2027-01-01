@@ -28,17 +28,13 @@ class McpDisabledTest extends TestCase
         $this->get('/service')->assertOk()->assertDontSee('KI-Assistent');
     }
 
-    public function test_never_on_in_the_demo()
+    public function test_demo_client_follows_the_switch()
     {
-        $before = $_SERVER;
-        $_SERVER['MCP_ENABLED'] = 'true';
-        try {
-            foreach (['true' => false, 'false' => true] as $demo => $enabled) {
-                $_SERVER['IS_DEMO'] = $demo;
-                $this->assertSame($enabled, (require config_path('mcp.php'))['enabled']);
-            }
-        } finally {
-            $_SERVER = $before;
+        $_SERVER['IS_DEMO'] = 'true'; //set back by UsesClients
+        foreach ([true, false] as $enabled) {
+            config(['mcp.enabled' => $enabled]);
+            $this->artisan('demo:createDemoClient')->assertExitCode(0);
+            $this->assertSame($enabled, (bool) \App\Client::sole()->module_assistant);
         }
     }
 
