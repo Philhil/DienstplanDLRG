@@ -73,7 +73,7 @@ Grenzen:
    APP_URL=https://dienstplan.example.de
    MCP_ENABLED=true
    ```
-   Danach `php artisan config:clear`. Dann als Superadmin die Gliederung öffnen und bei den Modulen *KI-Assistent (MCP)*
+   Danach `php artisan config:clear`, mit Docker stattdessen `docker compose up -d --force-recreate`. Dann als Superadmin die Gliederung öffnen und bei den Modulen *KI-Assistent (MCP)*
    einschalten, für jede Gliederung einzeln. Ausschalten sperrt ihre Verbindungen sofort. Wer `route:cache` benutzt, muss es nach jeder Änderung von `MCP_ENABLED` neu ausführen.
 5. **Webserver:** `/.well-known/oauth-…` muss bei Laravel ankommen (Regeln wie `location ~ /\.` sperren es oft), und der
    Header `Authorization` muss an PHP weitergereicht werden.
@@ -89,10 +89,15 @@ Grenzen:
 
 Mit `MCP_ENABLED=true` in der `.env` der Demo ist das Modul für die Demogliederung an, sobald die Demodaten neu erzeugt sind:
 `php artisan demo:createDemoClient`. Das passiert auch jede Nacht um 3 Uhr. Dabei werden alle Benutzer neu angelegt, deshalb
-enden alle Verbindungen und müssen am nächsten Tag neu erlaubt werden.
+enden alle Verbindungen und müssen am nächsten Tag neu erlaubt werden. Die Schritte für Betreiber oben gelten auch für die Demo,
+mit eigenen Schlüsseln (`passport:keys`).
+
+Mit Docker liest der Container die `.env` nur beim Start: erst `docker compose up -d --force-recreate`, dann
+`docker compose exec app php artisan demo:createDemoClient`.
 
 Das Passwort des Demo-Admins ist öffentlich: Jeder kann dort einen Assistenten verbinden und Texte in Diensten hinterlassen,
-die der eigene Assistent dann liest. Nur zum Testen benutzen, keine echten Daten eingeben und jede Änderung vor dem Zustimmen ansehen.
+die der eigene Assistent dann liest. Alle benutzen dasselbe Konto, sehen also auch die Verbindungen der anderen, können sie trennen und teilen sich die Begrenzung von 60 Aufrufen pro Minute.
+Nur zum Testen benutzen, keine echten Daten eingeben und jede Änderung vor dem Zustimmen ansehen.
 
 ### Einstellungen
 

@@ -12,6 +12,7 @@
             <div class="body">
                 <p>Du kannst einen KI-Assistenten wie Claude oder ChatGPT mit dem Dienstplan verbinden. Dafür gibt es <b>MCP</b> (Model Context Protocol):
                     eine offene Schnittstelle, über die ein Assistent andere Programme benutzen kann. Er sieht und ändert dann im Dienstplan nur das, was hier erlaubt ist.</p>
+                @include('mcp._demo')
                 <p>Adresse des Dienstplans für den Assistenten (MCP-Server):</p>
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <input type="text" id="mcp-url" class="form-control" readonly style="flex: 1;" value="{{ route('mcp.server') }}">

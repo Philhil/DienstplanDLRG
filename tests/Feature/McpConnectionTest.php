@@ -186,6 +186,19 @@ class McpConnectionTest extends TestCase
         $this->actingAs($admin, 'web')->get($this->authorizeUrl($clientId))->assertForbidden();
     }
 
+    public function test_warning_in_the_demo()
+    {
+        $this->actingAs($this->admin(), 'web');
+        $urls = ['/assistant', $this->authorizeUrl($this->register()->json('client_id'))];
+        foreach ($urls as $url) {
+            $this->get($url)->assertOk()->assertDontSee('Das Passwort ist öffentlich');
+        }
+        $_SERVER['IS_DEMO'] = 'true'; //set back by UsesClients
+        foreach ($urls as $url) {
+            $this->get($url)->assertOk()->assertSee('Das Passwort ist öffentlich');
+        }
+    }
+
     public function test_deny()
     {
         $page = $this->actingAs($this->admin(), 'web')->get($this->authorizeUrl($this->register()->json('client_id')));
