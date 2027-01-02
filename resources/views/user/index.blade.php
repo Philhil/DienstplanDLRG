@@ -141,10 +141,15 @@
                                                );
                                 }))
                                      <a href="{{action('UserController@approve_user', $user->id)}}">
-                                        <button type="button" class="btn btn-success waves-effect">
+                                        <button type="button" class="btn btn-success waves-effect" title="Freigeben" aria-label="Freigeben">
                                             <i class="material-icons">check</i>
                                         </button>
                                     </a>
+                                    <button type="button" class="btn btn-danger waves-effect btn-remove" data-kind="decline" title="Anfrage ablehnen"
+                                            data-url="{{ route('client.declineuser', [$authuser->currentclient_id, $user->id], false) }}"
+                                            data-id="{{$user->id}}" data-name="{{$user->first_name}} {{$user->name}}">
+                                        <i class="material-icons">close</i> Ablehnen
+                                    </button>
                                 @elseif($user->id != $authuser->id && $user->clientUserOf($authuser->currentclient_id))
                                     @if($membership?->approved && !$user->isSuperAdmin())
                                         <button type="button" class="btn btn-danger waves-effect btn-remove" data-kind="block" title="In der Gliederung sperren"
@@ -259,11 +264,13 @@
                 });
                 var $modal = $('#removeModal');
                 $modal.find('form').attr('action', button.url);
-                $modal.find('[name=_method]').prop('disabled', button.kind === 'block');
-                $modal.find('[name=reason]').val('').prop('disabled', button.kind !== 'block');
+                $modal.find('[name=_method]').prop('disabled', button.kind === 'block' || button.kind === 'decline');
+                $modal.find('[name=reason]').val('').prop('disabled', function () {
+                    return $(this).closest('[data-kind]').data('kind') !== button.kind;
+                });
                 $modal.find('.remove-name').text(button.name);
                 $modal.find('[data-kind]').hide().filter('[data-kind~=' + button.kind + ']').show();
-                $modal.find('.remove-upcoming').toggle(entries.length > 0).find('ul').empty().append(entries.map(function (entry) {
+                $modal.find('.remove-upcoming').toggle(entries.length > 0 && button.kind !== 'decline').find('ul').empty().append(entries.map(function (entry) {
                     return $('<li>').append(entry.url ? $('<a target="_blank">').attr('href', entry.url).text(entry.text) : document.createTextNode(entry.text));
                 }));
                 $modal.modal('show');

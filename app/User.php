@@ -291,6 +291,23 @@ class User extends Authenticatable implements OAuthenticatable
         );
     }
 
+    /**
+     * Only registered: no client has ever approved the account. A superadmin may have locked an account that was in
+     * use, so this looks for an approval in the history and, because that only started in 2026, for what is left of it.
+     */
+    public function wasNeverApproved()
+    {
+        if ($this->approved || $this->isSuperAdmin()) {
+            return false;
+        }
+        $wasApproved = ActivityLog::aboutUser($this->id)->where(function ($query) {
+            $query->where('action', ActivityLog::MEMBER_APPROVED)->orWhereNotNull('changes->approved');
+        })->exists();
+
+        return !$wasApproved && collect(['positions', 'training_users', 'survey_users'])
+            ->every(fn ($table) => DB::table($table)->where('user_id', $this->id)->doesntExist());
+    }
+
     /** Clients that have approved the user. An application alone gives no access. */
     public function approvedClients()
     {

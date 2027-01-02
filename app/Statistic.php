@@ -150,13 +150,13 @@ class Statistic
     private function departures()
     {
         return $this->departures ??= ActivityLog::ofClient($this->client->id)->where('subject_type', 'user')
-            ->whereIn('action', [ActivityLog::MEMBER_APPLIED, ActivityLog::MEMBER_APPROVED, ActivityLog::MEMBER_BLOCKED,
+            ->whereIn('action', [ActivityLog::MEMBER_APPLIED, ActivityLog::MEMBER_DECLINED, ActivityLog::MEMBER_APPROVED, ActivityLog::MEMBER_BLOCKED,
                 ActivityLog::MEMBER_UNBLOCKED, ActivityLog::MEMBER_REMOVED, ActivityLog::USER_DELETED])
             ->orderBy('id')->get(['subject_id', 'action', 'created_at'])->groupBy('subject_id')
             ->map(function ($entries) {
                 [$left, $applicant] = [null, false];
                 foreach ($entries as $entry) {
-                    if ($entry->action == ActivityLog::MEMBER_APPLIED) {
+                    if (in_array($entry->action, [ActivityLog::MEMBER_APPLIED, ActivityLog::MEMBER_DECLINED])) {
                         $applicant = true;
                     } elseif (in_array($entry->action, [ActivityLog::MEMBER_APPROVED, ActivityLog::MEMBER_UNBLOCKED])) {
                         [$left, $applicant] = [null, false];

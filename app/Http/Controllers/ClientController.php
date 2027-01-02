@@ -6,12 +6,14 @@ use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Events\UserRegistered;
+use App\Mail\UserDecline;
 use App\Tag;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
 
@@ -371,6 +373,46 @@ class ClientController extends Controller
         }
 
         return $membership;
+    }
+
+    /**
+     * Declines the request of an applicant. The request is deleted, so the person can send a new one. An account that
+     * was never approved and has no other client is deleted as well: nobody could log in with it or register again.
+     */
+    public function declineuser(Request $request, $client_id, $user_id)
+    {
+        if ((!Auth::user()->isAdminOfClient($client_id) && !Auth::user()->isSuperAdmin()) || env("IS_DEMO", false)) {
+            abort(402, "Nope.");
+        }
+        $reason = $request->validate(['reason' => 'nullable|string|max:191'])['reason'] ?? null;
+
+        $mail = DB::transaction(function () use ($client_id, $user_id, $reason) {
+            $user = User::lockForUpdate()->findOrFail($user_id);
+            $membership = Client_user::where(['client_id' => $client_id, 'user_id' => $user_id])->lockForUpdate()->firstOrFail();
+            //another admin was faster
+            if ($membership->approved || $membership->isBlocked()) {
+                return null;
+            }
+
+            $membership->delete();
+            ActivityLog::record(ActivityLog::MEMBER_DECLINED, $client_id, $user, [], $reason);
+
+            $isDeleted = $user->wasNeverApproved() && !Client_user::where('user_id', $user->id)->exists();
+            if ($isDeleted) {
+                $user->delete();
+                ActivityLog::record(ActivityLog::USER_DELETED, $client_id, $user);
+            }
+
+            return new UserDecline($user, Client::findOrFail($client_id), $reason, $isDeleted, Auth::user()->first_name);
+        });
+        if (!$mail) {
+            return redirect(route('user.index'))->withErrors(['user' => 'Diese Anfrage ist nicht mehr offen.']);
+        }
+
+        Tag::removeOrphans();
+        Mail::to($mail->email)->queue($mail);
+
+        return redirect(route('user.index'))->with('successmessage', 'Die Anfrage von ' . $mail->name . ' wurde abgelehnt');
     }
 
     public function removeuser($client_id, $user_id)

@@ -1,4 +1,4 @@
-{{-- Asked before a user is blocked in the client, removed from it or deleted, filled by the script of the user list --}}
+{{-- Asked before a request is declined or a user is blocked in the client, removed from it or deleted, filled by the script of the user list --}}
 @php $clientName = $authuser->currentclient()->name; @endphp
 <div class="modal fade" id="removeModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
@@ -8,6 +8,7 @@
                 @method('DELETE')
                 <div class="modal-header">
                     <h4 class="modal-title" data-kind="block"><span class="remove-name"></span> in {{$clientName}} sperren?</h4>
+                    <h4 class="modal-title" data-kind="decline">Anfrage von <span class="remove-name"></span> für {{$clientName}} ablehnen?</h4>
                     <h4 class="modal-title" data-kind="remove"><span class="remove-name"></span> aus {{$clientName}} entfernen?</h4>
                     <h4 class="modal-title" data-kind="delete">Konto von <span class="remove-name"></span> löschen?</h4>
                 </div>
@@ -24,6 +25,17 @@
                             <input type="text" id="block_reason" name="reason" class="form-control" maxlength="191">
                         </div>
                         <small class="text-muted">Bitte keine persönlichen oder sensiblen Angaben eintragen.</small>
+                    </div>
+                    <ul data-kind="decline">
+                        <li>Die Anfrage wird gelöscht und die Person bekommt eine Mail.</li>
+                        <li>Sie kann jederzeit eine neue Anfrage stellen, auch für eine andere Gliederung.</li>
+                    </ul>
+                    <div class="form-group" data-kind="decline">
+                        <div class="form-line">
+                            <label for="decline_reason">Grund (freiwillig)</label>
+                            <input type="text" id="decline_reason" name="reason" class="form-control" maxlength="191" placeholder="z. B. Bitte registriere dich bei der Ortsgruppe Nord">
+                        </div>
+                        <small class="text-muted">Die Person liest diesen Text in der Mail. Er steht auch im Änderungsprotokoll.</small>
                     </div>
                     <ul data-kind="remove">
                         <li>Das Konto bleibt für andere Gliederungen bestehen, die Freigabe für <strong>{{$clientName}}</strong> wird gelöscht.</li>
@@ -45,6 +57,7 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-link waves-effect" data-dismiss="modal">Abbrechen</button>
                     <button type="submit" class="btn btn-danger waves-effect" data-kind="block">Sperren</button>
+                    <button type="submit" class="btn btn-danger waves-effect" data-kind="decline">Anfrage ablehnen</button>
                     <button type="submit" class="btn btn-danger waves-effect" data-kind="remove">Aus Gliederung entfernen</button>
                     <button type="submit" class="btn btn-danger waves-effect" data-kind="delete">Konto löschen</button>
                 </div>
