@@ -7,6 +7,24 @@
     align-items: center;
 }
 
+.login-animation {
+    background-image: none;
+}
+
+.login-animation.login-photo {
+    background-image: url('/images/background_login.jpg');
+}
+
+.login-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+}
+
 .login-box {
     max-width: 360px;
     overflow: visible;
@@ -39,10 +57,134 @@
     color: #ffed00;
 }
 
-.footer-login-buttom {
-    position:fixed;
-    bottom:20px;
- }
+/* one red button for the main action, everything else is quieter */
+.login-box .btn-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    border-radius: 6px !important;
+    font-size: 16px !important;
+}
+
+/* the theme moves icon and text of a button apart */
+.login-box .btn-login i,
+.login-box .btn-login span {
+    top: 0 !important;
+    margin: 0 !important;
+}
+
+/* same width as the buttons */
+.login-box .form-horizontal .form-group {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.login-box .btn-login.btn-nicered {
+    font-weight: bold;
+    background-color: #e30613;
+    color: #ffed00;
+    box-shadow: 0 3px 10px rgba(227, 6, 19, 0.35);
+}
+
+.login-box .btn-login.btn-nicered:hover,
+.login-box .btn-login.btn-nicered:focus {
+    background-color: #c60410;
+}
+
+.login-box .btn-login.btn-default {
+    border: 1px solid #c9c9c9 !important;
+    color: #333;
+    box-shadow: none;
+}
+
+.login-box .btn-login.btn-default:hover,
+.login-box .btn-login.btn-default:focus {
+    border-color: #e30613 !important;
+    color: #b3040e;
+}
+
+.login-box .btn-login + .btn-login {
+    margin-top: 12px;
+}
+
+.btn-login:focus-visible,
+.login-options a:focus-visible {
+    outline: 3px solid #333 !important;
+    outline-offset: 2px;
+}
+
+.btn-login-offer:focus-visible {
+    outline: 3px solid #ffed00 !important;
+    outline-offset: 2px;
+}
+
+.login-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 10px;
+    margin-bottom: 12px;
+}
+
+.login-options label {
+    display: block;
+    margin-bottom: 0;
+}
+
+.login-page .login-box .login-options a {
+    padding: 8px 0;
+    font-size: 13px;
+    line-height: 21px;
+    color: #b3040e;
+}
+
+.login-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0 10px;
+    font-size: 14px;
+    color: #666;
+}
+
+.login-divider::before,
+.login-divider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid #ddd;
+}
+
+.footer-login .btn-login-offer {
+    border: 1px solid rgba(255, 237, 0, 0.6) !important;
+    border-radius: 6px !important;
+    padding: 8px 14px;
+    white-space: normal;
+    background-color: rgba(0, 0, 0, 0.45);
+    box-shadow: none !important;
+    color: #ffed00;
+}
+
+/* the footer is at the bottom of the window, or below the form if that needs the room */
+.login-with-footer {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.login-with-footer .login-page {
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.login-with-footer .footer-login {
+    margin-top: auto;
+    padding-bottom: 20px;
+}
+
 .footer-login {
     width:100%;
     font-size: 13px;
@@ -62,4 +204,279 @@
 .footer-register a{
     font-size: 13px;
     color: #ffed00;
+}
+/* registration: first the client, then the personal data */
+.register {
+    color: #444;
+}
+
+.register h1 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: bold;
+    line-height: 1.3;
+    text-align: center;
+    color: #222;
+}
+
+.register [hidden] {
+    display: none !important;
+}
+
+.register-hint {
+    margin-bottom: 12px;
+    text-align: center;
+}
+
+.register-steps {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 18px 0 14px;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: #666;
+}
+
+.register-steps li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.register-steps li + li::before {
+    content: "";
+    width: 24px;
+    border-top: 2px solid #ccc;
+}
+
+.register-steps b {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid #999;
+    border-radius: 50%;
+}
+
+.register-steps .material-icons {
+    font-size: 16px;
+}
+
+.register-steps .active {
+    font-weight: bold;
+    color: #222;
+}
+
+.register-steps .active b {
+    border-color: #e30613;
+    background-color: #e30613;
+    color: #fff;
+}
+
+.register-steps .done b {
+    border-color: #2e7d32;
+    background-color: #2e7d32;
+    color: #fff;
+}
+
+.register-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid #c9c9c9;
+    border-radius: 6px;
+}
+
+.register-search:focus-within {
+    border-color: #e30613;
+    box-shadow: 0 0 0 1px #e30613;
+}
+
+.register-search input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    border: 0;
+    outline: 0;
+    background: none;
+    font-size: 16px;
+}
+
+.register-clients {
+    height: 35vh;
+    min-height: 180px;
+    max-height: 270px;
+    margin: 8px 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+}
+
+.register-clients > div {
+    position: relative;
+    border-bottom: 1px solid #eee;
+}
+
+.register-clients > p {
+    padding: 16px;
+}
+
+/* inside the list, otherwise the browser scrolls to the radio button far outside the page */
+.register-clients input[type="radio"] {
+    left: 12px !important;
+    top: 10px;
+}
+
+.register-clients label {
+    display: block !important;
+    height: auto !important;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 12px 10px 46px !important;
+    font-size: 15px !important;
+    line-height: 24px !important;
+    overflow-wrap: anywhere;
+    color: #222;
+}
+
+.register-clients label::before,
+.register-clients label::after {
+    left: 12px !important;
+    top: 12px !important;
+    margin: 2px !important;
+}
+
+.register-clients label:hover {
+    background-color: #f6f6f6;
+}
+
+.register-clients input:checked + label {
+    background-color: #fdeced;
+    font-weight: bold;
+}
+
+.register-clients input:focus-visible + label {
+    outline: 3px solid #333;
+    outline-offset: -3px;
+}
+
+.register details {
+    margin-bottom: 12px;
+}
+
+.register summary {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 0;
+    cursor: pointer;
+    list-style: none;
+    color: #b3040e;
+}
+
+.register summary::-webkit-details-marker {
+    display: none;
+}
+
+.register summary .material-icons {
+    font-size: 20px;
+}
+
+.register details p {
+    padding: 10px 12px;
+    border-radius: 6px;
+    background-color: #f4f4f4;
+}
+
+.login-box .register .btn-login.btn-nicered[disabled] {
+    opacity: 1;
+    background-color: #e4e4e4;
+    box-shadow: none !important;
+    font-weight: normal;
+    color: #555;
+}
+
+.register-client {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 0 18px;
+    padding: 10px 12px;
+    border: 1px solid #e30613;
+    border-radius: 6px;
+    background-color: #fdeced;
+    color: #222;
+}
+
+.register-client > .material-icons {
+    font-size: 28px;
+    color: #e30613;
+}
+
+.register-client > div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.register-client small {
+    display: block;
+    font-size: 13px;
+}
+
+.register-client strong {
+    font-size: 16px;
+}
+
+.login-page .login-box .register-client a {
+    padding: 10px 0;
+    font-weight: bold;
+    color: #b3040e;
+}
+
+.register-eye {
+    position: absolute;
+    z-index: 3;
+    top: -5px;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: #555;
+}
+
+.register #password {
+    padding-right: 48px;
+}
+
+.register-captcha {
+    margin-bottom: 12px;
+    text-align: center;
+}
+
+.register-captcha img {
+    max-width: 100%;
+    border-radius: 4px;
+}
+
+.register-done {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin: 26px auto 12px;
+    border-radius: 50%;
+    background-color: #2e7d32;
+    color: #fff;
+}
+
+.register-done .material-icons {
+    font-size: 36px;
 }

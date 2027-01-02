@@ -148,7 +148,7 @@ class LoginTest extends TestCase
         foreach (['müller@example.com', "mia\u{200B}x@example.com"] as $email) {
             $data = ['name' => 'Muster', 'first_name' => 'Mia', 'email' => $email, 'password' => 'geheim-1234', 'password_confirmation' => 'geheim-1234',
                 'captcha' => 'x', 'zip' => 'spamprevention', 'street' => ''];
-            $this->post('/register', $data + ['client' => [$client->id]])->assertSessionHasErrors(['email' => $message]);
+            $this->post('/register', $data + ['client' => $client->id])->assertSessionHasErrors(['email' => $message]);
             $this->post('/order/starter', $data + ['client_name' => 'Gliederung neu', 'client_billing' => 'kasse@example.dlrg.de', 'client_billing_address' => 'Weg 1'])
                 ->assertSessionHasErrors(['email' => $message]);
         }
@@ -175,5 +175,12 @@ class LoginTest extends TestCase
         }
 
         $this->actingAs($this->user(['approved' => false]))->getJson('/service')->assertUnauthorized();
+    }
+
+    public function testLoginPagesShowTheAnimation()
+    {
+        foreach (['/login', '/register', '/password/reset'] as $page) {
+            $this->get($page)->assertOk()->assertSee('/js/login-animation.js?v=', false);
+        }
     }
 }
