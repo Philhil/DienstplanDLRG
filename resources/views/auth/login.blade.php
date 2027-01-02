@@ -38,7 +38,7 @@
 @endsection
 
 @section('body')
-    <body class="login-background login-animation">
+    <body class="login-background login-animation login-with-footer">
 
     <div class="login-page">
         <div class="login-box">
@@ -93,24 +93,18 @@
                             </div>
                         </div>
 
-                        <div class="row">
-                            <div class="col-xs-8 p-t-5">
+                        <div class="login-options">
+                            <div>
                                 <input type="checkbox" name="remember" {{ old('remember') ? 'checked' : '' }} id="remember" class="filled-in chk-col-pink">
                                 <label for="remember">Angemeldet bleiben</label>
                             </div>
-                            <div class="col-xs-4">
-                                <button class="btn btn-block btn-nicered waves-effect" type="submit">Anmelden</button>
-                            </div>
+                            <a href="{{ route('password.request') }}">Passwort vergessen?</a>
                         </div>
 
-                        <div class="row m-t-15 m-b--20">
-                            <div class="col-xs-6">
-                                <a href="{{ route('register') }}"><button type="button" class="btn btn-default waves-effect">Registrieren!</button></a>
-                            </div>
-                            <div class="col-xs-6 align-right">
-                                <a href="{{ route('password.request') }}"><button type="button" class="btn btn-default waves-effect">Passwort vergessen?</button></a>
-                            </div>
-                        </div>
+                        <button class="btn btn-block btn-nicered btn-login waves-effect" type="submit">Anmelden</button>
+
+                        <div class="login-divider">Noch kein Konto?</div>
+                        <a href="{{ route('register') }}" class="btn btn-block btn-default btn-login waves-effect">Registrieren</a>
                     </form>
                 </div>
             </div>
@@ -124,15 +118,13 @@
     </div>
 
     @if(env("OFFER.DIENSTPLAN", true))
-    <footer class="text-center footer-login footer-login-buttom">
+    <footer class="text-center footer-login">
         <div class="container">
             <div class="row">
                 <div class="col-lg-6 col-md-12 mb-4 mb-md-0">
-                    <a href="{{ action('OrderController@index') }}">
-                        <button type="button" class="btn btn-nicered waves-effect">
-                            <i class="material-icons">flight_takeoff</i>
-                            <span>Hol dir den Dienstplan für deine Gliederung!</span>
-                        </button>
+                    <a href="{{ action('OrderController@index') }}" class="btn btn-login-offer waves-effect">
+                        <i class="material-icons">flight_takeoff</i>
+                        <span>Hol dir den Dienstplan für deine Gliederung!</span>
                     </a>
                 </div>
 

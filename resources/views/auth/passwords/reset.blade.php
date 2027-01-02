@@ -68,7 +68,7 @@
                             @endif
                         </div>
                     </div>
-                    <button class="btn btn-block btn-lg btn-nicered waves-effect" type="submit">Passwort setzen</button>
+                    <button class="btn btn-block btn-nicered btn-login waves-effect" type="submit">Passwort setzen</button>
                 </form>
             </div>
         </div>

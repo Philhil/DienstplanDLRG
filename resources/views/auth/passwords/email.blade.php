@@ -42,11 +42,12 @@
                         </div>
                     </div>
 
-                    <button class="btn btn-block btn-lg btn-nicered waves-effect" type="submit">Passwort zurücksetzen</button>
+                    <button class="btn btn-block btn-nicered btn-login waves-effect" type="submit">Passwort zurücksetzen</button>
 
-                    <div class="row m-t-20 m-b--5 align-center">
-                        <a href="{{ route('login') }}"><button type="button" class="btn btn-default waves-effect">Login!</button></a>
-                    </div>
+                    <a href="{{ route('login') }}" class="btn btn-block btn-default btn-login waves-effect">
+                        <i class="material-icons">arrow_back</i>
+                        <span>Zurück zur Anmeldung</span>
+                    </a>
                 </form>
             </div>
         </div>

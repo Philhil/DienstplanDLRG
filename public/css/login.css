@@ -57,10 +57,134 @@
     color: #ffed00;
 }
 
-.footer-login-buttom {
-    position:fixed;
-    bottom:20px;
- }
+/* one red button for the main action, everything else is quieter */
+.login-box .btn-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    border-radius: 6px !important;
+    font-size: 16px !important;
+}
+
+/* the theme moves icon and text of a button apart */
+.login-box .btn-login i,
+.login-box .btn-login span {
+    top: 0 !important;
+    margin: 0 !important;
+}
+
+/* same width as the buttons */
+.login-box .form-horizontal .form-group {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.login-box .btn-login.btn-nicered {
+    font-weight: bold;
+    background-color: #e30613;
+    color: #ffed00;
+    box-shadow: 0 3px 10px rgba(227, 6, 19, 0.35);
+}
+
+.login-box .btn-login.btn-nicered:hover,
+.login-box .btn-login.btn-nicered:focus {
+    background-color: #c60410;
+}
+
+.login-box .btn-login.btn-default {
+    border: 1px solid #c9c9c9 !important;
+    color: #333;
+    box-shadow: none;
+}
+
+.login-box .btn-login.btn-default:hover,
+.login-box .btn-login.btn-default:focus {
+    border-color: #e30613 !important;
+    color: #b3040e;
+}
+
+.login-box .btn-login + .btn-login {
+    margin-top: 12px;
+}
+
+.btn-login:focus-visible,
+.login-options a:focus-visible {
+    outline: 3px solid #333 !important;
+    outline-offset: 2px;
+}
+
+.btn-login-offer:focus-visible {
+    outline: 3px solid #ffed00 !important;
+    outline-offset: 2px;
+}
+
+.login-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 10px;
+    margin-bottom: 12px;
+}
+
+.login-options label {
+    display: block;
+    margin-bottom: 0;
+}
+
+.login-page .login-box .login-options a {
+    padding: 8px 0;
+    font-size: 13px;
+    line-height: 21px;
+    color: #b3040e;
+}
+
+.login-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0 10px;
+    font-size: 14px;
+    color: #666;
+}
+
+.login-divider::before,
+.login-divider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid #ddd;
+}
+
+.footer-login .btn-login-offer {
+    border: 1px solid rgba(255, 237, 0, 0.6) !important;
+    border-radius: 6px !important;
+    padding: 8px 14px;
+    white-space: normal;
+    background-color: rgba(0, 0, 0, 0.45);
+    box-shadow: none !important;
+    color: #ffed00;
+}
+
+/* the footer is at the bottom of the window, or below the form if that needs the room */
+.login-with-footer {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.login-with-footer .login-page {
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.login-with-footer .footer-login {
+    margin-top: auto;
+    padding-bottom: 20px;
+}
+
 .footer-login {
     width:100%;
     font-size: 13px;
