@@ -3,10 +3,11 @@
 @section('head')
     <!-- Login Page Css -->
     <link href="/css/login.css" rel="stylesheet">
+    @include('auth._animation')
 @endsection
 
 @section('body')
-    <body class="login-background">
+    <body class="login-background login-animation">
         <div class="login-page">
             <div class="login-box">
                 <div class="logo card-header">

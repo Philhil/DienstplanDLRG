@@ -176,4 +176,11 @@ class LoginTest extends TestCase
 
         $this->actingAs($this->user(['approved' => false]))->getJson('/service')->assertUnauthorized();
     }
+
+    public function testLoginPagesShowTheAnimation()
+    {
+        foreach (['/login', '/register', '/password/reset'] as $page) {
+            $this->get($page)->assertOk()->assertSee('/js/login-animation.js?v=', false);
+        }
+    }
 }
