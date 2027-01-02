@@ -13,6 +13,7 @@
         "eluceo/ical": "^2.5",
         "guzzlehttp/psr7": "^2.7.0",
         "hisorange/browser-detect": "^5.0",
+        "laravel-notification-channels/webpush": "^13.0",
         "laravel/framework": "^13.0",
         "laravel/mcp": "^1.4",
         "laravel/passport": "^13.14",

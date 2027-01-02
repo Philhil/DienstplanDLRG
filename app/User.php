@@ -303,10 +303,28 @@ class User extends Authenticatable implements OAuthenticatable
         return $this->approvedClients()->whereNull('client_user.blocked_at');
     }
 
-    /** Without the users who have switched off this notification (a type of NotificationSetting). */
+    /** Only the users who want this notification (a type and a channel of NotificationSetting). */
+    public function scopeWants($query, $type, $channel)
+    {
+        $default = NotificationSetting::DEFAULTS[$type][$channel];
+        $others = NotificationSetting::where(['type' => $type, 'channel' => $channel, 'enabled' => !$default])->select('user_id');
+
+        return $query->whereIn('users.id', $others, 'and', $default);
+    }
+
     public function scopeWantsMail($query, $type)
     {
-        return $query->whereNotIn('users.id', NotificationSetting::where(['type' => $type, 'channel' => NotificationSetting::MAIL, 'enabled' => false])->select('user_id'));
+        return $query->wants($type, NotificationSetting::MAIL);
+    }
+
+    public function pushSubscriptions()
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
+    public function routeNotificationForWebPush()
+    {
+        return $this->pushSubscriptions;
     }
 
     public function notificationSettings()

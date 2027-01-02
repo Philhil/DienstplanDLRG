@@ -14,7 +14,7 @@
 
                 <p>Die verwendeten Begriffe sind nicht geschlechtsspezifisch.</p>
 
-                <p>Stand: 1. Januar 2027</p>
+                <p>Stand: 2. Januar 2027</p>
                 <h2>Inhaltsübersicht</h2>
                 <ul class="index">
                     <li><a class="index-link" href="#m1870">Einleitung</a></li>
@@ -30,6 +30,7 @@
                     <li><a class="index-link" href="#m134">Einsatz von Cookies</a></li>
                     <li><a class="index-link" href="#m225">Bereitstellung des Onlineangebotes und Webhosting</a></li>
                     <li><a class="index-link" href="#m17">Newsletter und elektronische Benachrichtigungen</a></li>
+                    @if(\App\Push::enabled())<li><a class="index-link" href="#push">Benachrichtigungen auf dem Gerät</a></li>@endif
                     <li><a class="index-link" href="#m328">Plugins und eingebettete Funktionen sowie Inhalte</a></li>
                     <li><a class="index-link" href="#rechte">Ihre Rechte</a></li>
                 </ul>
@@ -416,6 +417,17 @@
                         E-Mail, hierzu nutzen.
                     </li>
                 </ul>
+                @if(\App\Push::enabled())
+                <h2 id="push">Benachrichtigungen auf dem Gerät</h2>
+                <p>Wer den Dienstplan als App installiert hat, kann im Profil Benachrichtigungen (Push) für das jeweilige Gerät
+                    einschalten. Ohne diese Einwilligung werden keine gesendet. Gespeichert werden dann die Adresse des Geräts beim
+                    Benachrichtigungsdienst und die Schlüssel des Geräts für die Verschlüsselung. Die Benachrichtigungen enthalten Anlass,
+                    Datum und Gliederung, bei News den Titel, aber keine Namen von Personen. Sie werden verschlüsselt über den Dienst des
+                    Herstellers von Gerät oder Browser zugestellt: Apple, Google, Mozilla oder Microsoft. Dieser kann den Inhalt nicht
+                    lesen, erfährt aber, wann eine Benachrichtigung an das Gerät geht. Die Daten des Geräts werden gelöscht, wenn die
+                    Benachrichtigungen dort ausgeschaltet werden, bei der Abmeldung, wenn das Gerät nicht mehr erreichbar ist und mit dem
+                    Benutzerkonto.</p>
+                @endif
                 <h2 id="m328">Plugins und eingebettete Funktionen sowie Inhalte</h2>
                 <p>Wir binden in unser Onlineangebot Funktions- und Inhaltselemente ein, die von den Servern ihrer
                     jeweiligen Anbieter (nachfolgend bezeichnet als "Drittanbieter”) bezogen werden. Dabei kann es sich

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Mail\TrainingToMail;
 use App\NotificationSetting;
+use App\Push;
 use App\Training;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -61,6 +62,8 @@ class SendTrainingInfo extends Command
             //save send Time
             $training->sended = Carbon::now();
             $training->save();
+
+            Push::later(fn () => Push::announce(NotificationSetting::TRAINING, $client, $training->newCollection([$training])));
         }
     }
 }

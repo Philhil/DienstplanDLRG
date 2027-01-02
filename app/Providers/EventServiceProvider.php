@@ -56,6 +56,22 @@ class EventServiceProvider extends ServiceProvider
         'Illuminate\Auth\Events\PasswordReset' => [
             'App\Listeners\RevokeMcpConnections',
         ],
+
+        'Illuminate\Auth\Events\Login' => [
+            'App\Listeners\ForgetPushDevice',
+        ],
+
+        'Illuminate\Auth\Events\Logout' => [
+            'App\Listeners\ForgetPushDevice',
+        ],
+
+        'Illuminate\Auth\Events\CurrentDeviceLogout' => [
+            'App\Listeners\ForgetPushDevice',
+        ],
+    ];
+
+    protected $subscribe = [
+        'App\Listeners\PushNotifications',
     ];
 
     /**

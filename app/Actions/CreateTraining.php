@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Credit;
+use App\Jobs\PushCreated;
 use App\Position;
 use App\Qualification;
 use App\Training;
@@ -26,6 +27,7 @@ class CreateTraining
             $training->syncTags($tags);
 
             $this->addPositions($training, $positions);
+            PushCreated::add($training);
 
             return $training;
         });

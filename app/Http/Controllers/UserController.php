@@ -191,14 +191,14 @@ class UserController extends Controller
         $assistantConnections = Auth::id() == $user->id && $user->canUseMcp() && Route::has('assistant.destroy') ? $user->mcpConnections() : null;
 
         //everybody sees and changes only the own choices, null hides the card
-        $notificationTypes = $mailChoices = $mailinglistClients = null;
+        $notificationTypes = $notificationChoices = $mailinglistClients = null;
         if (Auth::id() == $user->id) {
             $notificationTypes = NotificationSetting::visibleTypes($user);
-            $mailChoices = $user->notificationSettings()->where('channel', NotificationSetting::MAIL)->pluck('enabled', 'type');
+            $notificationChoices = $user->notificationSettings()->get()->groupBy('channel')->map->pluck('enabled', 'type');
             $mailinglistClients = $user->activeClients()->where('isMailinglistCommunication', true)->pluck('clients.name');
         }
 
-        return view('user.profile', compact('notificationTypes', 'mailChoices', 'mailinglistClients', 'ownTags', 'assistantConnections', 'qualfication_credits', 'all_qualfications_where_trainings_exsist_and_user_has', 'years'))->with('user', $user);
+        return view('user.profile', compact('notificationTypes', 'notificationChoices', 'mailinglistClients', 'ownTags', 'assistantConnections', 'qualfication_credits', 'all_qualfications_where_trainings_exsist_and_user_has', 'years'))->with('user', $user);
     }
 
     /**
@@ -502,8 +502,12 @@ class UserController extends Controller
             abort(402, "Not allowed in Demo Mode.");
         }
 
-        $input = $request->validate(['mail' => 'required|array', 'mail.*' => 'required|boolean']);
-        DB::transaction(fn () => NotificationSetting::choose(Auth::user(), NotificationSetting::MAIL, $input['mail']), 3);
+        $input = $request->validate(['mail' => 'required|array', 'mail.*' => 'required|boolean', 'push' => 'array', 'push.*' => 'required|boolean']);
+        DB::transaction(function () use ($input) {
+            foreach (NotificationSetting::channels() as $channel) {
+                NotificationSetting::choose(Auth::user(), $channel, $input[$channel] ?? []);
+            }
+        }, 3);
 
         return redirect()->route('user.show', Auth::id())->with('successmessage', 'Deine Auswahl wurde gespeichert.');
     }

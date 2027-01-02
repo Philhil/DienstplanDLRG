@@ -333,17 +333,34 @@ button.avatar:focus-visible,
     margin-bottom: 0;
 }
 
-.notification-switch label {
+.notification-switch {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     max-width: 450px;
+}
+
+.notification-switch label {
     padding: 8px 0;
     margin-bottom: 0;
 }
 
-.notification-switch .lever {
-    flex-shrink: 0;
+.notification-switch > :first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.notification-switch > :not(:first-child) {
+    flex: 0 0 64px;
+    text-align: center;
+}
+
+.notification-switch label .lever {
+    margin: 0 10px;
+}
+
+/* the long text needs two lines on a phone */
+#push-device .btn {
+    white-space: normal;
 }
 
 .notification-switch input:focus-visible + .lever {
