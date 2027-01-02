@@ -1844,18 +1844,26 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;vec3 c=vol(s);c=c/(1.+max(c-.75,
             ctx = people.getContext('2d');
         const gl = sky.getContext('webgl', { antialias: false });
         const programs = [];
-        // a login takes only some seconds: begin with any scene, so that all of them are seen
-        let now = Math.floor(Math.random() * figures.order.length) * figures.seconds + (isStill ? 2 : 0);
+        let now = isStill ? 2 : 0;
         let last = 0,
             slowTime = 0,
             isStopped = false;
 
         if (!gl) throw new Error('no WebGL');
+        shuffle(figures.order);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(0);
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+        // every visit shows the scenes in another order, each of them once before the first one returns
+        function shuffle(list) {
+            for (let i = list.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [list[i], list[j]] = [list[j], list[i]];
+            }
+        }
 
         function addCanvas() {
             const canvas = document.createElement('canvas');
