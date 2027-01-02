@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Events\QualificationAssigned;
 use App\Mail\QualificationAssignedMail;
+use App\NotificationSetting;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Mail;
@@ -28,7 +29,12 @@ class QualificationAssignedListener
      */
     public function handle(QualificationAssigned $event)
     {
-        Mail::to($event->qualification_user->user()->first())
+        $user = $event->qualification_user->user()->wantsMail(NotificationSetting::QUALIFICATION_ASSIGNED)->first();
+        if (!$user) {
+            return;
+        }
+
+        Mail::to($user)
             ->queue(new QualificationAssignedMail($event->qualification_user, $event->authorizedby, $event->authorizedby->currentclient()));
     }
 }

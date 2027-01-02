@@ -6,6 +6,7 @@ use App\ActivityLog;
 use App\Client;
 use App\Client_user;
 use App\Events\UserApproved;
+use App\NotificationSetting;
 use App\PhoneNumber;
 use App\Position;
 use App\ProfilePicture;
@@ -189,7 +190,15 @@ class UserController extends Controller
         //null hides the card: only admins see it, in their own profile. The routes are missing if the route cache is older than the switch
         $assistantConnections = Auth::id() == $user->id && $user->canUseMcp() && Route::has('assistant.destroy') ? $user->mcpConnections() : null;
 
-        return view('user.profile', compact('ownTags', 'assistantConnections', 'qualfication_credits', 'all_qualfications_where_trainings_exsist_and_user_has', 'years'))->with('user', $user);
+        //everybody sees and changes only the own choices, null hides the card
+        $notificationTypes = $notificationChoices = $mailinglistClients = null;
+        if (Auth::id() == $user->id) {
+            $notificationTypes = NotificationSetting::visibleTypes($user);
+            $notificationChoices = $user->notificationSettings()->get()->groupBy('channel')->map->pluck('enabled', 'type');
+            $mailinglistClients = $user->activeClients()->where('isMailinglistCommunication', true)->pluck('clients.name');
+        }
+
+        return view('user.profile', compact('notificationTypes', 'notificationChoices', 'mailinglistClients', 'ownTags', 'assistantConnections', 'qualfication_credits', 'all_qualfications_where_trainings_exsist_and_user_has', 'years'))->with('user', $user);
     }
 
     /**
@@ -484,6 +493,23 @@ class UserController extends Controller
         $user->save();
 
         return redirect()->route('user.show', $user->id)->with('successmessage', 'Dein Profilbild wurde gespeichert.');
+    }
+
+    /** Everybody changes only the own choices. */
+    public function updateNotifications(Request $request)
+    {
+        if(env("IS_DEMO", false)) {
+            abort(402, "Not allowed in Demo Mode.");
+        }
+
+        $input = $request->validate(['mail' => 'required|array', 'mail.*' => 'required|boolean', 'push' => 'array', 'push.*' => 'required|boolean']);
+        DB::transaction(function () use ($input) {
+            foreach (NotificationSetting::channels() as $channel) {
+                NotificationSetting::choose(Auth::user(), $channel, $input[$channel] ?? []);
+            }
+        }, 3);
+
+        return redirect()->route('user.show', Auth::id())->with('successmessage', 'Deine Auswahl wurde gespeichert.');
     }
 
     public function deletePicture($id)

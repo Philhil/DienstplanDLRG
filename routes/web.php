@@ -59,6 +59,11 @@ Route::group(['middleware' => ['auth', 'EnsureClientAssigned', 'web', 'SurveyHan
     Route::match(['get', 'post'], 'user/approve/{id}', 'UserController@approve_user');
     Route::post('user/{id}/revoke-ical-token', 'UserController@revokeIcalToken')->name('user.revokeIcalToken');
     Route::post('user/picture', 'UserController@storePicture')->name('user.storePicture');
+    Route::post('user/notifications', 'UserController@updateNotifications')->name('user.notifications');
+    Route::post('push', 'PushController@store')->name('push.store');
+    Route::post('push/check', 'PushController@check')->name('push.check');
+    Route::delete('push', 'PushController@destroy')->name('push.destroy');
+    Route::get('push/{client}/{type}', 'PushController@open')->name('push.open')->whereNumber('client');
     Route::delete('user/{id}/picture', 'UserController@deletePicture')->name('user.deletePicture');
 
     Route::get('helper', 'HelperController@index')->name('helper.index');

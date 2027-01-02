@@ -332,3 +332,185 @@ button.avatar:focus-visible,
 .picture-form label {
     margin-bottom: 0;
 }
+
+/* Notifications in the profile: one row per kind, a chip per channel */
+#push-device {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    background: #ffebee;
+    border: 1px solid #ef9a9a;
+    border-radius: 8px;
+}
+
+#push-device:not([data-state]) {
+    visibility: hidden; /* until it is known */
+}
+
+#push-device[data-state=active] {
+    background: #e8f5e9;
+    border-color: #a5d6a7;
+}
+
+#push-device[data-state=active] .push-when-off,
+#push-device[data-state=inactive] .push-when-on {
+    display: none;
+}
+
+/* .btn has an own display */
+#push-device [hidden] {
+    display: none;
+}
+
+#push-device > .material-icons {
+    color: #c62828;
+    font-size: 28px;
+}
+
+#push-device .push-text {
+    flex: 1 1 160px;
+}
+
+#push-device .push-text strong {
+    display: block;
+}
+
+#push-device > .push-when-on {
+    color: #2e7d32;
+}
+
+.push-badge {
+    padding: 1px 8px;
+    margin-left: 4px;
+    border-radius: 10px;
+    background: #c62828;
+    color: #fff;
+    font-size: 12px;
+}
+
+.push-badge.push-when-on {
+    background: #2e7d32;
+}
+
+#push-device summary {
+    color: #1565c0;
+    cursor: pointer;
+    display: list-item;
+}
+
+#push-device details p {
+    margin: 8px 0 0;
+}
+
+.notify-groups {
+    columns: 2 440px;
+    column-gap: 48px;
+}
+
+.notify-group {
+    break-inside: avoid;
+    padding-bottom: 20px;
+}
+
+.notify-group h5 {
+    margin: 0 0 4px;
+    color: #607d8b;
+}
+
+.notify-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.notify-row:last-child {
+    border-bottom: 0;
+}
+
+.notify-row > .material-icons {
+    color: #90a4ae;
+    font-size: 22px;
+}
+
+.notify-label {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.notify-chips {
+    display: flex;
+    gap: 8px;
+}
+
+.notify-chip {
+    position: relative;
+    margin: 0;
+    cursor: pointer;
+}
+
+.notify-chip > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 14px 0 10px;
+    border: 1px solid #e0e0e0;
+    border-radius: 18px;
+    background: #f5f5f5;
+    color: #6b6b6b;
+    font-weight: normal;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: background-color .15s, border-color .15s;
+}
+
+.notify-chip .material-icons {
+    font-size: 18px;
+}
+
+.notify-chip .chip-on,
+.notify-chip input:checked + span .chip-off {
+    display: none;
+}
+
+.notify-chip input:checked + span .chip-on {
+    display: inline-block;
+}
+
+.notify-chip input:checked + span {
+    background: #e3f2fd;
+    border-color: #1976d2;
+    color: #0d47a1;
+}
+
+/* chosen, but not switched on on any device */
+.push-nowhere ~ form .notify-push input:checked + span {
+    background: #fff;
+    border: 1px dashed #c62828;
+    color: #757575;
+}
+
+.notify-chip input:focus-visible + span {
+    outline: 2px solid #1976d2;
+    outline-offset: 2px;
+}
+
+/* phone: the chips get an own line below the text */
+@media (max-width: 560px) {
+    .notify-chips {
+        flex-basis: 100%;
+        padding-left: 34px;
+    }
+}
+
+@media (max-width: 359px) {
+    .notify-chips {
+        padding-left: 0;
+    }
+}

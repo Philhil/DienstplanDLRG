@@ -171,6 +171,20 @@ Meldet ein Befehl „Das Docker-Image ist zu alt“, braucht der neue Stand ein 
 
 **Zurück:** `git checkout <notierter Stand>`, dann ab `composer install` wie oben, aber ohne `migrate`. Kommt der alte Stand mit der geänderten Datenbank nicht zurecht, zusätzlich die Sicherung einspielen. Alles seit der Sicherung geht dabei verloren.
 
+## Benachrichtigungen auf dem Handy (Push)
+
+Ohne Schlüssel ist die Funktion aus und nirgends sichtbar, ebenso in einer Demo (`IS_DEMO=true`). Sie braucht HTTPS, den Queue-Worker und ausgehende HTTPS-Verbindungen zu Google, Apple, Mozilla und Microsoft. Das Schlüsselpaar **einmal** erzeugen:
+
+```bash
+docker compose run --rm app php artisan webpush:vapid --show
+```
+
+Die beiden Zeilen `VAPID_PUBLIC_KEY` und `VAPID_PRIVATE_KEY` in die `.env` eintragen, dann `docker compose up -d --force-recreate`. Ohne Docker: `php artisan webpush:vapid --show`, danach `php artisan config:clear` und den Queue-Worker neu starten.
+
+Das Paar **nie mehr ändern** und mit der `.env` sichern: Mit neuen Schlüsseln bekommt kein Gerät mehr Benachrichtigungen, bis sein Besitzer sie im Profil aus- und wieder einschaltet. Der private Schlüssel ist geheim. Mehrere Instanzen bekommen eigene Paare. `APP_URL` muss stimmen, sie geht als Absender an die Dienste.
+
+Lehnt ein Dienst etwas ab, steht im Protokoll `Push notification refused by …`. Abgemeldete Geräte werden von selbst gelöscht.
+
 ## PHP, nginx und Debian aktualisieren
 
 Bei Sicherheitslücken und sonst etwa monatlich. Der Server holt neue Images nicht von selbst:

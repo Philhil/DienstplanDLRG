@@ -32,6 +32,39 @@ self.addEventListener('activate', (event) => {
     self.clients.claim();
 });
 
+// Push notifications, sent by app/Notifications/PushMessage.php
+self.addEventListener('push', (event) => {
+    let message = {};
+    try {
+        message = event.data.json() || {};
+    } catch (e) {
+        // no readable data: browsers still expect a notification for every push
+    }
+
+    event.waitUntil(self.registration.showNotification(message.title || 'Dienstplan', {
+        body: message.body || (message.title ? '' : 'Es gibt etwas Neues.'),
+        tag: message.tag,
+        renotify: !!message.tag, // also audible if it replaces an older one
+        data: message.data,
+        icon: '/icons/icon-192.png',
+        lang: 'de',
+    }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+
+    // only pages of our own origin
+    let url = new URL('/', self.location.origin);
+    try {
+        const target = new URL(event.notification.data.url, self.location.origin);
+        if (target.origin === self.location.origin) url = target;
+    } catch (e) {
+        // no target
+    }
+    event.waitUntil(self.clients.openWindow(url.href));
+});
+
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
 

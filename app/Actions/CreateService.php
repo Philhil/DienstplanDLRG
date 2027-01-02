@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Events\PositionAuthorized;
+use App\Jobs\PushCreated;
 use App\Position;
 use App\Qualification;
 use App\Service;
@@ -29,6 +30,7 @@ class CreateService
             $service->syncTags($tags);
 
             $this->addPositions($service, $positions);
+            PushCreated::add($service);
 
             return $service;
         });

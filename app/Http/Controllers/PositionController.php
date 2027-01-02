@@ -6,6 +6,7 @@ use App\Client;
 use App\Events\NewPositioncandidature;
 use App\Events\PositionAuthorized;
 use App\Events\PositionLeft;
+use App\Events\TrainingRegistered;
 use App\Position;
 use App\PositionCandidature;
 use App\Training_user;
@@ -85,6 +86,7 @@ class PositionController extends Controller
                 //(user have to have the qualification and not a already assigned position) or Subscribe request is from a trainingeditor || admin
                 if (($user->hasqualification($position->qualification()->first()->id) && !$position->training->hasUserPositions($user_id)) || Auth::user()->isTrainingEditorOfClient($training->client_id) || Auth::user()->isAdminOfClient($training->client_id)) {
                     Training_user::create(['training_id' => $training->id, 'user_id' => $user_id , 'position_id' => $position->id]);
+                    event(new TrainingRegistered($training));
                     return $position;
                 }
             }

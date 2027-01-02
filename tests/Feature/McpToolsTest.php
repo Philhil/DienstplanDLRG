@@ -8,6 +8,7 @@ use App\Calendar;
 use App\Client;
 use App\Client_user;
 use App\Events\OnCreateNews;
+use App\Jobs\PushCreated;
 use App\Mail\NewsToMail;
 use App\Mcp\DienstplanServer;
 use App\Mcp\Tools\AddPositions;
@@ -36,6 +37,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
 use Tests\Feature\Concerns\EnablesMcp;
@@ -611,6 +613,23 @@ class McpToolsTest extends TestCase
         $denied($admin);
         Client_user::where('user_id', $admin->id)->update(['approved' => true, 'isAdmin' => false]);
         $denied($admin);
+    }
+
+    public function test_created_services_and_trainings_are_announced_by_push()
+    {
+        config(['webpush.vapid.public_key' => 'x', 'webpush.vapid.private_key' => 'x']);
+        Queue::fake();
+        $a = $this->makeClient('A');
+        $a->forceFill(['module_training' => true])->save();
+        $admin = $this->makeMember($a, true);
+        $arguments = ['date' => $this->tomorrow(), 'positions' => [['qualification_id' => $this->makeQualification($a)->id]]];
+
+        $this->ask($admin, CreateService::class, $arguments); //only a preview
+        Queue::assertNotPushed(PushCreated::class);
+        $this->save($admin, CreateService::class, $arguments);
+        Queue::assertPushedTimes(PushCreated::class, 1);
+        $this->save($admin, CreateTraining::class, ['title' => 'Kurs'] + $arguments);
+        Queue::assertPushedTimes(PushCreated::class, 2);
     }
 
     public function test_pages_print_old_texts_escaped()
