@@ -170,8 +170,7 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;vec3 c=vol(s);c=c/(1.+max(c-.75,
                 limb(p, [mix(n[0], e[0], 0.38), mix(n[1], e[1], 0.38)], e, 0.041, 0.027);
                 const T0 = t === undefined ? (F > 0 ? 0 : PI) : t,
                     cx = cos(T0),
-                    cy = sin(T0),
-                    d = F * (cx * F >= 0 ? 1 : 1);
+                    cy = sin(T0);
                 p.moveTo(e[0] + 0.027, e[1]);
                 p.arc(e[0], e[1], 0.027, 0, 7);
                 limb(p, [e[0] - cx * 0.022, e[1] - cy * 0.022 - 0.01], [e[0] + cx * 0.095, e[1] + cy * 0.095 - 0.014], 0.025, 0.016);
@@ -815,7 +814,7 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;vec3 c=vol(s);c=c/(1.+max(c-.75,
                 rimColor = `rgba(${(110 + 40 * bl) | 0},${(170 + 30 * bl) | 0},255,${0.55 + 0.4 * bl})`;
                 bodyColor = '#060a16';
                 light = [0.014, 0.01];
-                ground(W, H, () => g + u * 0.0, '#070b17');
+                ground(W, H, () => g, '#070b17');
                 const gl = (x, y, r, a) => {
                     const k = c.createRadialGradient(x, y, 0, x, y, r);
                     k.addColorStop(0, `rgba(120,190,255,${a})`);
@@ -1772,7 +1771,7 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;vec3 c=vol(s);c=c/(1.+max(c-.75,
             sceneAt(t) {
                 const i = Math.floor(t / D) % ORDER.length,
                     l = t % D;
-                return { k: ORDER[i], i, n: ORDER[(i + 1) % ORDER.length], x: max(0, (l - D + F) / F), l };
+                return { k: ORDER[i], n: ORDER[(i + 1) % ORDER.length], x: max(0, (l - D + F) / F), l };
             },
             layout(W, H, l) {
                 const ph = W < H * 0.9,
@@ -1835,6 +1834,9 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;vec3 c=vol(s);c=c/(1.+max(c-.75,
 
     const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const FRAME_MS = 32;
+    // only slow frames for that long: the device cannot keep up, e.g. without a graphics card
+    const SLOW_FRAME_MS = 120;
+    const MAX_SLOW_MS = 3000;
 
     function start() {
         const sky = addCanvas(),
@@ -1845,6 +1847,7 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;vec3 c=vol(s);c=c/(1.+max(c-.75,
         // a login takes only some seconds: begin with any scene, so that all of them are seen
         let now = Math.floor(Math.random() * figures.order.length) * figures.seconds + (isStill ? 2 : 0);
         let last = 0,
+            slowTime = 0,
             isStopped = false;
 
         if (!gl) throw new Error('no WebGL');
@@ -1877,6 +1880,7 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;vec3 c=vol(s);c=c/(1.+max(c-.75,
             gl.attachShader(program, compile(gl.FRAGMENT_SHADER, '#define SC ' + scene + '\n' + skyShader));
             gl.bindAttribLocation(program, 0, 'a');
             gl.linkProgram(program);
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
             const place = (name) => gl.getUniformLocation(program, name);
             return (programs[scene] = { program, R: place('R'), T: place('T'), Z: place('Z') });
         }
@@ -1925,8 +1929,17 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;vec3 c=vol(s);c=c/(1.+max(c-.75,
             if (isStopped) return;
             requestAnimationFrame(loop);
             if (timestamp - last < FRAME_MS) return;
-            now += Math.min(timestamp - (last || timestamp), 200) / 1000;
+            const passed = timestamp - (last || timestamp);
+            // one long gap alone is not a slow device, e.g. a laptop that was asleep
+            slowTime = passed > SLOW_FRAME_MS ? slowTime + Math.min(passed, 1000) : 0;
+            if (slowTime >= MAX_SLOW_MS) return stop();
+            now += Math.min(passed, 200) / 1000;
             last = timestamp;
+            drawOrStop();
+        }
+
+        function drawOrStop() {
+            if (isStopped) return;
             try {
                 draw(now);
             } catch (error) {
@@ -1942,7 +1955,7 @@ void main(){vec2 s=gl_FragCoord.xy/R;s.y=1.-s.y;vec3 c=vol(s);c=c/(1.+max(c-.75,
         sky.addEventListener('webglcontextlost', stop);
 
         draw(now);
-        if (isStill) addEventListener('resize', () => isStopped || draw(now));
+        if (isStill) addEventListener('resize', drawOrStop);
         else requestAnimationFrame(loop);
     }
 
