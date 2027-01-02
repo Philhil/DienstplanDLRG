@@ -332,3 +332,21 @@ button.avatar:focus-visible,
 .picture-form label {
     margin-bottom: 0;
 }
+
+.notification-switch label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 450px;
+    padding: 8px 0;
+    margin-bottom: 0;
+}
+
+.notification-switch .lever {
+    flex-shrink: 0;
+}
+
+.notification-switch input:focus-visible + .lever {
+    outline: 2px solid #2196F3;
+    outline-offset: 5px;
+}

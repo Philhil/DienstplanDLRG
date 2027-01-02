@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Events\PositionLeft;
 use App\Mail\PositionLeftMail;
+use App\NotificationSetting;
 use Illuminate\Support\Facades\Mail;
 
 class PositionLeftListener
@@ -18,7 +19,7 @@ class PositionLeftListener
     {
         $client = $event->position->service->client;
 
-        foreach ($client->Admins()->select('email')->get() as $admin)
+        foreach ($client->Admins()->wantsMail(NotificationSetting::POSITION_LEFT)->select('email')->get() as $admin)
         {
             Mail::to($admin->email)->queue(new PositionLeftMail($event->position, $event->user, $client));
         }

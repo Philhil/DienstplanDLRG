@@ -37,7 +37,7 @@ class News extends Model
         return $this->belongsToMany(Qualification::class, 'news_qualification')->orderBy('name');
     }
 
-    /** The addresses for the mail: one mail per user, or the mailing list for news to everybody. */
+    /** The addresses for the mail: one mail per user who wants it, or the mailing list for news to everybody. */
     public static function mailAddresses(Client $client, array $qualificationIds): Collection
     {
         //a mailing list would reach everybody
@@ -45,7 +45,7 @@ class News extends Model
             return collect([$client->mailinglistAddress]);
         }
 
-        return $client->user()
+        return $client->user()->wantsMail(NotificationSetting::NEWS)
             ->when($qualificationIds, fn ($query) => $query->whereIn('users.id', Qualification_user::whereIn('qualification_id', $qualificationIds)->select('user_id')))
             ->get()->unique('id')->pluck('email');
     }

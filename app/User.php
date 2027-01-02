@@ -297,6 +297,23 @@ class User extends Authenticatable implements OAuthenticatable
         return $this->clients()->where('client_user.approved', '=', true);
     }
 
+    /** The clients that count for notifications: approved and not blocked. */
+    public function activeClients()
+    {
+        return $this->approvedClients()->whereNull('client_user.blocked_at');
+    }
+
+    /** Without the users who have switched off this notification (a type of NotificationSetting). */
+    public function scopeWantsMail($query, $type)
+    {
+        return $query->whereNotIn('users.id', NotificationSetting::where(['type' => $type, 'channel' => NotificationSetting::MAIL, 'enabled' => false])->select('user_id'));
+    }
+
+    public function notificationSettings()
+    {
+        return $this->hasMany(NotificationSetting::class);
+    }
+
     public function currentclient()
     {
         return $this->approvedClients()->where('clients.id', '=', Auth::user()->currentclient_id)->first();
