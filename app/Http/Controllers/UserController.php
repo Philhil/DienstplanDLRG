@@ -377,23 +377,24 @@ class UserController extends Controller
             abort(402, "Nope.");
         }
 
-        $user = User::findOrFail($id);
-        $client_user = Client_user::where(['user_id' => $id, 'client_id' => Auth::user()->currentclient_id])->first();
-        //only applicants of the own client, a blocked member is unblocked in the list
-        if (empty($client_user) || $client_user->isBlocked()) {
-            abort(402, "Nope.");
-        }
-        //another admin was faster; never lift the lock of an account, that is done by a superadmin
-        if ($client_user->approved) {
-            return redirect(route('user.index'));
-        }
+        $isNew = DB::transaction(function () use ($id) {
+            //locked in the same order as in ClientController::declineuser, so nobody is approved and declined at once
+            $user = User::lockForUpdate()->findOrFail($id);
+            $client_user = Client_user::where(['user_id' => $id, 'client_id' => Auth::user()->currentclient_id])->lockForUpdate()->first();
+            //only applicants of the own client, a blocked member is unblocked in the list
+            if (empty($client_user) || $client_user->isBlocked()) {
+                abort(402, "Nope.");
+            }
+            //another admin was faster; never lift the lock of an account, that is done by a superadmin
+            if ($client_user->approved) {
+                return false;
+            }
 
-        $changes = ActivityLog::diff(
-            ['member_approved' => (bool) $client_user->approved, 'approved' => (bool) $user->approved],
-            ['member_approved' => true, 'approved' => true]
-        );
+            $changes = ActivityLog::diff(
+                ['member_approved' => (bool) $client_user->approved, 'approved' => (bool) $user->approved],
+                ['member_approved' => true, 'approved' => true]
+            );
 
-        DB::transaction(function () use ($user, $client_user, $changes) {
             $user->approved = true;
             $user->save();
 
@@ -403,7 +404,12 @@ class UserController extends Controller
             if (!empty($changes)) {
                 ActivityLog::record(ActivityLog::MEMBER_APPROVED, $client_user->client_id, $user, $changes);
             }
+
+            return true;
         });
+        if (!$isNew) {
+            return redirect(route('user.index'));
+        }
 
         $user = User::findorFail($id);
         event(new UserApproved($user, Client::find(Auth::user()->currentclient_id), Auth::user()));

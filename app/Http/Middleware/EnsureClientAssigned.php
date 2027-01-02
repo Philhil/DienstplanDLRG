@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Middleware;
+use App\Client;
 use Illuminate\Support\Facades\Auth;
 
 use Closure;
@@ -36,8 +37,13 @@ class EnsureClientAssigned
                 $client = $user->approvedClients()->first();
 
                 if (empty($client)) {
-                    $data = array('message', "Kein Client zugeordnet");
-                    return Response::view('errors.noclient', $data, 404);
+                    //the page lets the user apply for a client, so these requests have to pass
+                    if ($request->routeIs('clientapplyrequest', 'clientapplyrevert')) {
+                        return $next($request);
+                    }
+
+                    $clients = Client::orderBy('name')->with('client_authuser')->get();
+                    return Response::view('errors.noclient', ['clients' => $clients], 404);
                 }
 
                 $user->currentclient_id = $client->id;

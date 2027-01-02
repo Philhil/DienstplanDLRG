@@ -19,7 +19,7 @@ class SurveyHandler
     public function handle(Request $request, Closure $next)
     {
         //If user has a open survey
-        $mySurvey_users = Auth::user()->myOpenSurveyUsers()->first();
+        $mySurvey_users = Auth::user()->currentclient() ? Auth::user()->myOpenSurveyUsers()->first() : null;
 
         if(!empty($mySurvey_users))
         {
