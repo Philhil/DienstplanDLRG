@@ -192,6 +192,19 @@ jobs:
         docker compose exec -T app php artisan tinker \
           --execute='echo substr(\Barryvdh\DomPDF\Facade\Pdf::loadHTML("<p>Prüfung</p>")->output(), 0, 5);' | tee /dev/stderr | grep -q '%PDF-'
 
+    - name: Check compression and caching
+      run: |
+        headers() { curl -fsS -o /dev/null -D - -H 'Accept-Encoding: gzip' "$@" | tr -d '\r' | tee /dev/stderr; }
+        # HTTP 1.0 as from a reverse proxy
+        headers --http1.0 'http://127.0.0.1:8080/css/style.css?v=1' > /tmp/versioned
+        grep -qix 'content-encoding: gzip' /tmp/versioned
+        grep -qi '^cache-control: .*immutable' /tmp/versioned
+        # no version in the link, and a page of the application
+        headers http://127.0.0.1:8080/css/style.css > /tmp/plain
+        headers http://127.0.0.1:8080/login > /tmp/page
+        if grep -qi '^cache-control: .*immutable' /tmp/plain /tmp/page; then exit 1; fi
+        if grep -qi '^content-encoding' /tmp/page; then exit 1; fi
+
     - name: Check the backup and the isolation
       run: |
         docker compose exec -T app php artisan backup:run --only-db --disable-notifications
