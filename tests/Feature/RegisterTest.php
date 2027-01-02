@@ -58,4 +58,14 @@ class RegisterTest extends TestCase
         }
         $this->assertFalse(User::where('email', 'nora@example.com')->exists());
     }
+
+    public function test_admins_get_the_invite_link_of_their_own_client()
+    {
+        $client = $this->makeClient('Zell');
+        $link = url('/register?client=' . $client->id);
+
+        $this->actingAs($this->makeMember($client, true))->get('/user')->assertOk()->assertSee('value="' . $link . '"', false);
+        $superadmin = $this->makeMember($client, true, ['role' => 'admin']);
+        $this->actingAs($superadmin)->get('/superadmin/user')->assertOk()->assertDontSee('Helfer einladen'); //all clients, so no link fits
+    }
 }

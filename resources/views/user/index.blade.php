@@ -31,6 +31,9 @@
                     Benutzer
                 </h2>
             </div>
+            @if($showHelperStatus)
+                <div class="body p-b-0">@include('user._invite')</div>
+            @endif
             <div class="body table-responsive">
                 @if($showHelperStatus)
                     @if($errors->any())
