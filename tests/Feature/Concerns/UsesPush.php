@@ -68,6 +68,7 @@ trait UsesPush
 
     private function work()
     {
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--tries' => 1]);
+        //the worker stops above its memory limit, and all tests together need more than the default of 128 MB
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--tries' => 1, '--memory' => 1024]);
     }
 }
