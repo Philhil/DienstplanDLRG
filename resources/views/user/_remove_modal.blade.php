@@ -29,7 +29,6 @@
                     <ul data-kind="decline">
                         <li>Die Anfrage wird gelöscht und die Person bekommt eine Mail.</li>
                         <li>Sie kann jederzeit eine neue Anfrage stellen, auch für eine andere Gliederung.</li>
-                        <li>War das Konto noch nie freigegeben und gehört zu keiner anderen Gliederung, wird es ebenfalls gelöscht.</li>
                     </ul>
                     <div class="form-group" data-kind="decline">
                         <div class="form-line">
