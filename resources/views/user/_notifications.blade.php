@@ -28,7 +28,7 @@
             @endif
             @if($mailinglistClients->isNotEmpty())
                 <p class="text-muted">
-                    {{ $mailinglistClients->join(', ', ' und ') }}: News, Fortbildungen und Wachplan gehen hier an eine Mailingliste. Auf Mails über diese Liste hat die Auswahl keinen Einfluss.
+                    {{ $mailinglistClients->join(', ', ' und ') }}: News und Fortbildungen gehen hier an eine Mailingliste. Auf Mails über diese Liste hat die Auswahl keinen Einfluss.
                 </p>
             @endif
             <form method="POST" action="{{ route('user.notifications') }}">

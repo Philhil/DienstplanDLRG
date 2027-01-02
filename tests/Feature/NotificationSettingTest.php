@@ -14,7 +14,6 @@ use App\Mail\ServiceInformationMail;
 use App\Mail\TrainingToMail;
 use App\Mail\UserApprove;
 use App\Mail\UserRegister;
-use App\Mail\WachplanToMail;
 use App\News;
 use App\NotificationSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,7 +89,7 @@ class NotificationSettingTest extends TestCase
     {
         $this->prepare();
         $types = fn () => array_merge(...array_values(NotificationSetting::visibleTypes($this->member)));
-        $basic = ['position_assigned', 'service_information', 'news', 'weekly_plan', 'qualification_assigned'];
+        $basic = ['position_assigned', 'service_information', 'news', 'qualification_assigned'];
         $this->assertSame($basic, $types());
 
         $other = $this->makeClient('B');
@@ -99,7 +98,7 @@ class NotificationSettingTest extends TestCase
         $this->assertSame($basic, $types()); //only applied
 
         $membership->forceFill(['approved' => true])->save();
-        $this->assertSame(['position_assigned', 'service_information', 'news', 'training', 'weekly_plan', 'qualification_assigned',
+        $this->assertSame(['position_assigned', 'service_information', 'news', 'training', 'qualification_assigned',
             'position_candidature', 'user_registered', 'position_left'], $types());
 
         $other->update(['leaveServiceAllowed' => false]);
@@ -132,8 +131,7 @@ class NotificationSettingTest extends TestCase
     {
         $this->prepare();
         Mail::fake();
-        $this->client->update(['weeklyServiceviewEmail' => true]);
-        $this->switchOff($this->member, 'news', 'training', 'weekly_plan', 'service_information', 'qualification_assigned');
+        $this->switchOff($this->member, 'news', 'training', 'service_information', 'qualification_assigned');
         $qualification = $this->makeQualification($this->client, 'Bootsführer');
         $service = $this->makeService($this->client);
         foreach ([$this->admin, $this->member] as $user) {
@@ -143,11 +141,7 @@ class NotificationSettingTest extends TestCase
 
         $this->artisan('SendTrainingInfo');
         $this->assertQueuedTo(TrainingToMail::class, [$this->admin]);
-        $this->artisan('SendServicePDF');
-        $this->assertQueuedTo(WachplanToMail::class, [$this->admin]);
-        $this->actingAs($this->admin)->post('/sendServicePDF')->assertRedirect();
-        $this->assertQueuedTo(WachplanToMail::class, [$this->admin, $this->admin]);
-        $this->post('/news', ['title' => 'Titel', 'content' => 'Text'])->assertRedirect();
+        $this->actingAs($this->admin)->post('/news', ['title' => 'Titel', 'content' => 'Text'])->assertRedirect();
         $this->assertQueuedTo(NewsToMail::class, [$this->admin]);
         $this->post('/service/' . $service->id . '/inform/store', ['content' => 'Text'])->assertRedirect();
         $this->assertQueuedTo(ServiceInformationMail::class, [$this->admin]);

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Mail\WachplanToMail;
-use App\NotificationSetting;
 use App\Position;
 use App\Service;
 use App\Training_user;
@@ -100,7 +99,7 @@ class HomeController extends Controller
             if ($client->isMailinglistCommunication) {
                 Mail::to($client->mailinglistAddress)->queue(new WachplanToMail($client));
             } else {
-                foreach ($client->user()->wantsMail(NotificationSetting::WEEKLY_PLAN)->get() as $user) {
+                foreach ($client->user()->get() as $user) {
                     Mail::to($user->email)->queue(new WachplanToMail($client));
                 }
             }
