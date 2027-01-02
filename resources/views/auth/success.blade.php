@@ -15,8 +15,18 @@
                     <small>Online</small>
                 </div>
                 <div class="card">
-                    <div class="body">
-                        <div class="msg"><h4>Erfolgreich registriert! <br><br>Dein Benutzer muss erst freigeschaltet werden. Du wirst per E-Mail benachrichtigt.</h4></div>
+                    <div class="body register">
+                        <div class="register-done"><i class="material-icons">check</i></div>
+                        <h1>Fast geschafft!</h1>
+                        @if (session('client'))
+                            <p class="register-hint">Deine Registrierung ist eingegangen bei</p>
+                            <div class="register-client">
+                                <i class="material-icons">group</i>
+                                <div><strong>{{ session('client') }}</strong></div>
+                            </div>
+                        @endif
+                        <p class="register-hint">Dein Benutzer muss erst freigeschaltet werden. Sobald das passiert ist, bekommst du eine E-Mail und kannst dich anmelden.</p>
+                        <a href="{{ route('login') }}" class="btn btn-block btn-default btn-login waves-effect">Zur Anmeldung</a>
                     </div>
                 </div>
             </div>

@@ -140,7 +140,7 @@ class ActivityLogTest extends TestCase
         \Validator::extend('captcha', fn () => true);
 
         $this->post('/register', ['name' => 'Muster', 'first_name' => 'Mia', 'email' => 'mia@example.com', 'password' => 'geheim-1234',
-            'password_confirmation' => 'geheim-1234', 'captcha' => 'x', 'zip' => 'spamprevention', 'street' => '', 'client' => [$client->id]])
+            'captcha' => 'x', 'zip' => 'spamprevention', 'street' => '', 'client' => $client->id])
             ->assertRedirect(route('auth.success'));
         $user = User::where('email', 'mia@example.com')->firstOrFail();
         $this->assertEntry('member.applied', $client, $user, $user);
