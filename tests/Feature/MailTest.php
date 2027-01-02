@@ -101,7 +101,7 @@ class MailTest extends TestCase
     public function test_registration_and_approval()
     {
         $this->prepare();
-        $this->post('/register', $this->applicant() + ['client' => [$this->client->id]])->assertRedirect(route('auth.success'));
+        $this->post('/register', $this->applicant() + ['client' => $this->client->id])->assertRedirect(route('auth.success'));
         $this->assertTexts(['Nora Neu nora@example.com', 'Musterstadt'], $this->assertMail(UserRegister::class, $this->admin->email));
 
         $this->actingAs($this->admin)->post('/user/approve/' . User::where('email', 'nora@example.com')->value('id'))->assertRedirect();

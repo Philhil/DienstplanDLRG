@@ -3,10 +3,11 @@
 @section('head')
     <!-- Login Page Css -->
     <link href="/css/login.css" rel="stylesheet">
+    @include('auth._animation')
 @endsection
 
 @section('body')
-<body class="login-background">
+<body class="login-background login-animation">
 <div class="login-page">
     <div class="login-box">
         <div class="logo card-header">
@@ -41,11 +42,12 @@
                         </div>
                     </div>
 
-                    <button class="btn btn-block btn-lg btn-nicered waves-effect" type="submit">Passwort zurücksetzen</button>
+                    <button class="btn btn-block btn-nicered btn-login waves-effect" type="submit">Passwort zurücksetzen</button>
 
-                    <div class="row m-t-20 m-b--5 align-center">
-                        <a href="{{ route('login') }}"><button type="button" class="btn btn-default waves-effect">Login!</button></a>
-                    </div>
+                    <a href="{{ route('login') }}" class="btn btn-block btn-default btn-login waves-effect">
+                        <i class="material-icons">arrow_back</i>
+                        <span>Zurück zur Anmeldung</span>
+                    </a>
                 </form>
             </div>
         </div>

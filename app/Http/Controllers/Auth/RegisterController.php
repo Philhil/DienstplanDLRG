@@ -46,6 +46,17 @@ class RegisterController extends Controller
         $this->middleware('guest');
     }
 
+    /** First choose the client, then enter the personal data for it. */
+    public function showRegistrationForm(Request $request)
+    {
+        $id = $request->query('client');
+        $client = is_string($id) && ctype_digit($id) ? Client::find($id) : null;
+        if (!$client) {
+            return view('auth.register-client', ['clients' => Client::orderBy('name')->get(['id', 'name'])]);
+        }
+        return view('auth.register', ['client' => $client]);
+    }
+
     /**
      * Get a validator for an incoming registration request.
      *
@@ -55,12 +66,22 @@ class RegisterController extends Controller
     protected function validator(array $data)
     {
         return Validator::make($data, [
+            'client' => 'required|integer|exists:clients,id',
             'name' => 'required|string|max:255',
             'first_name' => 'required|string|max:255',
             'email' => ['required', 'string', 'email', User::EMAIL_CHARACTERS, 'max:255', 'unique:users'],
-            'password' => 'required|string|min:8|confirmed',
+            'password' => 'required|string|min:8',
             'captcha' => 'required|captcha',
-        ], ['email.regex' => 'Die E-Mail-Adresse darf keine Umlaute oder Sonderzeichen enthalten.']);
+        ], [
+            'client.*' => 'Bitte wähle deine Gliederung aus.',
+            'required' => 'Bitte fülle dieses Feld aus.',
+            'max' => 'Bitte gib höchstens :max Zeichen ein.',
+            'email.email' => 'Bitte gib eine gültige E-Mail-Adresse ein.',
+            'email.unique' => 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.',
+            'password.min' => 'Das Passwort braucht mindestens :min Zeichen.',
+            'captcha.captcha' => 'Der Code war nicht richtig. Bitte gib den neuen Code ein.',
+            'email.regex' => 'Die E-Mail-Adresse darf keine Umlaute oder Sonderzeichen enthalten.',
+        ]);
     }
 
     /**
@@ -82,21 +103,21 @@ class RegisterController extends Controller
                 'first_name' => $data['first_name'],
                 'email' => $data['email'],
                 'password' => bcrypt($data['password']),
-                'currentclient_id' => $data['client'][0]
+                'currentclient_id' => $data['client']
             ]);
 
             Client_user::create([
-                'client_id' => $data['client'][0],
+                'client_id' => $data['client'],
                 'user_id' => $user->id,
                 'isAdmin' => 0,
                 'approved' => 0
             ]);
 
-            ActivityLog::record(ActivityLog::MEMBER_APPLIED, $data['client'][0], $user, [], null, $user);
+            ActivityLog::record(ActivityLog::MEMBER_APPLIED, $data['client'], $user, [], null, $user);
             return $user;
         });
 
-        event(new UserRegistered($user, Client::find($data['client'][0])));
+        event(new UserRegistered($user, Client::find($data['client'])));
         return $user;
     }
 
@@ -111,14 +132,15 @@ class RegisterController extends Controller
         $validator = $this->validator($request->all());
 
         if ($validator->fails()) {
-            return redirect('/register')
+            $isClientValid = !$validator->errors()->has('client');
+            return redirect()->route('register', $isClientValid ? ['client' => $request->input('client')] : [])
                 ->withErrors($validator)
-                ->withInput();
+                ->withInput($request->except('password', 'captcha'));
         }
 
         $this->create($request->all());
 
-        return redirect(route('auth.success'));
+        return redirect(route('auth.success'))->with('client', Client::find($request->input('client'))->name);
     }
 
     public function success()

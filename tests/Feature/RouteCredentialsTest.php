@@ -91,7 +91,7 @@ class RouteCredentialsTest extends TestCase
 
         //Register Message GET
         $this->get('/auth/success')->assertStatus(200)
-            ->assertSee('Dein Benutzer muss erst freigeschaltet werden. Du wirst per E-Mail benachrichtigt.')
+            ->assertSee('Dein Benutzer muss erst freigeschaltet werden.')
             ->assertSee('Impressum')->assertSee('Datenschutz');
 
         // impressum
