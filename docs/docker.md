@@ -110,6 +110,12 @@ curl -i http://127.0.0.1:8080/up       # 200 OK: Webserver und Datenbank arbeite
 
 Migrationen laufen in der Produktion nie von selbst, nur mit dem Befehl oben.
 
+Nur für den KI-Assistenten ([mcp.md](mcp.md)): einmalig die Schlüssel für die Anmeldung erzeugen. Sie liegen in `storage` und überstehen Updates. Ohne sie antwortet `/mcp` mit dem Fehler 500.
+
+```bash
+docker compose exec app php artisan passport:keys
+```
+
 ### 7. Reverse Proxy umstellen
 
 Die alte nginx-Konfiguration aufheben und die Anfragen an den Container geben:
