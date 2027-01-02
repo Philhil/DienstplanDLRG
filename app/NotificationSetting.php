@@ -32,7 +32,6 @@ class NotificationSetting extends Model
         self::SERVICE_CREATED => [self::PUSH => false],
         self::NEWS => [self::MAIL => true, self::PUSH => false],
         self::TRAINING => [self::MAIL => true, self::PUSH => false],
-        self::WEEKLY_PLAN => [self::MAIL => true],
         self::QUALIFICATION_ASSIGNED => [self::MAIL => true],
         self::TRAINING_REGISTERED => [self::PUSH => false],
         self::POSITION_CANDIDATURE => [self::MAIL => true, self::PUSH => true],
