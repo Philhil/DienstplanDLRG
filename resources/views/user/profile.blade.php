@@ -83,6 +83,10 @@
         </div>
         @endif
 
+        @if($notificationTypes !== null)
+            @include('user._notifications')
+        @endif
+
         @if($assistantConnections !== null)
             @include('mcp._profile', ['connections' => $assistantConnections])
         @endif

@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\NotificationSetting;
 use App\Position;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -40,6 +41,10 @@ class PositionAssigned extends Mailable implements ShouldQueue
         }
         //a blocked member can stay assigned, but gets no mails
         if ($this->position->user->clientUserOf($this->position->getClientId())?->isBlocked()) {
+            return null;
+        }
+        //switched off, maybe while the mail was waiting
+        if (!$this->position->user()->wantsMail(NotificationSetting::POSITION_ASSIGNED)->exists()) {
             return null;
         }
 

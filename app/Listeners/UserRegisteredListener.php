@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Events\UserRegistered;
 use App\Mail\UserRegister;
+use App\NotificationSetting;
 use App\User;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -29,7 +30,7 @@ class UserRegisteredListener
      */
     public function handle(UserRegistered $event)
     {
-        $admins = $event->client->Admins()->select('email')->get();
+        $admins = $event->client->Admins()->wantsMail(NotificationSetting::USER_REGISTERED)->select('email')->get();
 
         foreach ($admins as $admin)
         {
