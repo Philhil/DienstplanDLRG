@@ -26,9 +26,9 @@ $(function () {
 
     var buttons = box.find('button');
 
-    //name of a button (on, off) or of a hint
+    //a button with its state (on, off) or another hint
     function show(name) {
-        box.children().prop('hidden', true).filter('[data-action="' + name + '"], [data-hint="' + name + '"]').prop('hidden', false);
+        box.find('[data-action], [data-hint]').prop('hidden', true).filter('[data-action="' + name + '"], [data-hint="' + name + '"]').prop('hidden', false);
     }
 
     function send(method, url, data) {
@@ -53,7 +53,10 @@ $(function () {
         return Notification.requestPermission().then(function (permission) {
             if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'on';
 
-            return navigator.serviceWorker.ready.then(function (registration) {
+            //never ready if the service worker could not be registered
+            var timeout = new Promise(function (resolve, reject) { setTimeout(reject, 10000); });
+
+            return Promise.race([navigator.serviceWorker.ready, timeout]).then(function (registration) {
                 return registration.pushManager.getSubscription().then(function (old) {
                     //an old one can belong to another user or another key
                     return old && old.unsubscribe();

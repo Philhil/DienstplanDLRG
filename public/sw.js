@@ -44,6 +44,7 @@ self.addEventListener('push', (event) => {
     event.waitUntil(self.registration.showNotification(message.title || 'Dienstplan', {
         body: message.body || (message.title ? '' : 'Es gibt etwas Neues.'),
         tag: message.tag,
+        renotify: !!message.tag, // also audible if it replaces an older one
         data: message.data,
         icon: '/icons/icon-192.png',
         lang: 'de',

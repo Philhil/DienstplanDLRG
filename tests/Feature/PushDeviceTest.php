@@ -147,7 +147,7 @@ class PushDeviceTest extends TestCase
         $this->preparePush();
         $profile = '/user/' . $this->member->id;
         $this->actingAs($this->member)->get($profile)->assertOk()
-            ->assertSee('Benachrichtigungen auf diesem Gerät einschalten')->assertSee('/js/push.js', false)
+            ->assertSee('Push-Meldungen auf diesem Gerät')->assertSee('/js/push.js', false)
             ->assertSee('name="push[position_assigned]" value="1" checked', false)->assertDontSee('name="push[news]" value="1" checked', false)
             ->assertSee('name="push[service_created]" value="1"', false)->assertDontSee('mail[service_created]', false)
             ->assertDontSee('push[weekly_plan]', false)->assertDontSee('training_registered');

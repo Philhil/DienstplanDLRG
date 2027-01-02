@@ -333,37 +333,148 @@ button.avatar:focus-visible,
     margin-bottom: 0;
 }
 
-.notification-switch {
+/* Notifications in the profile: one row per kind, a chip per channel */
+#push-device {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    max-width: 450px;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    background: #f5f7fa;
+    border-radius: 8px;
 }
 
-.notification-switch label {
-    padding: 8px 0;
-    margin-bottom: 0;
+/* .btn has an own display */
+#push-device [hidden] {
+    display: none;
 }
 
-.notification-switch > :first-child {
-    flex: 1;
+#push-device > .material-icons {
+    color: #607d8b;
+    font-size: 28px;
+}
+
+#push-device .push-text {
+    flex: 1 1 160px;
+}
+
+#push-device .push-text strong {
+    display: block;
+}
+
+#push-device .push-active {
+    color: #2e7d32;
+}
+
+#push-device summary {
+    color: #1565c0;
+    cursor: pointer;
+    display: list-item;
+}
+
+#push-device details p {
+    margin: 8px 0 0;
+}
+
+.notify-groups {
+    columns: 2 440px;
+    column-gap: 48px;
+}
+
+.notify-group {
+    break-inside: avoid;
+    padding-bottom: 20px;
+}
+
+.notify-group h5 {
+    margin: 0 0 4px;
+    color: #607d8b;
+}
+
+.notify-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.notify-row:last-child {
+    border-bottom: 0;
+}
+
+.notify-row > .material-icons {
+    color: #90a4ae;
+    font-size: 22px;
+}
+
+.notify-label {
+    flex: 1 1 0;
     min-width: 0;
 }
 
-.notification-switch > :not(:first-child) {
-    flex: 0 0 64px;
-    text-align: center;
+.notify-chips {
+    display: flex;
+    gap: 8px;
 }
 
-.notification-switch label .lever {
-    margin: 0 10px;
+.notify-chip {
+    position: relative;
+    margin: 0;
+    cursor: pointer;
 }
 
-/* the long text needs two lines on a phone */
-#push-device .btn {
-    white-space: normal;
+.notify-chip > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 14px 0 10px;
+    border: 1px solid #bdbdbd;
+    border-radius: 18px;
+    color: #616161;
+    font-weight: normal;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: background-color .15s, border-color .15s;
 }
 
-.notification-switch input:focus-visible + .lever {
-    outline: 2px solid #2196F3;
-    outline-offset: 5px;
+.notify-chip .material-icons {
+    font-size: 18px;
+}
+
+.notify-chip .chip-on,
+.notify-chip input:checked + span .chip-off {
+    display: none;
+}
+
+.notify-chip input:checked + span .chip-on {
+    display: inline-block;
+}
+
+.notify-chip input:checked + span {
+    background: #e3f2fd;
+    border-color: #1976d2;
+    color: #0d47a1;
+}
+
+.notify-chip input:focus-visible + span {
+    outline: 2px solid #1976d2;
+    outline-offset: 2px;
+}
+
+/* phone: the chips get an own line below the text */
+@media (max-width: 560px) {
+    .notify-chips {
+        flex-basis: 100%;
+        padding-left: 34px;
+    }
+}
+
+@media (max-width: 359px) {
+    .notify-chips {
+        padding-left: 0;
+    }
 }
