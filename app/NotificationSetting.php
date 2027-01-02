@@ -16,7 +16,6 @@ class NotificationSetting extends Model
     const SERVICE_INFORMATION = 'service_information';
     const NEWS = 'news';
     const TRAINING = 'training';
-    const WEEKLY_PLAN = 'weekly_plan';
     const QUALIFICATION_ASSIGNED = 'qualification_assigned';
 
     //only for admins
@@ -29,7 +28,6 @@ class NotificationSetting extends Model
         self::SERVICE_INFORMATION => 'Informationen zu meinen Diensten',
         self::NEWS => 'News',
         self::TRAINING => 'Ankündigung von Fortbildungen',
-        self::WEEKLY_PLAN => 'Wachplan',
         self::QUALIFICATION_ASSIGNED => 'Ich habe eine neue Qualifikation',
         self::POSITION_CANDIDATURE => 'Jemand meldet sich für einen Dienst',
         self::USER_REGISTERED => 'Jemand registriert sich',
@@ -52,7 +50,6 @@ class NotificationSetting extends Model
                 self::SERVICE_INFORMATION => true,
                 self::NEWS => true,
                 self::TRAINING => $clients->contains('module_training', true),
-                self::WEEKLY_PLAN => true, //an admin can also send it by hand
                 self::QUALIFICATION_ASSIGNED => true,
             ])),
             'Als Admin' => array_keys(array_filter([
