@@ -26,8 +26,11 @@ $(function () {
 
     var buttons = box.find('button');
 
+    var otherDevices = +box.attr('data-devices');
+
     //a button with its state (on, off) or another hint
     function show(name) {
+        box.attr('data-state', name === 'off' ? 'active' : 'inactive').toggleClass('push-nowhere', name !== 'off' && !otherDevices);
         box.find('[data-action], [data-hint]').prop('hidden', true).filter('[data-action="' + name + '"], [data-hint="' + name + '"]').prop('hidden', false);
     }
 
@@ -95,6 +98,9 @@ $(function () {
     } else {
         subscription().then(function (current) {
             return current ? send('POST', box.attr('data-check-url'), { endpoint: current.endpoint }) : { active: false };
-        }).then(function (state) { show(state.active ? 'off' : 'on'); }, function () { show('on'); });
+        }).then(function (state) {
+            if (state.active) otherDevices--;
+            show(state.active ? 'off' : 'on');
+        }, function () { show('on'); });
     }
 });

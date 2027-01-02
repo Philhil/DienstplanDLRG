@@ -1,5 +1,5 @@
 @php
-    $channels = array_intersect_key(['mail' => ['E-Mail', 'mail_outline'], 'push' => ['Push-Meldung', 'notifications_none']], array_flip(\App\NotificationSetting::channels()));
+    $channels = array_intersect_key(['mail' => 'E-Mail', 'push' => 'Push-Meldung'], array_flip(\App\NotificationSetting::channels()));
     $icons = [
         'position_assigned' => 'event_available', 'service_information' => 'info_outline', 'service_created' => 'event_note', 'news' => 'announcement',
         'training' => 'school', 'qualification_assigned' => 'verified_user', 'training_registered' => 'group_add',
@@ -13,13 +13,14 @@
         </div>
         <div class="body">
             @isset($channels['push'])
-                <div id="push-device" data-key="{{ config('webpush.vapid.public_key') }}" data-token="{{ csrf_token() }}"
+                <div id="push-device" data-devices="{{ Auth::user()->pushSubscriptions()->count() }}" data-key="{{ config('webpush.vapid.public_key') }}" data-token="{{ csrf_token() }}"
                      data-url="{{ route('push.store', [], false) }}" data-check-url="{{ route('push.check', [], false) }}">
-                    <i class="material-icons" aria-hidden="true">phone_iphone</i>
+                    <i class="material-icons push-when-off" aria-hidden="true">notifications_off</i>
+                    <i class="material-icons push-when-on" aria-hidden="true">notifications_active</i>
                     <div class="push-text">
-                        <strong>Push-Meldungen auf diesem Gerät</strong>
-                        <span data-hint="on" hidden>Ausgeschaltet</span>
-                        <span data-hint="off" class="push-active" hidden>Eingeschaltet</span>
+                        <strong>Push-Meldungen auf diesem Gerät <span class="push-badge push-when-off">AUS</span><span class="push-badge push-when-on">AN</span></strong>
+                        <span data-hint="on" hidden>Auf diesem Gerät kommt nichts an.</span>
+                        <span data-hint="off" hidden>Was hier ankommt, wählst du unten.</span>
                         <div data-hint="install" hidden>
                             Gibt es nur in der installierten App.
                             <details>
@@ -54,12 +55,12 @@
                                     <i class="material-icons" aria-hidden="true">{{ $icons[$type] ?? 'notifications_none' }}</i>
                                     <span class="notify-label">{{ \App\NotificationSetting::LABELS[$type] }}</span>
                                     <div class="notify-chips">
-                                        @foreach($channels as $channel => [$name, $icon])
+                                        @foreach($channels as $channel => $name)
                                             @isset(\App\NotificationSetting::DEFAULTS[$type][$channel])
-                                                <label class="notify-chip">
+                                                <label class="notify-chip notify-{{ $channel }}">
                                                     <input type="hidden" name="{{ $channel }}[{{ $type }}]" value="0">
                                                     <input type="checkbox" name="{{ $channel }}[{{ $type }}]" value="1" @checked($notificationChoices[$channel][$type] ?? \App\NotificationSetting::DEFAULTS[$type][$channel])>
-                                                    <span><i class="material-icons chip-off" aria-hidden="true">{{ $icon }}</i><i class="material-icons chip-on" aria-hidden="true">check</i>{{ $name }}</span>
+                                                    <span><i class="material-icons chip-off" aria-hidden="true">close</i><i class="material-icons chip-on" aria-hidden="true">check</i>{{ $name }}</span>
                                                 </label>
                                             @endisset
                                         @endforeach

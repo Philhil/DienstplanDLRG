@@ -341,8 +341,23 @@ button.avatar:focus-visible,
     gap: 12px;
     padding: 14px 16px;
     margin-bottom: 20px;
-    background: #f5f7fa;
+    background: #ffebee;
+    border: 1px solid #ef9a9a;
     border-radius: 8px;
+}
+
+#push-device:not([data-state]) {
+    visibility: hidden; /* until it is known */
+}
+
+#push-device[data-state=active] {
+    background: #e8f5e9;
+    border-color: #a5d6a7;
+}
+
+#push-device[data-state=active] .push-when-off,
+#push-device[data-state=inactive] .push-when-on {
+    display: none;
 }
 
 /* .btn has an own display */
@@ -351,7 +366,7 @@ button.avatar:focus-visible,
 }
 
 #push-device > .material-icons {
-    color: #607d8b;
+    color: #c62828;
     font-size: 28px;
 }
 
@@ -363,8 +378,21 @@ button.avatar:focus-visible,
     display: block;
 }
 
-#push-device .push-active {
+#push-device > .push-when-on {
     color: #2e7d32;
+}
+
+.push-badge {
+    padding: 1px 8px;
+    margin-left: 4px;
+    border-radius: 10px;
+    background: #c62828;
+    color: #fff;
+    font-size: 12px;
+}
+
+.push-badge.push-when-on {
+    background: #2e7d32;
 }
 
 #push-device summary {
@@ -432,9 +460,10 @@ button.avatar:focus-visible,
     gap: 6px;
     min-height: 36px;
     padding: 0 14px 0 10px;
-    border: 1px solid #bdbdbd;
+    border: 1px solid #e0e0e0;
     border-radius: 18px;
-    color: #616161;
+    background: #f5f5f5;
+    color: #6b6b6b;
     font-weight: normal;
     font-size: 13px;
     white-space: nowrap;
@@ -458,6 +487,13 @@ button.avatar:focus-visible,
     background: #e3f2fd;
     border-color: #1976d2;
     color: #0d47a1;
+}
+
+/* chosen, but not switched on on any device */
+.push-nowhere ~ form .notify-push input:checked + span {
+    background: #fff;
+    border: 1px dashed #c62828;
+    color: #757575;
 }
 
 .notify-chip input:focus-visible + span {
